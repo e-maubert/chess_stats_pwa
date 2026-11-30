@@ -1369,20 +1369,6 @@
       }
     }
   },
-  "moveQualityTiming": "Prototype timing: {count, plural, one{{count} game} other{{count} games}} in {total} s ({average} s per game)",
-  "@moveQualityTiming": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "total": {
-        "type": "String"
-      },
-      "average": {
-        "type": "String"
-      }
-    }
-  },
   "moveQualitySource": "Engine: Stockfish 19 lite (GPL v3 licence), plus the Lichess opening database.",
   "moveQualityTheory": "Theory",
   "moveQualityGenius": "Genius",

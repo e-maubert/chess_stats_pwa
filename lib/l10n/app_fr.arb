@@ -801,7 +801,6 @@
   "moveQualityError": "L'analyse a été interrompue.",
   "moveQualityMoves": "{count, plural, one{coup} other{coups}}",
   "moveQualityGames": "{analysed} sur {total, plural, one{{total} partie analysée} other{{total} parties analysées}}",
-  "moveQualityTiming": "Mesure du prototype : {count, plural, one{{count} partie} other{{count} parties}} en {total} s ({average} s par partie)",
   "moveQualitySource": "Moteur : Stockfish 19 lite (licence GPL v3), et base d'ouvertures de Lichess.",
   "moveQualityTheory": "Théorie",
   "moveQualityGenius": "Génial",

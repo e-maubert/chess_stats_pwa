@@ -45,7 +45,6 @@ class MoveQualityCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final targets = viewModel.targets;
     final counts = viewModel.counts;
-    final times = viewModel.gameTimes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -78,17 +77,6 @@ class MoveQualityCard extends StatelessWidget {
             _button(viewModel.start, Icons.play_arrow, l10n.moveQualityResume)
           else if (viewModel.complete && viewModel.nextBatch > 0)
             _button(viewModel.more, Icons.add, l10n.moveQualityMore(viewModel.nextBatch)),
-          if (times.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.moveQualityTiming(
-                times.length,
-                _seconds(times.fold(Duration.zero, (a, b) => a + b)),
-                _seconds(times.fold(Duration.zero, (a, b) => a + b) ~/ times.length),
-              ),
-              style: muted,
-            ),
-          ],
         ],
         const SizedBox(height: 8),
         Text(l10n.moveQualitySource, style: muted),
@@ -103,7 +91,6 @@ class MoveQualityCard extends StatelessWidget {
         ),
       );
 
-  static String _seconds(Duration duration) => (duration.inMilliseconds / 1000).toStringAsFixed(1);
 
   Widget _progress(BuildContext context, MoveQualityViewModel viewModel, AppLocalizations l10n) => Padding(
         padding: const EdgeInsets.only(top: 12),

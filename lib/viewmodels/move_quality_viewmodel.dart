@@ -43,7 +43,6 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
   int _run = 0;
   int _current = 0;
   int _pendingCount = 0;
-  final List<Duration> _gameTimes = [];
 
   /// Avancement de l'analyse en cours (0 à 1).
   final ValueNotifier<double> progress = ValueNotifier(0);
@@ -114,10 +113,6 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
         for (final game in targets)
           if (_results[_key(game)] != null) _results[_key(game)]!,
       ]);
-
-  /// Temps d'analyse des parties calculées pendant cette visite.
-  List<Duration> get gameTimes => List.unmodifiable(_gameTimes);
-
   /// Carte visible : lance l'analyse la première fois seulement (pas après
   /// une interruption).
   void startIfNew() {
@@ -218,7 +213,6 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
           _results[key] = null;
           continue;
         }
-        final watch = Stopwatch()..start();
         final counts = await analyzer.analyse(
           moves,
           white: game.playerColor == 'white',
@@ -229,10 +223,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
         );
         if (cancelled()) return;
         _results[key] = counts;
-        if (counts != null) {
-          _gameTimes.add(watch.elapsed);
-          await _store?.putMoveQuality(key, counts, end: game.endTime);
-        }
+        if (counts != null) await _store?.putMoveQuality(key, counts, end: game.endTime);
         _notify();
       }
     } catch (error) {
