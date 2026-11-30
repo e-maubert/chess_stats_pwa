@@ -1918,4 +1918,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openingReplayMistake => 'Position to improve';
+
+  @override
+  String get moveQualityTitle => 'Move quality';
+
+  @override
+  String moveQualityIntro(int count) {
+    return 'Your latest games matching the filters, analysed $count at a time by the Stockfish engine right in your browser.';
+  }
+
+  @override
+  String moveQualityProgress(int current, int total, String percent) {
+    return 'Analysing game $current of $total… $percent';
+  }
+
+  @override
+  String get moveQualityNoGames => 'No games for these filters.';
+
+  @override
+  String get moveQualityError => 'The analysis was interrupted.';
+
+  @override
+  String moveQualityMoves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'moves',
+      one: 'move',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moveQualityGames(int analysed, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total games',
+      one: '$total game',
+    );
+    return '$analysed of $_temp0 analysed';
+  }
+
+  @override
+  String moveQualityTiming(int count, String total, String average) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '$count game',
+    );
+    return 'Prototype timing: $_temp0 in $total s ($average s per game)';
+  }
+
+  @override
+  String get moveQualitySource =>
+      'Engine: Stockfish 19 lite (GPL v3 licence), plus the Lichess opening database.';
+
+  @override
+  String get moveQualityTheory => 'Theory';
+
+  @override
+  String get moveQualityGenius => 'Genius';
+
+  @override
+  String get moveQualityGreat => 'Great';
+
+  @override
+  String get moveQualityOnlyMove => 'Only move';
+
+  @override
+  String get moveQualityPerfect => 'Perfect';
+
+  @override
+  String get moveQualityVeryGood => 'Very good';
+
+  @override
+  String get moveQualityDecent => 'Decent';
+
+  @override
+  String get moveQualityImprecise => 'Imprecise';
+
+  @override
+  String get moveQualityMistake => 'Mistake';
+
+  @override
+  String get moveQualityMiss => 'Miss';
+
+  @override
+  String get moveQualityBlunder => 'Blunder';
+
+  @override
+  String moveQualityMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more games',
+      one: '1 more game',
+    );
+    return 'Analyse $_temp0';
+  }
+
+  @override
+  String get moveQualityStop => 'Stop';
+
+  @override
+  String get moveQualityResume => 'Resume the analysis';
 }

@@ -9,6 +9,7 @@ import 'services/changelog_service.dart';
 import 'services/eval_store.dart';
 import 'services/game_database_factory.dart';
 import 'services/game_repository.dart';
+import 'services/game_storage_policy.dart';
 import 'services/player_link_service.dart';
 import 'services/position_evaluator.dart';
 import 'services/theme_preference_service.dart';
@@ -55,9 +56,14 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<GameRepository>(create: (_) => repository ?? GameRepository.local()),
-        // Évaluations de positions (« Améliorer son ouverture »), gardées dans
-        // le stockage local.
-        Provider<PositionEvaluator>(create: (_) => CloudEvalService(store: EvalStore(gameDatabaseFactory))),
+        // Évaluations de positions (« Améliorer son ouverture ») et qualité
+        // des coups, gardées dans le stockage local. Purge au premier usage :
+        // qualité des coups des parties qui ne sont plus conservées.
+        Provider<EvalStore>(
+          create: (_) => EvalStore(gameDatabaseFactory)
+            ..purgeMoveQualities(GameStoragePolicy.oldestRetainedMonth(DateTime.now()).start),
+        ),
+        Provider<PositionEvaluator>(create: (context) => CloudEvalService(store: context.read<EvalStore>())),
         ChangeNotifierProvider(create: (_) => ThemeViewModel(initialThemeMode)),
         ChangeNotifierProvider(create: (_) => ChangelogViewModel(lastSeenVersion)),
       ],

@@ -1,5 +1,6 @@
 import 'package:sembast/sembast.dart';
 
+import '../models/move_quality.dart';
 import 'position_evaluator.dart';
 
 /// Évaluations de positions gardées dans le stockage local (IndexedDB dans
@@ -21,13 +22,19 @@ class EvalStore {
 
   final _evals = stringMapStoreFactory.store('evals');
 
+  /// Qualité des coups par partie (clé : [moveQualityKey]).
+  final _moveQualities = stringMapStoreFactory.store('move_quality');
+
   EvalStore(this._factory, {this.name = defaultName});
 
   Future<Database> get _db => _database ??= _factory.openDatabase(
         name,
         version: schemaVersion,
         onVersionChanged: (db, oldVersion, newVersion) async {
-          if (oldVersion != 0 && oldVersion != newVersion) await _evals.drop(db);
+          if (oldVersion != 0 && oldVersion != newVersion) {
+            await _evals.drop(db);
+            await _moveQualities.drop(db);
+          }
         },
       );
 
@@ -39,6 +46,57 @@ class EvalStore {
       return PositionEval(record['cp'] as int, record['best'] as String?);
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Version des règles de classement des coups : à incrémenter quand elles
+  /// changent (les parties sont alors analysées de nouveau).
+  static const int moveQualityVersion = 2;
+
+  static String get _moveQualityPrefix => 'v$moveQualityVersion|';
+
+  /// Clé de la partie [gameId] vue par le joueur [white].
+  static String moveQualityKey(String gameId, {required bool white}) =>
+      '$_moveQualityPrefix${white ? 'w' : 'b'}|$gameId';
+
+  /// Qualité des coups gardée pour [key] ([moveQualityKey]), null si aucune.
+  Future<MoveQualityCounts?> getMoveQuality(String key) async {
+    try {
+      final record = await _moveQualities.record(key).get(await _db);
+      final counts = record?['counts'];
+      return counts is Map ? MoveQualityCounts.fromJson(Map<String, dynamic>.from(counts)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Garde la qualité des coups [counts] pour [key] ; [end] : fin de la
+  /// partie, pour la purge.
+  Future<void> putMoveQuality(String key, MoveQualityCounts counts, {DateTime? end}) async {
+    try {
+      await _moveQualities
+          .record(key)
+          .put(await _db, {'counts': counts.toJson(), 'end': end?.millisecondsSinceEpoch});
+    } catch (_) {
+      // Stockage indisponible : la partie sera analysée de nouveau.
+    }
+  }
+
+  /// Supprime la qualité des coups des parties terminées avant [oldest]
+  /// (plus conservées, comme les parties elles-mêmes), sans date, ou
+  /// calculée avec d'anciennes règles.
+  Future<void> purgeMoveQualities(DateTime oldest) async {
+    try {
+      final db = await _db;
+      final limit = oldest.millisecondsSinceEpoch;
+      final records = await _moveQualities.find(db);
+      final expired = [
+        for (final record in records)
+          if (!record.key.startsWith(_moveQualityPrefix) || ((record.value['end'] as int?) ?? 0) < limit) record.key
+      ];
+      if (expired.isNotEmpty) await _moveQualities.records(expired).delete(db);
+    } catch (_) {
+      // Stockage indisponible : rien à nettoyer.
     }
   }
 

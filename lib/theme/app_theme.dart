@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/move_quality.dart';
+
 /// Thèmes clair et sombre de l'app, à partir de la même couleur de base.
 class AppTheme {
   static const Color _seed = Colors.blue;
@@ -161,4 +163,24 @@ class AppTheme {
     Color(0xFF6B7682), // argent
     Color(0xFF8C5A2B), // bronze
   ];
+
+  // Carte « Qualité des coups » : une couleur par qualité (parts de
+  // l'anneau et pastilles de la légende), mêmes teintes dans les deux
+  // thèmes. Du turquoise (coups brillants) au rouge (gaffes), en passant
+  // par les verts (bons coups) puis jaune / orange (imprécisions, erreurs).
+  static const Map<MoveQuality, Color> _moveQualityColors = {
+    MoveQuality.theory: Color(0xFFA88865),
+    MoveQuality.genius: Color(0xFF1BB5A6),
+    MoveQuality.great: Color(0xFF4F86D9),
+    MoveQuality.onlyMove: Color(0xFF9B6BD6),
+    MoveQuality.perfect: Color(0xFF2E9E4F),
+    MoveQuality.veryGood: Color(0xFF7CC26B),
+    MoveQuality.decent: Color(0xFFB9C96A),
+    MoveQuality.imprecise: Color(0xFFF2C94C),
+    MoveQuality.mistake: Color(0xFFF2994A),
+    MoveQuality.miss: Color(0xFFE07A8A),
+    MoveQuality.blunder: Color(0xFFD32F2F),
+  };
+
+  static Color moveQualityColor(MoveQuality quality) => _moveQualityColors[quality]!;
 }

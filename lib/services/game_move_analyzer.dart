@@ -1,0 +1,69 @@
+import '../models/move_quality.dart';
+import 'chess_engine.dart';
+import 'move_classification_service.dart';
+import 'position_evaluator.dart';
+
+/// Analyse complète d'une partie : évalue chaque position (base
+/// d'ouvertures Lichess tant qu'elle la connaît, puis moteur local) et
+/// classe les coups du joueur.
+class GameMoveAnalyzer {
+  /// Évaluation d'une position par le moteur local.
+  final Future<PositionAnalysis?> Function(String fen) _engine;
+
+  /// Base d'ouvertures (évaluations « cloud » de Lichess) ; null = aucune.
+  final PositionEvaluator? _book;
+
+  GameMoveAnalyzer(ChessEngine engine, {PositionEvaluator? book})
+      : _engine = engine.analyse,
+        _book = book;
+
+  /// Pour les tests : [engine] évalue une position.
+  GameMoveAnalyzer.withFunction(Future<PositionAnalysis?> Function(String fen) engine, {PositionEvaluator? book})
+      : _engine = engine,
+        _book = book;
+
+  /// Qualité des coups du joueur [white] dans [moveText] (PGN chess.com) ;
+  /// null si les coups sont illisibles ou si [cancelled] devient vrai
+  /// (vérifié avant chaque position). [onProgress] : de 0 à 1.
+  Future<MoveQualityCounts?> analyse(
+    String moveText, {
+    required bool white,
+    void Function(double)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    final replay = MoveClassificationService.replay(moveText);
+    if (replay == null) return null;
+    final positions = <PositionAnalysis>[];
+    final last = replay.fens.length - 1;
+    var inBook = _book != null;
+    for (var ply = 0; ply <= last; ply++) {
+      if (cancelled?.call() ?? false) return null;
+      final fen = replay.fens[ply];
+      PositionAnalysis? position;
+      final finalCp = replay.finalCp;
+      if (ply == last && finalCp != null) {
+        position = PositionAnalysis(finalCp);
+      } else {
+        if (inBook && ply <= MoveClassificationService.maxBookPlies) {
+          try {
+            final eval = await _book!.evaluate(fen);
+            if (eval != null) {
+              position = PositionAnalysis(eval.cp, bestUci: eval.bestUci, book: ply > 0);
+            } else {
+              inBook = false;
+            }
+          } on Object {
+            // Service saturé ou indisponible : moteur local pour la suite.
+            inBook = false;
+          }
+        } else {
+          inBook = false;
+        }
+        position ??= await _engine(fen) ?? const PositionAnalysis(0);
+      }
+      positions.add(position);
+      onProgress?.call((ply + 1) / (last + 1));
+    }
+    return MoveQualityCounts.of(MoveClassificationService.classifyGame(replay, positions, white: white));
+  }
+}

@@ -1323,5 +1323,85 @@
   "openingReplayNext": "Next move",
   "openingReplayPlay": "Replay the opening",
   "openingReplayPause": "Pause",
-  "openingReplayMistake": "Position to improve"
+  "openingReplayMistake": "Position to improve",
+  "moveQualityTitle": "Move quality",
+  "moveQualityIntro": "Your latest games matching the filters, analysed {count} at a time by the Stockfish engine right in your browser.",
+  "@moveQualityIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveQualityProgress": "Analysing game {current} of {total}… {percent}",
+  "@moveQualityProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "moveQualityNoGames": "No games for these filters.",
+  "moveQualityError": "The analysis was interrupted.",
+  "moveQualityMoves": "{count, plural, one{move} other{moves}}",
+  "@moveQualityMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveQualityGames": "{analysed} of {total, plural, one{{total} game} other{{total} games}} analysed",
+  "@moveQualityGames": {
+    "placeholders": {
+      "analysed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "moveQualityTiming": "Prototype timing: {count, plural, one{{count} game} other{{count} games}} in {total} s ({average} s per game)",
+  "@moveQualityTiming": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "moveQualitySource": "Engine: Stockfish 19 lite (GPL v3 licence), plus the Lichess opening database.",
+  "moveQualityTheory": "Theory",
+  "moveQualityGenius": "Genius",
+  "moveQualityGreat": "Great",
+  "moveQualityOnlyMove": "Only move",
+  "moveQualityPerfect": "Perfect",
+  "moveQualityVeryGood": "Very good",
+  "moveQualityDecent": "Decent",
+  "moveQualityImprecise": "Imprecise",
+  "moveQualityMistake": "Mistake",
+  "moveQualityMiss": "Miss",
+  "moveQualityBlunder": "Blunder",
+  "moveQualityMore": "Analyse {count, plural, one{1 more game} other{{count} more games}}",
+  "moveQualityStop": "Stop",
+  "moveQualityResume": "Resume the analysis",
+  "@moveQualityMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

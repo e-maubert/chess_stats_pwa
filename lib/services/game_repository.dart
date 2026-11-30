@@ -54,6 +54,21 @@ class GameRepository {
     return GameStoragePolicy.merge(const [], [for (final games in months.values) ...games]);
   }
 
+  /// Coups (PGN) des [games] de [player] (identité de la partie → coups),
+  /// téléchargés de nouveau : le stockage ne les garde pas. Les parties
+  /// sans coups lisibles (variantes…) sont absentes.
+  Future<Map<String, String>> movesOf(String player, List<CountryGame> games) async {
+    final wanted = {for (final game in games) GameStoragePolicy.identity(game)};
+    final months = {for (final game in games) if (game.endTime != null) YearMonth.of(game.endTime!)}.toList();
+    if (months.isEmpty) return const {};
+    final fetched = await _source.fetchMonths(player, months);
+    return {
+      for (final game in fetched.values.expand((games) => games))
+        if (game.moves != null && wanted.contains(GameStoragePolicy.identity(game)))
+          GameStoragePolicy.identity(game): game.moves!,
+    };
+  }
+
   /// Note l'ouverture des stats de [username] (seule action qui compte
   /// comme une consultation pour la purge).
   Future<void> markViewed(String username) =>
