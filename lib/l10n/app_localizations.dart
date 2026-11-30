@@ -2319,6 +2319,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Position to improve'**
   String get openingReplayMistake;
+
+  /// No description provided for @moveQualityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move quality'**
+  String get moveQualityTitle;
+
+  /// No description provided for @moveQualityIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest games matching the filters, analysed {count} at a time by the Stockfish engine right in your browser.'**
+  String moveQualityIntro(int count);
+
+  /// No description provided for @moveQualityProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing game {current} of {total}… {percent}'**
+  String moveQualityProgress(int current, int total, String percent);
+
+  /// No description provided for @moveQualityNoGames.
+  ///
+  /// In en, this message translates to:
+  /// **'No games for these filters.'**
+  String get moveQualityNoGames;
+
+  /// No description provided for @moveQualityError.
+  ///
+  /// In en, this message translates to:
+  /// **'The analysis was interrupted.'**
+  String get moveQualityError;
+
+  /// No description provided for @moveQualityMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{move} other{moves}}'**
+  String moveQualityMoves(int count);
+
+  /// No description provided for @moveQualityGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{analysed} of {total, plural, one{{total} game} other{{total} games}} analysed'**
+  String moveQualityGames(int analysed, int total);
+
+  /// No description provided for @moveQualityTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Prototype timing: {count, plural, one{{count} game} other{{count} games}} in {total} s ({average} s per game)'**
+  String moveQualityTiming(int count, String total, String average);
+
+  /// No description provided for @moveQualitySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine: Stockfish 19 lite (GPL v3 licence), plus the Lichess opening database.'**
+  String get moveQualitySource;
+
+  /// No description provided for @moveQualityTheory.
+  ///
+  /// In en, this message translates to:
+  /// **'Theory'**
+  String get moveQualityTheory;
+
+  /// No description provided for @moveQualityGenius.
+  ///
+  /// In en, this message translates to:
+  /// **'Genius'**
+  String get moveQualityGenius;
+
+  /// No description provided for @moveQualityGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Great'**
+  String get moveQualityGreat;
+
+  /// No description provided for @moveQualityOnlyMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Only move'**
+  String get moveQualityOnlyMove;
+
+  /// No description provided for @moveQualityPerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfect'**
+  String get moveQualityPerfect;
+
+  /// No description provided for @moveQualityVeryGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Very good'**
+  String get moveQualityVeryGood;
+
+  /// No description provided for @moveQualityDecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Decent'**
+  String get moveQualityDecent;
+
+  /// No description provided for @moveQualityImprecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Imprecise'**
+  String get moveQualityImprecise;
+
+  /// No description provided for @moveQualityMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistake'**
+  String get moveQualityMistake;
+
+  /// No description provided for @moveQualityMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss'**
+  String get moveQualityMiss;
+
+  /// No description provided for @moveQualityBlunder.
+  ///
+  /// In en, this message translates to:
+  /// **'Blunder'**
+  String get moveQualityBlunder;
+
+  /// No description provided for @moveQualityMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse {count, plural, one{1 more game} other{{count} more games}}'**
+  String moveQualityMore(int count);
+
+  /// No description provided for @moveQualityStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get moveQualityStop;
+
+  /// No description provided for @moveQualityResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume the analysis'**
+  String get moveQualityResume;
 }
 
 class _AppLocalizationsDelegate
