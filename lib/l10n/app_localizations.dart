@@ -2140,6 +2140,12 @@ abstract class AppLocalizations {
   /// **'New “Improvement areas” tab, next to the stats\n“Improve your opening”: the move you keep repeating that costs you the advantage, and the better move to play\nA board in the app\'s colours to see the position at a glance\nNothing to fix? The app tells you your opening holds up'**
   String get changelogV1130;
 
+  /// No description provided for @changelogV1150.
+  ///
+  /// In en, this message translates to:
+  /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
+  String get changelogV1150;
+
   /// No description provided for @changelogV1140.
   ///
   /// In en, this message translates to:

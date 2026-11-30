@@ -1787,6 +1787,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nouvel onglet « Axes d\'amélioration », à côté des stats\n« Améliorer son ouverture » : le coup que tu répètes et qui te coûte l\'avantage, avec le meilleur coup à jouer\nUn échiquier aux couleurs de l\'app pour voir la position en un coup d\'œil\nRien à corriger ? L\'app te dit que ton ouverture tient la route';
 
   @override
+  String get changelogV1150 =>
+      'Nouvelle carte « Qualité des coups » : chacun de tes coups classé, de Génial à Gaffe\nL\'analyse se lance toute seule, directement dans ton navigateur\nAnalyse davantage de parties quand tu le souhaites';
+
+  @override
   String get changelogV1140 =>
       'Nouvelle carte « Jours de jeu » : tes parties jour par jour, façon calendrier\nDécouvre si tu joues mieux le week-end ou en semaine\n« Améliorer son ouverture » : rejoue les coups jusqu\'à la position à corriger\nAnalyse de tes ouvertures bien plus rapide dès la deuxième visite';
 
