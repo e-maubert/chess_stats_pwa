@@ -1965,17 +1965,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String moveQualityTiming(int count, String total, String average) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count games',
-      one: '$count game',
-    );
-    return 'Prototype timing: $_temp0 in $total s ($average s per game)';
-  }
-
-  @override
   String get moveQualitySource =>
       'Engine: Stockfish 19 lite (GPL v3 licence), plus the Lichess opening database.';
 

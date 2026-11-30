@@ -2368,12 +2368,6 @@ abstract class AppLocalizations {
   /// **'{analysed} of {total, plural, one{{total} game} other{{total} games}} analysed'**
   String moveQualityGames(int analysed, int total);
 
-  /// No description provided for @moveQualityTiming.
-  ///
-  /// In en, this message translates to:
-  /// **'Prototype timing: {count, plural, one{{count} game} other{{count} games}} in {total} s ({average} s per game)'**
-  String moveQualityTiming(int count, String total, String average);
-
   /// No description provided for @moveQualitySource.
   ///
   /// In en, this message translates to:
