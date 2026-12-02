@@ -813,6 +813,13 @@
   "moveQualityMistake": "Erreur",
   "moveQualityMiss": "Occasion manquée",
   "moveQualityBlunder": "Gaffe",
+  "moveQualityViewSimple": "Simple",
+  "moveQualityViewDetailed": "Détaillé",
+  "moveQualityGroupGood": "Bons coups",
+  "moveQualityGroupBad": "Imprécisions et erreurs",
+  "moveQualityGroupBlunder": "Gaffes",
+  "moveQualityBlundersPerGame": "{blunders, plural, one{1 gaffe} other{{blunders} gaffes}} en {games, plural, one{1 partie} other{{games} parties}} : {perGame} par partie",
+  "moveQualityNoBlunders": "Aucune gaffe en {games, plural, one{1 partie} other{{games} parties}}",
   "moveQualityMore": "Analyser {count, plural, one{1 partie supplémentaire} other{{count} parties supplémentaires}}",
   "moveQualityStop": "Interrompre",
   "moveQualityResume": "Reprendre l'analyse"

@@ -2002,6 +2002,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveQualityBlunder => 'Blunder';
 
   @override
+  String get moveQualityViewSimple => 'Simple';
+
+  @override
+  String get moveQualityViewDetailed => 'Detailed';
+
+  @override
+  String get moveQualityGroupGood => 'Good moves';
+
+  @override
+  String get moveQualityGroupBad => 'Inaccuracies and mistakes';
+
+  @override
+  String get moveQualityGroupBlunder => 'Blunders';
+
+  @override
+  String moveQualityBlundersPerGame(int blunders, int games, String perGame) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blunders,
+      locale: localeName,
+      other: '$blunders blunders',
+      one: '1 blunder',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return '$_temp0 in $_temp1: $perGame per game';
+  }
+
+  @override
+  String moveQualityNoBlunders(int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return 'No blunders in $_temp0';
+  }
+
+  @override
   String moveQualityMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

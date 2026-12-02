@@ -2440,6 +2440,48 @@ abstract class AppLocalizations {
   /// **'Blunder'**
   String get moveQualityBlunder;
 
+  /// No description provided for @moveQualityViewSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get moveQualityViewSimple;
+
+  /// No description provided for @moveQualityViewDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get moveQualityViewDetailed;
+
+  /// No description provided for @moveQualityGroupGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good moves'**
+  String get moveQualityGroupGood;
+
+  /// No description provided for @moveQualityGroupBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Inaccuracies and mistakes'**
+  String get moveQualityGroupBad;
+
+  /// No description provided for @moveQualityGroupBlunder.
+  ///
+  /// In en, this message translates to:
+  /// **'Blunders'**
+  String get moveQualityGroupBlunder;
+
+  /// No description provided for @moveQualityBlundersPerGame.
+  ///
+  /// In en, this message translates to:
+  /// **'{blunders, plural, one{1 blunder} other{{blunders} blunders}} in {games, plural, one{1 game} other{{games} games}}: {perGame} per game'**
+  String moveQualityBlundersPerGame(int blunders, int games, String perGame);
+
+  /// No description provided for @moveQualityNoBlunders.
+  ///
+  /// In en, this message translates to:
+  /// **'No blunders in {games, plural, one{1 game} other{{games} games}}'**
+  String moveQualityNoBlunders(int games);
+
   /// No description provided for @moveQualityMore.
   ///
   /// In en, this message translates to:
