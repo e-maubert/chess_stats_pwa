@@ -79,9 +79,14 @@ class MoveQualityCard extends StatelessWidget {
               const SizedBox(height: 12),
               Center(
                 child: Text(
-                  l10n.moveQualityBlundersPerGame(
-                    NumberFormat('0.0', Localizations.localeOf(context).toString()).format(viewModel.blundersPerGame),
-                  ),
+                  counts[MoveQuality.blunder] == 0
+                      ? l10n.moveQualityNoBlunders(viewModel.analysedGames)
+                      : l10n.moveQualityBlundersPerGame(
+                          counts[MoveQuality.blunder],
+                          viewModel.analysedGames,
+                          NumberFormat('0.0#', Localizations.localeOf(context).toString())
+                              .format(viewModel.blundersPerGame),
+                        ),
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),

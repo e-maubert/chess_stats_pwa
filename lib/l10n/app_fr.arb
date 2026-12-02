@@ -818,7 +818,8 @@
   "moveQualityGroupGood": "Bons coups",
   "moveQualityGroupBad": "Imprécisions et erreurs",
   "moveQualityGroupBlunder": "Gaffes",
-  "moveQualityBlundersPerGame": "Gaffes par partie en moyenne : {value}",
+  "moveQualityBlundersPerGame": "{blunders, plural, one{1 gaffe} other{{blunders} gaffes}} en {games, plural, one{1 partie} other{{games} parties}} : {perGame} par partie",
+  "moveQualityNoBlunders": "Aucune gaffe en {games, plural, one{1 partie} other{{games} parties}}",
   "moveQualityMore": "Analyser {count, plural, one{1 partie supplémentaire} other{{count} parties supplémentaires}}",
   "moveQualityStop": "Interrompre",
   "moveQualityResume": "Reprendre l'analyse"

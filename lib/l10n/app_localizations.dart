@@ -2473,8 +2473,14 @@ abstract class AppLocalizations {
   /// No description provided for @moveQualityBlundersPerGame.
   ///
   /// In en, this message translates to:
-  /// **'Blunders per game on average: {value}'**
-  String moveQualityBlundersPerGame(String value);
+  /// **'{blunders, plural, one{1 blunder} other{{blunders} blunders}} in {games, plural, one{1 game} other{{games} games}}: {perGame} per game'**
+  String moveQualityBlundersPerGame(int blunders, int games, String perGame);
+
+  /// No description provided for @moveQualityNoBlunders.
+  ///
+  /// In en, this message translates to:
+  /// **'No blunders in {games, plural, one{1 game} other{{games} games}}'**
+  String moveQualityNoBlunders(int games);
 
   /// No description provided for @moveQualityMore.
   ///

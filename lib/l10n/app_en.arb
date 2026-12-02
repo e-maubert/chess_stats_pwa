@@ -1386,11 +1386,25 @@
   "moveQualityGroupGood": "Good moves",
   "moveQualityGroupBad": "Inaccuracies and mistakes",
   "moveQualityGroupBlunder": "Blunders",
-  "moveQualityBlundersPerGame": "Blunders per game on average: {value}",
+  "moveQualityBlundersPerGame": "{blunders, plural, one{1 blunder} other{{blunders} blunders}} in {games, plural, one{1 game} other{{games} games}}: {perGame} per game",
   "@moveQualityBlundersPerGame": {
     "placeholders": {
-      "value": {
+      "blunders": {
+        "type": "int"
+      },
+      "games": {
+        "type": "int"
+      },
+      "perGame": {
         "type": "String"
+      }
+    }
+  },
+  "moveQualityNoBlunders": "No blunders in {games, plural, one{1 game} other{{games} games}}",
+  "@moveQualityNoBlunders": {
+    "placeholders": {
+      "games": {
+        "type": "int"
       }
     }
   },
