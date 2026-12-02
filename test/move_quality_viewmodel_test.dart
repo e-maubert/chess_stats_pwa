@@ -95,12 +95,14 @@ void main() {
     expect(viewModel.targets.length, 15);
     expect(viewModel.targets.first.endTime!.day, 20);
     expect(viewModel.remainingGames, 8);
+    expect(viewModel.blundersPerGame, isNull);
 
     viewModel.startIfNew();
     await _settle(viewModel);
     expect(viewModel.analysedGames, 15);
     // 2 coups des blancs (e4, Nf3) par partie.
     expect(viewModel.counts.total, 30);
+    expect(viewModel.blundersPerGame, viewModel.counts[MoveQuality.blunder] / 15);
     expect(viewModel.nextBatch, 8);
 
     viewModel.more();

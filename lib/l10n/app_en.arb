@@ -1381,6 +1381,19 @@
   "moveQualityMistake": "Mistake",
   "moveQualityMiss": "Miss",
   "moveQualityBlunder": "Blunder",
+  "moveQualityViewSimple": "Simple",
+  "moveQualityViewDetailed": "Detailed",
+  "moveQualityGroupGood": "Good moves",
+  "moveQualityGroupBad": "Inaccuracies and mistakes",
+  "moveQualityGroupBlunder": "Blunders",
+  "moveQualityBlundersPerGame": "Blunders per game on average: {value}",
+  "@moveQualityBlundersPerGame": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "moveQualityMore": "Analyse {count, plural, one{1 more game} other{{count} more games}}",
   "moveQualityStop": "Stop",
   "moveQualityResume": "Resume the analysis",

@@ -183,4 +183,15 @@ class AppTheme {
   };
 
   static Color moveQualityColor(MoveQuality quality) => _moveQualityColors[quality]!;
+
+  /// Couleurs de la vue simple : bons coups en vert, imprécisions et
+  /// erreurs en rouge clair, gaffes en rouge vif (lisibles sur les deux
+  /// thèmes).
+  static const Map<MoveQualityGroup, Color> _moveQualityGroupColors = {
+    MoveQualityGroup.good: Color(0xFF43A35A),
+    MoveQualityGroup.bad: Color(0xFFF19A9A),
+    MoveQualityGroup.blunder: Color(0xFFD32F2F),
+  };
+
+  static Color moveQualityGroupColor(MoveQualityGroup group) => _moveQualityGroupColors[group]!;
 }

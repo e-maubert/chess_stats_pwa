@@ -13,12 +13,33 @@ enum MoveQuality {
   miss,
   blunder;
 
+  /// Groupe de la vue simple de la carte.
+  MoveQualityGroup get group => switch (this) {
+        imprecise || mistake || miss => MoveQualityGroup.bad,
+        blunder => MoveQualityGroup.blunder,
+        _ => MoveQualityGroup.good,
+      };
+
   static MoveQuality? byName(String name) {
     for (final value in values) {
       if (value.name == name) return value;
     }
     return null;
   }
+}
+
+/// Vue simple de la carte « Qualité des coups » : trois groupes au lieu des
+/// onze qualités. Les gaffes, qui suffisent à perdre une partie, restent à
+/// part. Ordre = ordre d'affichage.
+enum MoveQualityGroup {
+  /// De Théorie à Correct.
+  good,
+
+  /// Imprécis, Erreur, Occasion manquée.
+  bad,
+
+  /// Gaffe.
+  blunder,
 }
 
 /// Nombre de coups du joueur par qualité, pour une ou plusieurs parties.
@@ -30,6 +51,10 @@ class MoveQualityCounts {
   static const MoveQualityCounts empty = MoveQualityCounts({});
 
   int operator [](MoveQuality quality) => counts[quality] ?? 0;
+
+  /// Nombre de coups du groupe [group].
+  int ofGroup(MoveQualityGroup group) =>
+      counts.entries.where((e) => e.key.group == group).fold(0, (sum, e) => sum + e.value);
 
   /// Nombre total de coups classés.
   int get total => counts.values.fold(0, (sum, value) => sum + value);

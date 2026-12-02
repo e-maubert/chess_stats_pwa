@@ -113,6 +113,14 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
         for (final game in targets)
           if (_results[_key(game)] != null) _results[_key(game)]!,
       ]);
+
+  /// Gaffes par partie analysée, en moyenne ; null tant qu'aucune partie
+  /// n'est analysée.
+  double? get blundersPerGame {
+    final games = analysedGames;
+    return games == 0 ? null : counts[MoveQuality.blunder] / games;
+  }
+
   /// Carte visible : lance l'analyse la première fois seulement (pas après
   /// une interruption).
   void startIfNew() {

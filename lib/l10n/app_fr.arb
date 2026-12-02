@@ -813,6 +813,12 @@
   "moveQualityMistake": "Erreur",
   "moveQualityMiss": "Occasion manquée",
   "moveQualityBlunder": "Gaffe",
+  "moveQualityViewSimple": "Simple",
+  "moveQualityViewDetailed": "Détaillé",
+  "moveQualityGroupGood": "Bons coups",
+  "moveQualityGroupBad": "Imprécisions et erreurs",
+  "moveQualityGroupBlunder": "Gaffes",
+  "moveQualityBlundersPerGame": "Gaffes par partie en moyenne : {value}",
   "moveQualityMore": "Analyser {count, plural, one{1 partie supplémentaire} other{{count} parties supplémentaires}}",
   "moveQualityStop": "Interrompre",
   "moveQualityResume": "Reprendre l'analyse"
