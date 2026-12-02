@@ -70,6 +70,29 @@ void main() {
     expect(viewModel.failed, isFalse);
   });
 
+  test('filtres de la page : cadence, couleur et ouverture', () async {
+    final games = [
+      for (var i = 0; i < 6; i++) game('blitz', 'white'),
+      for (var i = 0; i < 5; i++) game('rapid', 'black'),
+    ];
+    final viewModel = OpeningImprovementViewModel(_NoEval());
+    viewModel.analyze(games, now, timeClass: 'rapid', color: 'black', opening: 'Scotch-Game');
+    await settle(viewModel);
+    expect(viewModel.timeClass, 'rapid');
+    expect(viewModel.color, 'black');
+    expect(viewModel.white, isNull);
+    expect(viewModel.black!.opening.opening, 'Scotch-Game');
+    expect(viewModel.black!.opening.games, hasLength(5));
+
+    // Changement de filtre : nouvelle analyse (après une courte attente).
+    viewModel.analyze(games, now, color: 'white');
+    expect(viewModel.loading, isTrue);
+    await settle(viewModel);
+    expect(viewModel.timeClass, 'blitz');
+    expect(viewModel.white!.opening.games, hasLength(6));
+    expect(viewModel.black, isNull);
+  });
+
   test('aucune partie classée : pas de cadence', () async {
     final viewModel = OpeningImprovementViewModel(_NoEval());
     viewModel.analyze([game('blitz', 'white', rated: false)], now);

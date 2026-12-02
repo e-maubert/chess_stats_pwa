@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/country_game.dart';
-import '../models/stats_period.dart';
 import '../services/chess_engine.dart';
 import '../services/fallback_evaluator.dart';
+import '../services/improvement_scope_service.dart';
+import '../services/opening_filter_service.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/position_evaluator.dart';
-import '../services/stats_period_service.dart';
 
 /// Résultat pour une couleur : ouverture la plus jouée et coup à corriger
 /// (null si aucun : ouverture solide, ou trop peu de parties).
@@ -20,10 +20,11 @@ class ColorImprovement {
   bool get notEnoughGames => opening.games.length < OpeningImprovementService.minRepeats;
 }
 
-/// Carte « Améliorer son ouverture » : analyse, sur la période la plus
-/// longue et les parties classées de la cadence la plus jouée, de
-/// l'ouverture la plus jouée avec chaque couleur. Les filtres de la page ne
-/// s'appliquent pas (encore).
+/// Carte « Améliorer son ouverture » : analyse, sur les parties classées des
+/// 3 derniers mois, de l'ouverture la plus jouée avec chaque couleur.
+/// Les filtres cadence, couleur et ouverture de la page s'appliquent (voir
+/// [ImprovementScopeService]) : sans cadence choisie, la plus jouée ; avec
+/// une ouverture choisie, toutes les parties de cette famille.
 class OpeningImprovementViewModel extends ChangeNotifier {
   /// Lichess, puis le moteur local en secours.
   late final FallbackEvaluator _evaluator;
@@ -55,10 +56,13 @@ class OpeningImprovementViewModel extends ChangeNotifier {
   /// Pause par défaut si le service ne dit pas jusqu'à quand attendre.
   static const Duration defaultPause = Duration(minutes: 1);
 
-  /// Période analysée.
-  static const StatsPeriod period = StatsPeriod.threeMonths;
+  /// Attente avant de relancer l'analyse après un changement de filtre :
+  /// plusieurs filtres changés de suite ne lancent qu'une analyse.
+  static const Duration filterDelay = Duration(milliseconds: 600);
 
   List<CountryGame>? _source;
+  ({String? timeClass, String? color, String? opening})? _filters;
+  String? _color;
   int _run = 0;
   bool _disposed = false;
 
@@ -95,12 +99,21 @@ class OpeningImprovementViewModel extends ChangeNotifier {
   ColorImprovement? get white => _white;
   ColorImprovement? get black => _black;
 
-  /// Lance l'analyse de [games] (toutes les parties chargées du joueur), sauf
-  /// si ce sont déjà celles analysées.
-  void analyze(List<CountryGame> games, DateTime now) {
-    if (identical(games, _source) && !_failed) return;
+  /// Couleur choisie dans les filtres (null = les deux) : seule celle-ci
+  /// est analysée et affichée.
+  String? get color => _color;
+
+  /// Lance l'analyse de [games] (toutes les parties chargées du joueur) pour
+  /// les filtres [timeClass], [color] et [opening] de la page, sauf si c'est
+  /// déjà celle en cours ou faite. Après un changement de filtre, attend
+  /// [filterDelay] avant de lancer.
+  void analyze(List<CountryGame> games, DateTime now, {String? timeClass, String? color, String? opening}) {
+    final filters = (timeClass: timeClass, color: color, opening: opening);
+    if (identical(games, _source) && filters == _filters && !_failed) return;
+    final delayed = _source != null && filters != _filters;
     _source = games;
-    _start(games, now);
+    _filters = filters;
+    _start(games, now, delayed: delayed);
   }
 
   /// Relance après un échec.
@@ -109,10 +122,18 @@ class OpeningImprovementViewModel extends ChangeNotifier {
     if (games != null) _start(games, now);
   }
 
-  Future<void> _start(List<CountryGame> games, DateTime now) async {
+  Future<void> _start(List<CountryGame> games, DateTime now, {bool delayed = false}) async {
     final run = ++_run;
-    final inPeriod = StatsPeriodService.filter(games, period, now, ratedOnly: true);
-    _timeClass = OpeningImprovementService.mainTimeClass(inPeriod);
+    final filters = _filters;
+    final scope = ImprovementScopeService.select(
+      games,
+      now,
+      timeClass: filters?.timeClass,
+      color: filters?.color,
+      opening: filters?.opening,
+    );
+    _timeClass = scope.timeClass;
+    _color = scope.color;
     _white = _black = null;
     _failed = false;
     _rateLimited = false;
@@ -122,17 +143,20 @@ class OpeningImprovementViewModel extends ChangeNotifier {
     _notify();
     if (_timeClass == null) return;
 
-    final inClass = [
-      for (final g in inPeriod)
-        if (g.timeClass == _timeClass) g
-    ];
-    final openings = [
-      OpeningImprovementService.mainOpening(inClass, white: true),
-      OpeningImprovementService.mainOpening(inClass, white: false),
-    ];
-    // Laisse d'abord l'interface afficher le chargement, puis calcule les
-    // positions par petits lots (sans geler la page).
-    await Future<void>.delayed(Duration.zero);
+    ColorOpening? openingFor(bool white) {
+      if (scope.color != null && (scope.color == 'white') != white) return null;
+      final family = scope.opening;
+      return family == null || family == OpeningFilterService.others
+          ? OpeningImprovementService.mainOpening(scope.games, white: white)
+          : OpeningImprovementService.familyOpening(scope.games, family, white: white);
+    }
+
+    final openings = [openingFor(true), openingFor(false)];
+    // Laisse d'abord l'interface afficher le chargement (et, après un
+    // changement de filtre, le temps d'en changer un autre), puis calcule
+    // les positions par petits lots (sans geler la page).
+    await Future<void>.delayed(delayed ? filterDelay : Duration.zero);
+    if (run != _run || _disposed) return;
     final candidates = <List<OpeningCandidate>>[];
     for (final o in openings) {
       candidates.add(o == null

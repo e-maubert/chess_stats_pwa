@@ -1809,11 +1809,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabImprovement => 'Improvement areas';
 
   @override
-  String get improvementFiltersNote =>
-      'Filters don\'t apply here yet: the analysis covers your most played time control over the last 3 months (rated games).';
+  String improvementFiltersNote(int count) {
+    return 'These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than $count times are greyed out.';
+  }
 
   @override
-  String get improvementFiltersSummary => 'Most played time control · 3 months';
+  String get improvementNoFilteredGames =>
+      'No rated games over the last 3 months for these filters.';
+
+  @override
+  String get improvementFiltersSummary => 'Rated · 3 months';
 
   @override
   String get blundersTitle => 'Your blunders';
@@ -1984,7 +1989,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openingImprovementIntro =>
-      'In your most played opening with each colour, we look for a move you keep repeating that gives away your advantage, and the move to play instead.';
+      'In your most played opening with each colour (or the one chosen in the filters), we look for a move you keep repeating that gives away your advantage, and the move to play instead.';
 
   @override
   String get openingImprovementNoGames =>

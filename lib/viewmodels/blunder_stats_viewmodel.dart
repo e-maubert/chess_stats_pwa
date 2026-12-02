@@ -2,27 +2,23 @@ import 'package:flutter/foundation.dart';
 
 import '../models/blunder.dart';
 import '../models/country_game.dart';
-import '../models/stats_period.dart';
 import '../services/blunder_stats_service.dart';
 import '../services/chess_engine.dart';
 import '../services/eval_store.dart';
 import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
-import '../services/opening_improvement_service.dart';
+import '../services/improvement_scope_service.dart';
 import '../services/position_evaluator.dart';
-import '../services/stats_period_service.dart';
 
 /// Carte « Tes gaffes » (onglet « Axes d'amélioration ») : les [gameCount]
-/// dernières parties classées de la cadence la plus jouée sur 3 mois
-/// (comme « Améliorer son ouverture » ; les filtres de la page ne
-/// s'appliquent pas). Les parties déjà analysées (par la carte « Qualité des
+/// dernières parties classées sur 3 mois de la cadence, la couleur et
+/// l'ouverture choisies (cadence la plus jouée par défaut, comme
+/// « Améliorer son ouverture »). Les parties déjà analysées (par la carte « Qualité des
 /// coups » ou une visite précédente) sont relues ; les autres sont analysées
 /// dès l'affichage de la carte.
 class BlunderStatsViewModel extends ChangeNotifier {
   /// Nombre de parties analysées : assez pour avoir une dizaine de gaffes.
   static const int gameCount = 30;
-
-  static const StatsPeriod period = StatsPeriod.threeMonths;
 
   final GameAnalysisRunner _runner;
 
@@ -51,11 +47,15 @@ class BlunderStatsViewModel extends ChangeNotifier {
     required DateTime now,
     required String username,
     required GameRepository repository,
+    String? timeClassFilter,
+    String? colorFilter,
+    String? openingFilter,
     EvalStore? store,
     PositionEvaluator? book,
     ChessEngine Function()? engineFactory,
   }) {
-    final (timeClass, targets) = select(games, now);
+    final (timeClass, targets) =
+        select(games, now, timeClass: timeClassFilter, color: colorFilter, opening: openingFilter);
     return BlunderStatsViewModel._(
       GameAnalysisRunner(
         username: username,
@@ -69,17 +69,23 @@ class BlunderStatsViewModel extends ChangeNotifier {
     );
   }
 
-  /// Cadence la plus jouée en parties classées sur [period], et ses
-  /// [gameCount] parties les plus récentes.
-  static (String?, List<CountryGame>) select(List<CountryGame> games, DateTime now) {
-    final inPeriod = StatsPeriodService.filter(games, period, now, ratedOnly: true);
-    final timeClass = OpeningImprovementService.mainTimeClass(inPeriod);
-    if (timeClass == null) return (null, const []);
-    final inClass = [
-      for (final game in inPeriod)
-        if (game.timeClass == timeClass && game.endTime != null) game
+  /// Cadence analysée (celle choisie, sinon la plus jouée en parties
+  /// classées sur 3 mois) et ses [gameCount] parties les plus récentes de
+  /// la couleur et de l'ouverture choisies (voir [ImprovementScopeService]).
+  static (String?, List<CountryGame>) select(
+    List<CountryGame> games,
+    DateTime now, {
+    String? timeClass,
+    String? color,
+    String? opening,
+  }) {
+    final scope = ImprovementScopeService.select(games, now, timeClass: timeClass, color: color, opening: opening);
+    if (scope.timeClass == null) return (null, const []);
+    final dated = [
+      for (final game in scope.games)
+        if (game.endTime != null) game
     ]..sort((a, b) => b.endTime!.compareTo(a.endTime!));
-    return (timeClass, inClass.take(gameCount).toList());
+    return (scope.timeClass, dated.take(gameCount).toList());
   }
 
   bool get running => _running;

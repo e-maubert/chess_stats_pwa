@@ -5,11 +5,13 @@ import 'package:provider/provider.dart';
 
 import '../models/country_game.dart';
 import '../services/game_repository.dart';
+import '../services/improvement_scope_service.dart';
 import '../services/layout_service.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/opening_name_service.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/opening_improvement_viewmodel.dart';
+import '../viewmodels/stats_filter_viewmodel.dart';
 import 'app_footer.dart';
 import 'blunder_card.dart';
 import 'chess_board_view.dart';
@@ -19,7 +21,7 @@ import 'stats_filter_selectors.dart';
 
 /// Onglet « Axes d'amélioration » : cartes « Améliorer son ouverture » et
 /// « Tes gaffes ». Lance l'analyse des parties [games] (toutes celles
-/// chargées).
+/// chargées) pour les filtres cadence, couleur et ouverture de la page.
 class ImprovementDisplay extends StatefulWidget {
   final List<CountryGame> games;
 
@@ -30,20 +32,39 @@ class ImprovementDisplay extends StatefulWidget {
 }
 
 class _ImprovementDisplayState extends State<ImprovementDisplay> {
-  /// Lance l'analyse des parties affichées, après la construction (elle
-  /// prévient ses auditeurs) ; sans effet si elles sont déjà analysées.
-  void _analyze() {
+  /// Après la construction (l'analyse prévient ses auditeurs) : remet le
+  /// filtre d'ouverture à « toutes » si l'ouverture choisie a trop peu de
+  /// parties ici, puis lance l'analyse (sans effet si elle est déjà faite).
+  void _analyze(String? timeClass, String? color, String? opening, bool tooFewGames) {
     final games = widget.games;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<OpeningImprovementViewModel>().analyze(games, context.read<GameRepository>().now);
-      }
+      if (!mounted) return;
+      if (tooFewGames) context.read<OpeningFilterViewModel>().reset();
+      context.read<OpeningImprovementViewModel>().analyze(
+            games,
+            context.read<GameRepository>().now,
+            timeClass: timeClass,
+            color: color,
+            opening: opening,
+          );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    _analyze();
+    final timeClass = context.watch<TimeClassViewModel>().timeClass;
+    final color = context.watch<PlayerColorViewModel>().color;
+    final selected = context.watch<OpeningFilterViewModel>().opening;
+    // Ouverture retenue : null si celle choisie a trop peu de parties.
+    final scope = ImprovementScopeService.select(
+      widget.games,
+      context.read<GameRepository>().now,
+      timeClass: timeClass,
+      color: color,
+      opening: selected,
+    );
+    final opening = scope.opening;
+    _analyze(timeClass, color, opening, selected != null && opening == null && scope.timeClass != null);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = LayoutService.columnCount(constraints.maxWidth) > 1;
@@ -57,7 +78,10 @@ class _ImprovementDisplayState extends State<ImprovementDisplay> {
                 children: [
                   StatsFrame(padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
                   const SizedBox(height: 16),
-                  StatsFrame(padding: wide ? 20 : 14, child: BlunderCard(games: widget.games)),
+                  StatsFrame(
+                    padding: wide ? 20 : 14,
+                    child: BlunderCard(games: widget.games, timeClass: timeClass, color: color, opening: opening),
+                  ),
                   const SizedBox(height: 16),
                   const AppFooter(),
                 ],
@@ -115,10 +139,12 @@ class OpeningImprovementCard extends StatelessWidget {
               ),
             ],
           )
+        else if (viewModel.white == null && viewModel.black == null)
+          Text(l10n.improvementNoFilteredGames, style: muted)
         else ...[
-          _ColorSection(white: true, result: viewModel.white),
-          const Divider(height: 32),
-          _ColorSection(white: false, result: viewModel.black),
+          if (viewModel.color != 'black') _ColorSection(white: true, result: viewModel.white),
+          if (viewModel.color == null) const Divider(height: 32),
+          if (viewModel.color != 'white') _ColorSection(white: false, result: viewModel.black),
           const SizedBox(height: 12),
           Text(viewModel.usedLocalEngine ? l10n.openingImprovementSourceWithEngine : l10n.openingImprovementSource,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

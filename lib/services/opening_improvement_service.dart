@@ -101,6 +101,17 @@ class OpeningImprovementService {
     ]);
   }
 
+  /// Parties de [games] jouées avec les blancs ([white]) ou les noirs, dont
+  /// les coups sont connus, regroupées sous la famille d'ouvertures
+  /// [family] (filtre d'ouverture de la page) ; null sans partie.
+  static ColorOpening? familyOpening(List<CountryGame> games, String family, {required bool white}) {
+    final colored = [
+      for (final g in games)
+        if (g.openingMoves != null && (g.playerColor == 'white') == white) g,
+    ];
+    return colored.isEmpty ? null : ColorOpening(white, family, colored);
+  }
+
   /// Coups rejoués au moins [minRepeats] fois dans une même position, les
   /// plus fréquents d'abord.
   static List<OpeningCandidate> candidates(List<CountryGame> games, {required bool white}) {
