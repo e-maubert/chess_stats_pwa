@@ -10,6 +10,8 @@ import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/services/player_link_service.dart';
 import 'package:chess_stats_pwa/services/recap_seen_service.dart';
+import 'package:chess_stats_pwa/widgets/improvement_display.dart';
+import 'package:chess_stats_pwa/widgets/stats_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +55,9 @@ void main() {
       expect(PlayerLinkService.fromPath('/hikaru/scout/Bullet'),
           (username: 'hikaru', page: PlayerPage.scout, timeClass: 'bullet'));
       expect(PlayerLinkService.fromPath('/hikaru/scout/daily'), isNull);
+      expect(PlayerLinkService.fromPath('/Hikaru/Improvement/'),
+          (username: 'hikaru', page: PlayerPage.improvement, timeClass: null));
+      expect(PlayerLinkService.fromPath('/hikaru/improvement/blitz'), isNull);
       expect(PlayerLinkService.fromPath('/hikaru/recap/blitz'), isNull);
       expect(PlayerLinkService.fromPath('/hikaru/blitz'), isNull);
       expect(PlayerLinkService.fromPath('/manifest.json'), isNull);
@@ -72,6 +77,8 @@ void main() {
       expect(PlayerLinkService.link('bob', page: PlayerPage.scout, timeClass: 'rapid', base: base).toString(),
           'https://chess-stats-test.netlify.app/bob/scout/rapid');
       expect(PlayerLinkService.path('bob', timeClass: 'rapid'), '/bob');
+      expect(PlayerLinkService.link('Bob', page: PlayerPage.improvement, base: base).toString(),
+          'https://chess-stats-test.netlify.app/bob/improvement');
     });
   });
 
@@ -149,6 +156,44 @@ void main() {
       await open(tester, '/hikaru/scout/blitz');
       expect(tester.widget<ScoutingScreen>(find.byType(ScoutingScreen)).timeClass, 'blitz');
       expect(find.text('en blitz'), findsOneWidget);
+    });
+
+    testWidgets("/<pseudo>/improvement : onglet des axes d'amélioration, partagé tel quel", (tester) async {
+      await open(tester, '/hikaru/improvement');
+      expect(find.byType(StatsScreen), findsOneWidget);
+      expect(find.byType(ImprovementDisplay), findsOneWidget);
+      expect(find.byType(StatsDisplay), findsNothing);
+
+      final addresses = <String>[];
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.navigation, (call) async {
+        if (call.method == 'routeInformationUpdated') addresses.add((call.arguments as Map)['uri'] as String);
+        return null;
+      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      await tester.tap(find.byTooltip('Partager'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+      expect(copied.last, endsWith('/hikaru/improvement'));
+
+      // Onglet des stats : l'adresse et le lien partagé suivent.
+      await tester.tap(find.text('Stats'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StatsDisplay), findsOneWidget);
+      expect(addresses.last, '/hikaru');
+      await tester.tap(find.byTooltip('Partager'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+      expect(copied.last, endsWith('/hikaru'));
+
+      await tester.tap(find.text("Axes d'amélioration"));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(addresses.last, '/hikaru/improvement');
     });
 
     testWidgets('joueur introuvable : accueil, pseudo pré-rempli et message', (tester) async {

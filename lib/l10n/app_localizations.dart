@@ -651,6 +651,12 @@ abstract class AppLocalizations {
   /// **'How to beat {username} on Chess Stats'**
   String shareScoutText(String username);
 
+  /// No description provided for @shareImprovementText.
+  ///
+  /// In en, this message translates to:
+  /// **'{username}\'s improvement areas on Chess Stats'**
+  String shareImprovementText(String username);
+
   /// No description provided for @shareCopied.
   ///
   /// In en, this message translates to:

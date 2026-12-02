@@ -661,6 +661,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String shareImprovementText(String username) {
+    return 'Les axes d\'amélioration de $username sur Chess Stats';
+  }
+
+  @override
   String get shareCopied => 'Lien copié';
 
   @override

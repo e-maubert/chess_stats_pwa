@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/country_game.dart';
 import '../services/game_repository.dart';
 import '../services/layout_service.dart';
+import '../services/player_link_service.dart';
 import '../services/position_evaluator.dart';
 import '../viewmodels/opening_improvement_viewmodel.dart';
 import '../viewmodels/player_games_viewmodel.dart';
@@ -30,7 +32,17 @@ class StatsScreen extends StatelessWidget {
   /// l'ouverture.
   final bool upToDate;
 
-  const StatsScreen({Key? key, required this.username, this.initialGames, this.upToDate = false}) : super(key: key);
+  /// Onglet ouvert au départ (axes d'amélioration pour l'adresse
+  /// `/<pseudo>/improvement`).
+  final StatsTab initialTab;
+
+  const StatsScreen({
+    Key? key,
+    required this.username,
+    this.initialGames,
+    this.upToDate = false,
+    this.initialTab = StatsTab.stats,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +67,7 @@ class StatsScreen extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => OpeningFilterViewModel()),
         // Onglet affiché, et analyse des axes d'amélioration (lancée à la
         // première ouverture de l'onglet).
-        ChangeNotifierProvider(create: (_) => StatsTabViewModel()),
+        ChangeNotifierProvider(create: (_) => StatsTabViewModel(initialTab)),
         ChangeNotifierProvider(create: (context) => OpeningImprovementViewModel(context.read<PositionEvaluator>())),
       ],
       child: _StatsScaffold(username: username),
@@ -140,7 +152,7 @@ class _StatsScaffold extends StatelessWidget {
                   _scoutButton(context, viewModel, l10n),
                   _recapButton(context, viewModel, l10n),
                 ],
-                SharePlayerButton(username: username),
+                SharePlayerButton(username: username, page: tab.page),
                 if (wide) ...[
                   IconButton(
                     icon: const Icon(Icons.refresh),
@@ -160,7 +172,11 @@ class _StatsScaffold extends StatelessWidget {
                 child: Column(
                   children: [
                     TabBar(
-                      onTap: (index) => context.read<StatsTabViewModel>().select(StatsTab.values[index]),
+                      onTap: (index) {
+                        final selected = StatsTab.values[index];
+                        context.read<StatsTabViewModel>().select(selected);
+                        _showAddress(selected);
+                      },
                       tabs: [Tab(text: l10n.tabStats), Tab(text: l10n.tabImprovement)],
                     ),
                     if (!wide) const StatsFilterSummary(),
@@ -192,25 +208,40 @@ class _StatsScaffold extends StatelessWidget {
     );
   }
 
+  /// Met l'adresse du navigateur sur celle de l'onglet [tab]
+  /// (`/<pseudo>` ou `/<pseudo>/improvement`), sans nouvelle entrée dans
+  /// l'historique : « Précédent » ne passe pas d'un onglet à l'autre.
+  void _showAddress(StatsTab tab) => SystemNavigator.routeInformationUpdated(
+        uri: Uri.parse(PlayerLinkService.path(username, page: tab.page)),
+        replace: true,
+      );
+
+  /// Ouvre [route] au-dessus des stats ; au retour, l'adresse redevient
+  /// celle de l'onglet affiché (le navigateur remet celle de la page).
+  Future<void> _push(NavigatorState navigator, StatsTabViewModel tabs, Route<void> route) async {
+    await navigator.push(route);
+    _showAddress(tabs.tab);
+  }
+
   /// Revoir le bilan du dernier mois (montré automatiquement seulement à la
   /// première recherche du joueur).
-  void _openRecap(NavigatorState navigator, PlayerGamesViewModel viewModel) =>
-      navigator.push(recapRoute(username, viewModel.games!, upToDate: true, fromStats: true));
+  void _openRecap(NavigatorState navigator, StatsTabViewModel tabs, PlayerGamesViewModel viewModel) =>
+      _push(navigator, tabs, recapRoute(username, viewModel.games!, upToDate: true, fromStats: true));
 
   /// « Comment battre ce joueur », sur les parties déjà affichées.
-  void _openScouting(NavigatorState navigator, PlayerGamesViewModel viewModel) =>
-      navigator.push(scoutRoute(username, viewModel.games!, upToDate: true, fromStats: true));
+  void _openScouting(NavigatorState navigator, StatsTabViewModel tabs, PlayerGamesViewModel viewModel) =>
+      _push(navigator, tabs, scoutRoute(username, viewModel.games!, upToDate: true, fromStats: true));
 
   Widget _scoutButton(BuildContext context, PlayerGamesViewModel viewModel, AppLocalizations l10n) => IconButton(
         icon: const Icon(Icons.emoji_objects_outlined),
         tooltip: l10n.scoutButton,
-        onPressed: viewModel.games == null ? null : () => _openScouting(Navigator.of(context), viewModel),
+        onPressed: viewModel.games == null ? null : () => _openScouting(Navigator.of(context), context.read(), viewModel),
       );
 
   Widget _recapButton(BuildContext context, PlayerGamesViewModel viewModel, AppLocalizations l10n) => IconButton(
         icon: const Icon(Icons.auto_stories_outlined),
         tooltip: l10n.recapReplay,
-        onPressed: viewModel.games == null ? null : () => _openRecap(Navigator.of(context), viewModel),
+        onPressed: viewModel.games == null ? null : () => _openRecap(Navigator.of(context), context.read(), viewModel),
       );
 
   /// Section « Plus » du menu (mobile et tablette) : comment le battre,
@@ -220,6 +251,7 @@ class _StatsScaffold extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final navigator = Navigator.of(context);
+    final tabs = context.read<StatsTabViewModel>();
     void closeThen(VoidCallback action) {
       navigator.pop();
       action();
@@ -231,14 +263,14 @@ class _StatsScaffold extends StatelessWidget {
         leading: const Icon(Icons.emoji_objects_outlined),
         title: Text(l10n.scoutButton),
         enabled: viewModel.games != null,
-        onTap: () => closeThen(() => _openScouting(navigator, viewModel)),
+        onTap: () => closeThen(() => _openScouting(navigator, tabs, viewModel)),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.auto_stories_outlined),
         title: Text(l10n.recapReplay),
         enabled: viewModel.games != null,
-        onTap: () => closeThen(() => _openRecap(navigator, viewModel)),
+        onTap: () => closeThen(() => _openRecap(navigator, tabs, viewModel)),
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
