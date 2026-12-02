@@ -26,25 +26,39 @@ const Color _bestArrow = AppTheme.boardBestArrow;
 
 /// Carte « Tes gaffes » : ce que coûtent les gaffes du joueur, le motif de
 /// la réponse de l'adversaire et le moment, avec un exemple sur
-/// l'échiquier pour chaque catégorie. [games] : toutes les parties chargées.
+/// l'échiquier pour chaque catégorie. [games] : toutes les parties chargées ;
+/// [timeClass], [color] et [opening] : filtres de la page (null = aucun).
 class BlunderCard extends StatelessWidget {
   final List<CountryGame> games;
+  final String? timeClass;
+  final String? color;
+  final String? opening;
 
-  const BlunderCard({super.key, required this.games});
+  const BlunderCard({super.key, required this.games, this.timeClass, this.color, this.opening});
 
   @override
   Widget build(BuildContext context) {
     // Clé stable : une mise à jour des parties en arrière-plan (nouvelle
-    // liste, mêmes parties visées) ne relance pas l'analyse en cours.
+    // liste, mêmes parties visées) ne relance pas l'analyse en cours ; un
+    // changement de filtre (autres parties visées), si.
     final username = context.read<PlayerGamesViewModel>().username;
-    final (timeClass, targets) = BlunderStatsViewModel.select(games, context.read<GameRepository>().now);
+    final (analysed, targets) = BlunderStatsViewModel.select(
+      games,
+      context.read<GameRepository>().now,
+      timeClass: timeClass,
+      color: color,
+      opening: opening,
+    );
     return ChangeNotifierProvider(
-      key: ValueKey('$username|$timeClass|${targets.map(GameStoragePolicy.identity).join(',')}'),
+      key: ValueKey('$username|$analysed|${targets.map(GameStoragePolicy.identity).join(',')}'),
       create: (context) => BlunderStatsViewModel(
         games,
         now: context.read<GameRepository>().now,
         username: username,
         repository: context.read<GameRepository>(),
+        timeClassFilter: timeClass,
+        colorFilter: color,
+        openingFilter: opening,
         store: context.read<EvalStore>(),
         book: context.read<PositionEvaluator>(),
       )..start(),
@@ -106,6 +120,8 @@ class _BlunderContentState extends State<_BlunderContent> {
         const SizedBox(height: 16),
         if (timeClass == null)
           Text(l10n.openingImprovementNoGames, style: muted)
+        else if (viewModel.targets.isEmpty)
+          Text(l10n.improvementNoFilteredGames, style: muted)
         else ...[
           if (viewModel.running) _progress(context, viewModel, l10n),
           if (viewModel.failed) ...[

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/country_game.dart';
 import '../services/game_repository.dart';
+import '../services/improvement_scope_service.dart';
 import '../services/layout_service.dart';
 import '../services/player_link_service.dart';
 import '../services/position_evaluator.dart';
@@ -97,19 +98,24 @@ class _StatsScaffold extends StatelessWidget {
     return Consumer<PlayerGamesViewModel>(
       builder: (context, viewModel, child) {
         final now = context.read<GameRepository>().now;
+        final tab = context.watch<StatsTabViewModel>().tab;
+        // Parties du menu des ouvertures : celles de la période choisie, ou
+        // sur l'onglet « Axes d'amélioration », celles qu'il analyse
+        // (classées, 3 derniers mois).
         final periodGames = viewModel.games == null
             ? const <CountryGame>[]
-            : viewModel.gamesIn(
-                context.watch<StatsPeriodViewModel>().period,
-                ratedOnly: context.watch<RatedFilterViewModel>().ratedOnly,
-              );
+            : tab == StatsTab.improvement
+                ? ImprovementScopeService.periodGames(viewModel.games!, now)
+                : viewModel.gamesIn(
+                    context.watch<StatsPeriodViewModel>().period,
+                    ratedOnly: context.watch<RatedFilterViewModel>().ratedOnly,
+                  );
         final body = _body(context, viewModel, l10n);
         final progress = SizedBox(
           height: 2,
           child: viewModel.isUpdating && viewModel.games != null ? const LinearProgressIndicator(minHeight: 2) : null,
         );
 
-        final tab = context.watch<StatsTabViewModel>().tab;
         return DefaultTabController(
           length: StatsTab.values.length,
           initialIndex: tab.index,

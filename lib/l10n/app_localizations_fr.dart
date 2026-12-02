@@ -1806,11 +1806,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tabImprovement => 'Axes d\'amélioration';
 
   @override
-  String get improvementFiltersNote =>
-      'Les filtres ne s\'appliquent pas encore ici : l\'analyse porte sur ta cadence la plus jouée, sur les 3 derniers mois (parties classées).';
+  String improvementFiltersNote(int count) {
+    return 'Ces cartes portent sur tes parties classées des 3 derniers mois. Sur « Toutes » les cadences, ta cadence la plus jouée est utilisée. Les ouvertures jouées moins de $count fois sont grisées.';
+  }
 
   @override
-  String get improvementFiltersSummary => 'Cadence la plus jouée · 3 mois';
+  String get improvementNoFilteredGames =>
+      'Aucune partie classée sur les 3 derniers mois pour ces filtres.';
+
+  @override
+  String get improvementFiltersSummary => 'Classées · 3 mois';
 
   @override
   String get blundersTitle => 'Tes gaffes';
@@ -1982,7 +1987,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openingImprovementIntro =>
-      'Dans ton ouverture la plus jouée avec chaque couleur, on cherche un coup que tu répètes et qui te fait perdre l\'avantage, et le coup à jouer à la place.';
+      'Dans ton ouverture la plus jouée avec chaque couleur (ou celle choisie dans les filtres), on cherche un coup que tu répètes et qui te fait perdre l\'avantage, et le coup à jouer à la place.';
 
   @override
   String get openingImprovementNoGames =>

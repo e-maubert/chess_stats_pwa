@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import '../models/country_game.dart';
+import '../services/improvement_scope_service.dart';
 import '../services/opening_filter_service.dart';
 import '../services/opening_name_service.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
@@ -29,7 +30,8 @@ bool _improvementTab(BuildContext context) => context.watch<StatsTabViewModel?>(
 /// gauche sur grand écran, dans le tiroir glissant (menu) sur mobile et
 /// tablette, suivi alors de la section « Plus » ([more]).
 class StatsFilterPanel extends StatelessWidget {
-  /// Parties de la période (pour le menu des ouvertures).
+  /// Parties de la période (pour le menu des ouvertures) ; sur l'onglet
+  /// « Axes d'amélioration », parties classées des 3 derniers mois.
   final List<CountryGame> games;
 
   /// Date de référence (fin de la période).
@@ -66,9 +68,13 @@ class StatsFilterPanel extends StatelessWidget {
     context.watch<PlayerColorViewModel>();
     context.watch<OpeningFilterViewModel>();
     final filters = _filters(context);
-    // Onglet « Axes d'amélioration » : filtres affichés mais pas encore
-    // utilisés (analyse de la cadence la plus jouée sur 3 mois).
-    final disabled = _improvementTab(context);
+    // Onglet « Axes d'amélioration » : période et « classées » fixes (3 mois,
+    // parties classées), grisées ; cadence, couleur et ouverture utilisées
+    // (ouvertures trop peu jouées grisées).
+    final improvement = _improvementTab(context);
+    Widget fixed(Widget child) => improvement
+        ? IgnorePointer(child: Opacity(opacity: 0.38, child: ExcludeSemantics(child: child)))
+        : child;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,32 +99,21 @@ class StatsFilterPanel extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             children: [
-              if (disabled)
+              if (improvement)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
-                    l10n.improvementFiltersNote,
+                    l10n.improvementFiltersNote(ImprovementScopeService.minGames),
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
-              IgnorePointer(
-                ignoring: disabled,
-                child: Opacity(
-                  opacity: disabled ? 0.38 : 1,
-                  child: ExcludeSemantics(
-                    excluding: disabled,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _FilterSection(label: l10n.periodLabel, child: PeriodSelector(now: now)),
-                        _FilterSection(label: l10n.ratedFilterLabel, child: const RatedSelector()),
-                        _FilterSection(label: l10n.timeClassLabel, child: const TimeClassSelector()),
-                        _FilterSection(label: l10n.colorFilterLabel, child: const PlayerColorSelector()),
-                        _FilterSection(label: l10n.openingFilterLabel, child: OpeningSelector(games: games)),
-                      ],
-                    ),
-                  ),
-                ),
+              fixed(_FilterSection(label: l10n.periodLabel, child: PeriodSelector(now: now))),
+              fixed(_FilterSection(label: l10n.ratedFilterLabel, child: const RatedSelector())),
+              _FilterSection(label: l10n.timeClassLabel, child: const TimeClassSelector()),
+              _FilterSection(label: l10n.colorFilterLabel, child: const PlayerColorSelector()),
+              _FilterSection(
+                label: l10n.openingFilterLabel,
+                child: OpeningSelector(games: games, improvement: improvement),
               ),
               if (more.isNotEmpty) ...[
                 const Divider(height: 8),
@@ -143,7 +138,7 @@ class StatsFilterPanel extends StatelessWidget {
               TextButton.icon(
                 icon: const Icon(Icons.restart_alt),
                 label: Text(l10n.filtersReset),
-                onPressed: disabled || filters.activeCount == 0 ? null : filters.resetAll,
+                onPressed: filters.activeCount == 0 ? null : filters.resetAll,
               ),
               const Spacer(),
               if (onDone != null) FilledButton(onPressed: onDone, child: Text(l10n.filtersDone)),
@@ -224,18 +219,17 @@ class StatsFilterSummary extends StatelessWidget {
     final color = context.watch<PlayerColorViewModel>().color;
     final opening = context.watch<OpeningFilterViewModel>().opening;
 
-    final parts = _improvementTab(context)
-        ? [l10n.improvementFiltersSummary]
-        : [
-            PeriodSelector.labelOf(period, l10n),
-            if (!ratedOnly) l10n.ratedFilterAll,
-            if (timeClass != null) FilterLabels.timeClass(timeClass, l10n),
-            if (color != null) FilterLabels.color(color, l10n),
-            if (opening != null)
-              opening == OpeningFilterService.others
-                  ? l10n.openingFilterOthers
-                  : l10n.openingFamilyName(OpeningNameService.key(opening), OpeningNameService.fallback(opening)),
-          ];
+    final improvement = _improvementTab(context);
+    final parts = [
+      if (improvement) l10n.improvementFiltersSummary else PeriodSelector.labelOf(period, l10n),
+      if (!improvement && !ratedOnly) l10n.ratedFilterAll,
+      if (timeClass != null) FilterLabels.timeClass(timeClass, l10n),
+      if (color != null) FilterLabels.color(color, l10n),
+      if (opening != null)
+        opening == OpeningFilterService.others
+            ? l10n.openingFilterOthers
+            : l10n.openingFamilyName(OpeningNameService.key(opening), OpeningNameService.fallback(opening)),
+    ];
 
     return SizedBox(
       height: height,

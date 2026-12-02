@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import '../models/country_game.dart';
+import '../services/improvement_scope_service.dart';
 import '../services/opening_filter_service.dart';
 import '../services/opening_name_service.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
@@ -91,7 +92,12 @@ class PlayerColorSelector extends StatelessWidget {
 class OpeningSelector extends StatelessWidget {
   final List<CountryGame> games;
 
-  const OpeningSelector({super.key, required this.games});
+  /// Onglet « Axes d'amélioration » : sans cadence choisie, ouvertures de
+  /// la cadence la plus jouée, et celles jouées moins de
+  /// [ImprovementScopeService.minGames] fois grisées.
+  final bool improvement;
+
+  const OpeningSelector({super.key, required this.games, this.improvement = false});
 
   static const String _divider = '#divider';
 
@@ -100,9 +106,10 @@ class OpeningSelector extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final viewModel = context.watch<OpeningFilterViewModel>();
+    final timeClass = context.watch<TimeClassViewModel>().timeClass;
     final options = OpeningFilterService.options(
       games,
-      timeClass: context.watch<TimeClassViewModel>().timeClass,
+      timeClass: improvement ? ImprovementScopeService.timeClass(games, timeClass) : timeClass,
       color: context.watch<PlayerColorViewModel>().color,
     );
     final selected = viewModel.opening;
@@ -110,8 +117,18 @@ class OpeningSelector extends StatelessWidget {
 
     String familyName(String family) =>
         l10n.openingFamilyName(OpeningNameService.key(family), OpeningNameService.fallback(family));
-    DropdownMenuItem<String?> item(String? value, String label) =>
-        DropdownMenuItem(value: value, child: Text(label, overflow: TextOverflow.ellipsis));
+    DropdownMenuItem<String?> item(String? value, String label) {
+      final enabled = !improvement || value == null || ImprovementScopeService.hasEnoughGames(options, value);
+      return DropdownMenuItem(
+        value: value,
+        enabled: enabled,
+        child: Text(
+          label,
+          overflow: TextOverflow.ellipsis,
+          style: enabled ? null : TextStyle(color: theme.disabledColor),
+        ),
+      );
+    }
 
     final items = [
       item(null, l10n.openingFilterAll),

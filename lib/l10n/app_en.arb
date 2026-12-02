@@ -1228,8 +1228,16 @@
   "changelogV1140": "New “Playing days” card: your games day by day, calendar style\nFind out whether you play better at the weekend or on weekdays\n“Improve your opening”: replay the moves up to the position to fix\nMuch faster opening analysis from your second visit",
   "tabStats": "Stats",
   "tabImprovement": "Improvement areas",
-  "improvementFiltersNote": "Filters don't apply here yet: the analysis covers your most played time control over the last 3 months (rated games).",
-  "improvementFiltersSummary": "Most played time control · 3 months",
+  "improvementFiltersNote": "These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than {count} times are greyed out.",
+  "@improvementFiltersNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "improvementNoFilteredGames": "No rated games over the last 3 months for these filters.",
+  "improvementFiltersSummary": "Rated · 3 months",
   "blundersTitle": "Your blunders",
   "blundersScope": "{timeClass} · last {count} rated games",
   "@blundersScope": {
@@ -1379,7 +1387,7 @@
       }
     }
   },
-  "openingImprovementIntro": "In your most played opening with each colour, we look for a move you keep repeating that gives away your advantage, and the move to play instead.",
+  "openingImprovementIntro": "In your most played opening with each colour (or the one chosen in the filters), we look for a move you keep repeating that gives away your advantage, and the move to play instead.",
   "openingImprovementNoGames": "No rated games over the last 3 months.",
   "openingImprovementError": "The position analysis is unavailable for now. Try again in a minute.",
   "openingImprovementPaused": "Lichess is receiving too many requests from your connection: the analysis will resume by itself in a minute.",

@@ -2173,13 +2173,19 @@ abstract class AppLocalizations {
   /// No description provided for @improvementFiltersNote.
   ///
   /// In en, this message translates to:
-  /// **'Filters don\'t apply here yet: the analysis covers your most played time control over the last 3 months (rated games).'**
-  String get improvementFiltersNote;
+  /// **'These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than {count} times are greyed out.'**
+  String improvementFiltersNote(int count);
+
+  /// No description provided for @improvementNoFilteredGames.
+  ///
+  /// In en, this message translates to:
+  /// **'No rated games over the last 3 months for these filters.'**
+  String get improvementNoFilteredGames;
 
   /// No description provided for @improvementFiltersSummary.
   ///
   /// In en, this message translates to:
-  /// **'Most played time control · 3 months'**
+  /// **'Rated · 3 months'**
   String get improvementFiltersSummary;
 
   /// No description provided for @blundersTitle.
@@ -2425,7 +2431,7 @@ abstract class AppLocalizations {
   /// No description provided for @openingImprovementIntro.
   ///
   /// In en, this message translates to:
-  /// **'In your most played opening with each colour, we look for a move you keep repeating that gives away your advantage, and the move to play instead.'**
+  /// **'In your most played opening with each colour (or the one chosen in the filters), we look for a move you keep repeating that gives away your advantage, and the move to play instead.'**
   String get openingImprovementIntro;
 
   /// No description provided for @openingImprovementNoGames.
