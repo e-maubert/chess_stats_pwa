@@ -17,7 +17,7 @@ abstract class UciChannel {
 UciChannel openStockfish() => platform.openStockfish();
 
 /// Ligne `info` utile d'une analyse.
-typedef UciInfo = ({int multipv, int cp, String? move});
+typedef UciInfo = ({int multipv, int cp, bool mate, String? move});
 
 /// Le moteur n'a pas répondu à temps (fichier introuvable, plantage…).
 class EngineUnavailable implements Exception {
@@ -69,6 +69,7 @@ class ChessEngine {
     final second = _lines[2];
     return PositionAnalysis(
       white(first?.cp ?? 0),
+      mate: first?.mate ?? false,
       bestUci: best,
       secondCp: second == null ? null : white(second.cp),
     );
@@ -115,6 +116,7 @@ class ChessEngine {
     final tokens = line.split(' ');
     var multipv = 1;
     int? cp;
+    var mate = false;
     String? move;
     for (var i = 0; i < tokens.length; i++) {
       final next = i + 1 < tokens.length ? tokens[i + 1] : null;
@@ -123,10 +125,16 @@ class ChessEngine {
           multipv = int.tryParse(next ?? '') ?? 1;
         case 'cp':
           final value = int.tryParse(next ?? '');
-          if (value != null) cp = value.clamp(-PositionEval.mateCp, PositionEval.mateCp);
+          if (value != null) {
+            cp = value.clamp(-PositionEval.mateCp, PositionEval.mateCp);
+            mate = false;
+          }
         case 'mate':
           final value = int.tryParse(next ?? '');
-          if (value != null) cp = value > 0 ? PositionEval.mateCp : -PositionEval.mateCp;
+          if (value != null) {
+            cp = value > 0 ? PositionEval.mateCp : -PositionEval.mateCp;
+            mate = true;
+          }
         case 'lowerbound' || 'upperbound':
           return null;
         case 'pv':
@@ -135,7 +143,7 @@ class ChessEngine {
       }
     }
     if (cp == null) return null;
-    return (multipv: multipv, cp: cp, move: move);
+    return (multipv: multipv, cp: cp, mate: mate, move: move);
   }
 
   /// Arrête le moteur (le Web Worker est libéré).

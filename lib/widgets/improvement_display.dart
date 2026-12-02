@@ -11,13 +11,15 @@ import '../services/opening_name_service.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/opening_improvement_viewmodel.dart';
 import 'app_footer.dart';
+import 'blunder_card.dart';
 import 'chess_board_view.dart';
 import 'opening_replay_board.dart';
 import 'stats_display.dart';
 import 'stats_filter_selectors.dart';
 
-/// Onglet « Axes d'amélioration » : pour l'instant la carte « Améliorer son
-/// ouverture ». Lance l'analyse des parties [games] (toutes celles chargées).
+/// Onglet « Axes d'amélioration » : cartes « Améliorer son ouverture » et
+/// « Tes gaffes ». Lance l'analyse des parties [games] (toutes celles
+/// chargées).
 class ImprovementDisplay extends StatefulWidget {
   final List<CountryGame> games;
 
@@ -54,6 +56,8 @@ class _ImprovementDisplayState extends State<ImprovementDisplay> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   StatsFrame(padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
+                  const SizedBox(height: 16),
+                  StatsFrame(padding: wide ? 20 : 14, child: BlunderCard(games: widget.games)),
                   const SizedBox(height: 16),
                   const AppFooter(),
                 ],
@@ -246,8 +250,8 @@ class _ColorSection extends StatelessWidget {
 }
 
 /// Couleurs des flèches (fixes, sur l'échiquier).
-const Color _yourMoveColor = Color(0xCCD32F2F);
-const Color _bestMoveColor = Color(0xCC2E7D32);
+const Color _yourMoveColor = AppTheme.boardMistakeArrow;
+const Color _bestMoveColor = AppTheme.boardBestArrow;
 
 class _MistakeBoard extends StatelessWidget {
   final OpeningMistake mistake;

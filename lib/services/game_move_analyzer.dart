@@ -1,11 +1,14 @@
+import '../models/blunder.dart';
 import '../models/move_quality.dart';
+import 'blunder_service.dart';
 import 'chess_engine.dart';
+import 'game_phase_service.dart';
 import 'move_classification_service.dart';
 import 'position_evaluator.dart';
 
 /// Analyse complète d'une partie : évalue chaque position (base
 /// d'ouvertures Lichess tant qu'elle la connaît, puis moteur local) et
-/// classe les coups du joueur.
+/// classe les coups du joueur, puis ses gaffes (BlunderService).
 class GameMoveAnalyzer {
   /// Évaluation d'une position par le moteur local.
   final Future<PositionAnalysis?> Function(String fen) _engine;
@@ -22,10 +25,11 @@ class GameMoveAnalyzer {
       : _engine = engine,
         _book = book;
 
-  /// Qualité des coups du joueur [white] dans [moveText] (PGN chess.com) ;
+  /// Qualité des coups et gaffes du joueur [white] dans [moveText] (PGN
+  /// chess.com) ;
   /// null si les coups sont illisibles ou si [cancelled] devient vrai
   /// (vérifié avant chaque position). [onProgress] : de 0 à 1.
-  Future<MoveQualityCounts?> analyse(
+  Future<GameMoveAnalysis?> analyse(
     String moveText, {
     required bool white,
     void Function(double)? onProgress,
@@ -42,7 +46,7 @@ class GameMoveAnalyzer {
       PositionAnalysis? position;
       final finalCp = replay.finalCp;
       if (ply == last && finalCp != null) {
-        position = PositionAnalysis(finalCp);
+        position = PositionAnalysis(finalCp, mate: finalCp != 0);
       } else {
         if (inBook && ply <= MoveClassificationService.maxBookPlies) {
           try {
@@ -64,6 +68,12 @@ class GameMoveAnalyzer {
       positions.add(position);
       onProgress?.call((ply + 1) / (last + 1));
     }
-    return MoveQualityCounts.of(MoveClassificationService.classifyGame(replay, positions, white: white));
+    final qualities = MoveClassificationService.classifyGame(replay, positions, white: white);
+    // Gaffes classées dans la foulée, sans moteur : la réponse qui les punit
+    // est le meilleur coup déjà calculé de la position obtenue.
+    final blunders = qualities.contains(MoveQuality.blunder)
+        ? BlunderService.find(replay, positions, qualities, white: white, phases: GamePhaseService.analyze(moveText))
+        : const <Blunder>[];
+    return GameMoveAnalysis(MoveQualityCounts.of(qualities), blunders);
   }
 }

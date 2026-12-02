@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/models/move_quality.dart';
 import 'package:chess_stats_pwa/models/year_month.dart';
@@ -155,10 +156,10 @@ void main() {
     final key = EvalStore.moveQualityKey('old', white: true);
     final recent = EvalStore.moveQualityKey('recent', white: true);
     const counts = MoveQualityCounts({MoveQuality.perfect: 3});
-    await store.putMoveQuality(key, counts, end: DateTime.utc(2026, 1, 1));
-    await store.putMoveQuality(recent, counts, end: DateTime.utc(2026, 11, 1));
+    await store.putMoveAnalysis(key, const GameMoveAnalysis(counts), end: DateTime.utc(2026, 1, 1));
+    await store.putMoveAnalysis(recent, const GameMoveAnalysis(counts), end: DateTime.utc(2026, 11, 1));
     await store.purgeMoveQualities(DateTime.utc(2026, 8, 1));
-    expect(await store.getMoveQuality(key), isNull);
-    expect((await store.getMoveQuality(recent))![MoveQuality.perfect], 3);
+    expect(await store.getMoveAnalysis(key), isNull);
+    expect((await store.getMoveAnalysis(recent))!.counts[MoveQuality.perfect], 3);
   });
 }

@@ -23,7 +23,12 @@ class PositionAnalysis {
   /// Position connue de la base d'ouvertures (coup « théorique »).
   final bool book;
 
-  const PositionAnalysis(this.cp, {this.bestUci, this.secondCp, this.book = false});
+  /// Mat forcé (ou partie terminée par un mat) : [cp] vaut alors ±
+  /// [PositionEval.mateCp]. Un gros avantage matériel peut aussi valoir
+  /// ±[PositionEval.mateCp] (score plafonné) sans être un mat.
+  final bool mate;
+
+  const PositionAnalysis(this.cp, {this.bestUci, this.secondCp, this.book = false, this.mate = false});
 }
 
 /// Un demi-coup rejoué : position de départ, coup joué et ce qu'il faut

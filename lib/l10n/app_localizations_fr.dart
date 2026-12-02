@@ -1813,6 +1813,166 @@ class AppLocalizationsFr extends AppLocalizations {
   String get improvementFiltersSummary => 'Cadence la plus jouée · 3 mois';
 
   @override
+  String get blundersTitle => 'Tes gaffes';
+
+  @override
+  String blundersScope(String timeClass, int count) {
+    return '$timeClass · $count dernières parties classées';
+  }
+
+  @override
+  String get blundersIntro =>
+      'Les coups qui ont fait basculer tes parties : ce qu\'ils t\'ont coûté, comment l\'adversaire en a profité et à quel moment.';
+
+  @override
+  String blundersLoading(int done, int total) {
+    return 'Analyse de tes parties… $done sur $total';
+  }
+
+  @override
+  String blundersNone(int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games parties analysées',
+      one: '1 partie analysée',
+    );
+    return 'Aucune gaffe sur $_temp0. Bravo !';
+  }
+
+  @override
+  String blundersSummary(int blunders, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blunders,
+      locale: localeName,
+      other: '$blunders gaffes',
+      one: '1 gaffe',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games parties',
+      one: '1 partie',
+    );
+    return '$_temp0 en $_temp1';
+  }
+
+  @override
+  String get blundersCostTitle => 'Ce qu\'elles t\'ont coûté';
+
+  @override
+  String get blundersMotifTitle => 'Comment l\'adversaire en a profité';
+
+  @override
+  String get blundersWhenTitle => 'À quel moment';
+
+  @override
+  String get blunderCostMateAllowed => 'Mat subi';
+
+  @override
+  String get blunderCostMateMissed => 'Mat manqué';
+
+  @override
+  String get blunderCostStalemate => 'Pat offert';
+
+  @override
+  String get blunderCostBadTrade => 'Mauvais échange';
+
+  @override
+  String get blunderCostQueen => 'Dame perdue';
+
+  @override
+  String get blunderCostRook => 'Tour perdue';
+
+  @override
+  String get blunderCostMinorPiece => 'Pièce perdue (cavalier ou fou)';
+
+  @override
+  String get blunderCostPromotionAllowed => 'Promotion laissée';
+
+  @override
+  String get blunderCostPromotionMissed => 'Promotion manquée';
+
+  @override
+  String get blunderCostOther => 'Autre (perte moins directe)';
+
+  @override
+  String get blunderMotifHangingPiece => 'Pièce laissée en prise';
+
+  @override
+  String get blunderMotifFork => 'Fourchette';
+
+  @override
+  String get blunderMotifBackRankMate => 'Mat du couloir';
+
+  @override
+  String get blundersNoMotif =>
+      'Aucun motif simple reconnu (pièce en prise, fourchette, mat du couloir).';
+
+  @override
+  String get blundersTimePressure =>
+      'Pressé par le temps (moins de 10 % du temps initial)';
+
+  @override
+  String get blundersThrownWins => 'Position gagnante lâchée';
+
+  @override
+  String blundersOfTotal(int count, int total) {
+    return '$count sur $total';
+  }
+
+  @override
+  String get blundersPhaseOpening => 'Ouverture';
+
+  @override
+  String get blundersPhaseMiddlegame => 'Milieu de partie';
+
+  @override
+  String get blundersPhaseEndgame => 'Finale';
+
+  @override
+  String get blundersByPhase => 'Par phase de la partie';
+
+  @override
+  String get blundersExampleHint =>
+      'Touche une ligne pour voir un exemple sur l\'échiquier.';
+
+  @override
+  String blundersExampleTitle(String category) {
+    return 'Exemple : $category';
+  }
+
+  @override
+  String blundersExampleGame(String date, String opponent) {
+    return 'Partie du $date contre $opponent';
+  }
+
+  @override
+  String blundersExamplePlayed(String move) {
+    return 'Tu joues $move';
+  }
+
+  @override
+  String blundersExampleReply(String move) {
+    return 'L\'adversaire répond $move';
+  }
+
+  @override
+  String blundersExampleBest(String move) {
+    return 'Mieux : $move';
+  }
+
+  @override
+  String blundersExampleOf(int index, int total) {
+    return 'Exemple $index sur $total';
+  }
+
+  @override
+  String blundersBoardLabel(String move) {
+    return 'Échiquier : ta gaffe $move (flèche rouge), la réponse de l\'adversaire (flèche orange) et le meilleur coup (flèche verte)';
+  }
+
+  @override
   String get openingImprovementTitle => 'Améliorer son ouverture';
 
   @override

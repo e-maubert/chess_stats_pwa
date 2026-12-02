@@ -4,9 +4,8 @@ import '../models/country_game.dart';
 import '../models/move_quality.dart';
 import '../services/chess_engine.dart';
 import '../services/eval_store.dart';
-import '../services/game_move_analyzer.dart';
+import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
-import '../services/game_storage_policy.dart';
 import '../services/position_evaluator.dart';
 import 'filtered_stats_viewmodel.dart';
 
@@ -15,23 +14,18 @@ import 'filtered_stats_viewmodel.dart';
 /// première lancée dès que la carte est visible, les suivantes à la
 /// demande, [more]). Le résultat de chaque partie est gardé : seules les
 /// nouvelles sont analysées, et revenir à un filtre déjà vu est immédiat.
+/// L'analyse (GameAnalysisRunner) classe aussi les gaffes, pour la carte
+/// « Tes gaffes ».
 class MoveQualityViewModel extends FilteredStatsViewModel {
   /// Nombre de parties d'une tranche.
   static const int batchSize = 15;
 
   final String username;
-  final GameRepository _repository;
-  final EvalStore? _store;
-  final PositionEvaluator? _book;
-  final ChessEngine Function() _engineFactory;
-  ChessEngine? _engine;
+  final GameAnalysisRunner _runner;
 
   /// Résultat par partie ([EvalStore.moveQualityKey]) ; null = coups
   /// illisibles ou indisponibles.
   final Map<String, MoveQualityCounts?> _results = {};
-
-  /// Coups déjà téléchargés (identité de la partie → PGN).
-  final Map<String, String> _moves = {};
 
   int _limit = batchSize;
   List<CountryGame>? _matching;
@@ -57,10 +51,13 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
     super.timeClassFilter,
     super.colorFilter,
     super.openingFilter,
-  })  : _repository = repository,
-        _store = store,
-        _book = book,
-        _engineFactory = engineFactory ?? ChessEngine.new {
+  }) : _runner = GameAnalysisRunner(
+          username: username,
+          repository: repository,
+          store: store,
+          book: book,
+          engineFactory: engineFactory,
+        ) {
     _loadStored();
   }
 
@@ -85,8 +82,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
   /// Taille de la prochaine tranche ([more]).
   int get nextBatch => remainingGames.clamp(0, batchSize);
 
-  String _key(CountryGame game) =>
-      EvalStore.moveQualityKey(GameStoragePolicy.identity(game), white: game.playerColor == 'white');
+  String _key(CountryGame game) => GameAnalysisRunner.key(game);
 
   /// Analyse lancée (et pas interrompue) : elle reprend à chaque filtre.
   bool get active => _active;
@@ -161,15 +157,13 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
 
   /// Résultats gardés des parties visées (sans calcul).
   Future<void> _loadStored() async {
-    final store = _store;
-    if (store == null) return;
     var found = false;
     for (final game in targets) {
       final key = _key(game);
       if (_results.containsKey(key)) continue;
-      final counts = await store.getMoveQuality(key);
-      if (counts != null && !_disposed) {
-        _results[key] = counts;
+      final analysis = await _runner.stored(game);
+      if (analysis != null && !_disposed) {
+        _results[key] = analysis.counts;
         found = true;
       }
     }
@@ -195,45 +189,19 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
     _running = true;
     _notify();
     try {
-      final missing = [
-        for (final game in pending)
-          if (!_moves.containsKey(GameStoragePolicy.identity(game))) game
-      ];
-      if (missing.isNotEmpty) _moves.addAll(await _repository.movesOf(username, missing));
-      if (cancelled()) return;
-      final analyzer = GameMoveAnalyzer(_engine ??= _engineFactory(), book: _book);
-      for (final (index, game) in pending.indexed) {
-        if (cancelled()) return;
-        final key = _key(game);
-        if (_results.containsKey(key)) continue;
-        // Partie déjà gardée (analysée par une autre visite) ?
-        final stored = await _store?.getMoveQuality(key);
-        if (cancelled()) return;
-        if (stored != null) {
-          _results[key] = stored;
+      await _runner.run(
+        pending,
+        cancelled: cancelled,
+        onStart: (index) {
+          _current = index + 1;
           _notify();
-          continue;
-        }
-        final moves = _moves[GameStoragePolicy.identity(game)];
-        _current = index + 1;
-        _notify();
-        if (moves == null) {
-          _results[key] = null;
-          continue;
-        }
-        final counts = await analyzer.analyse(
-          moves,
-          white: game.playerColor == 'white',
-          cancelled: cancelled,
-          onProgress: (value) {
-            if (!cancelled()) progress.value = (index + value) / pending.length;
-          },
-        );
-        if (cancelled()) return;
-        _results[key] = counts;
-        if (counts != null) await _store?.putMoveQuality(key, counts, end: game.endTime);
-        _notify();
-      }
+        },
+        onProgress: (value) => progress.value = value,
+        onResult: (game, analysis) {
+          _results[_key(game)] = analysis?.counts;
+          _notify();
+        },
+      );
     } catch (error) {
       debugPrint('Analyse des coups interrompue : $error');
       if (run == _run) _failed = true;
@@ -252,7 +220,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
   @override
   void dispose() {
     _disposed = true;
-    _engine?.dispose();
+    _runner.dispose();
     progress.dispose();
     super.dispose();
   }
