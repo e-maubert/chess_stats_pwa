@@ -101,12 +101,13 @@ class OpeningImprovementCard extends StatelessWidget {
         if (timeClass == null && !viewModel.loading)
           Text(l10n.openingImprovementNoGames, style: muted)
         else if (viewModel.loading)
-          _Loading(progress: viewModel.progress)
+          _Loading(progress: viewModel.progress, paused: viewModel.pausedUntil != null)
         else if (viewModel.failed)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.openingImprovementError, style: muted),
+              Text(viewModel.rateLimited ? l10n.openingImprovementRateLimited : l10n.openingImprovementError,
+                  style: muted),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () => viewModel.retry(context.read<GameRepository>().now),
@@ -119,7 +120,7 @@ class OpeningImprovementCard extends StatelessWidget {
           const Divider(height: 32),
           _ColorSection(white: false, result: viewModel.black),
           const SizedBox(height: 12),
-          Text(l10n.openingImprovementSource,
+          Text(viewModel.usedLocalEngine ? l10n.openingImprovementSourceWithEngine : l10n.openingImprovementSource,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ],
@@ -130,7 +131,10 @@ class OpeningImprovementCard extends StatelessWidget {
 class _Loading extends StatelessWidget {
   final ValueNotifier<double> progress;
 
-  const _Loading({required this.progress});
+  /// Service d'évaluation saturé : l'analyse attend avant de reprendre.
+  final bool paused;
+
+  const _Loading({required this.progress, required this.paused});
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +155,16 @@ class _Loading extends StatelessWidget {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
+              if (paused) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.openingImprovementPaused,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
             ],
           ),
         ),
