@@ -52,22 +52,27 @@ class _StatsDisplayState extends State<StatsDisplay> {
   @override
   Widget build(BuildContext context) {
     final games = widget.games;
-    final cards = <Widget>[
-      ColorStatsCard(key: _cardKeys[0], games: games),
-      RatingHistoryCard(key: _cardKeys[1], games: games),
-      TimeManagementCard(key: _cardKeys[3], games: games),
-      GamePhaseCard(key: _cardKeys[7], games: widget.phaseGames, progress: widget.phaseProgress),
-      MoveQualityCard(key: _cardKeys[9], games: games),
-      OpeningStatsCard(key: _cardKeys[5], games: games),
-      PlayingHoursCard(key: _cardKeys[4], games: games),
-      PlayingDaysCard(key: _cardKeys[8], games: games),
-      CountryStatsCard(key: _cardKeys[6], games: widget.countryGames),
+    // Cartes dans l'ordre de lecture ; un groupe de plusieurs cartes reste
+    // dans la même colonne sur grand écran.
+    final groups = <List<Widget>>[
+      [ColorStatsCard(key: _cardKeys[0], games: games)],
+      [RatingHistoryCard(key: _cardKeys[1], games: games)],
+      [TimeManagementCard(key: _cardKeys[3], games: games)],
+      [GamePhaseCard(key: _cardKeys[7], games: widget.phaseGames, progress: widget.phaseProgress)],
+      [MoveQualityCard(key: _cardKeys[9], games: games)],
+      [OpeningStatsCard(key: _cardKeys[5], games: games)],
+      [
+        PlayingHoursCard(key: _cardKeys[4], games: games),
+        PlayingDaysCard(key: _cardKeys[8], games: games),
+      ],
+      [CountryStatsCard(key: _cardKeys[6], games: widget.countryGames)],
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = LayoutService.columnCount(constraints.maxWidth);
         final wide = columns > 1;
+        final splitColumns = LayoutService.splitGroupsIntoColumns(groups, columns);
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 12, vertical: 12),
           child: Center(
@@ -80,14 +85,14 @@ class _StatsDisplayState extends State<StatsDisplay> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final (index, column) in LayoutService.splitIntoColumns(cards, columns).indexed) ...[
+                        for (final (index, column) in splitColumns.indexed) ...[
                           if (index > 0) const SizedBox(width: _gap),
                           Expanded(child: _column(column, wide: true)),
                         ],
                       ],
                     )
                   else
-                    _column(cards, wide: false),
+                    _column(splitColumns.single, wide: false),
                   const SizedBox(height: _gap),
                   const AppFooter(),
                 ],
