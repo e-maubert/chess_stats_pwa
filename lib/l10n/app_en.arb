@@ -1230,6 +1230,146 @@
   "tabImprovement": "Improvement areas",
   "improvementFiltersNote": "Filters don't apply here yet: the analysis covers your most played time control over the last 3 months (rated games).",
   "improvementFiltersSummary": "Most played time control · 3 months",
+  "blundersTitle": "Your blunders",
+  "blundersScope": "{timeClass} · last {count} rated games",
+  "@blundersScope": {
+    "placeholders": {
+      "timeClass": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersIntro": "The moves that turned your games around: what they cost you, how your opponent took advantage, and when.",
+  "blundersLoading": "Analysing your games… {done} of {total}",
+  "@blundersLoading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersNone": "No blunders in {games, plural, one{1 analysed game} other{{games} analysed games}}. Well done!",
+  "@blundersNone": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersSummary": "{blunders, plural, one{1 blunder} other{{blunders} blunders}} in {games, plural, one{1 game} other{{games} games}}",
+  "@blundersSummary": {
+    "placeholders": {
+      "blunders": {
+        "type": "int"
+      },
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersCostTitle": "What they cost you",
+  "blundersMotifTitle": "How your opponent took advantage",
+  "blundersWhenTitle": "When",
+  "blunderCostMateAllowed": "Allowed checkmate",
+  "blunderCostMateMissed": "Missed checkmate",
+  "blunderCostStalemate": "Gave away stalemate",
+  "blunderCostBadTrade": "Bad trade",
+  "blunderCostQueen": "Lost queen",
+  "blunderCostRook": "Lost rook",
+  "blunderCostMinorPiece": "Lost piece (knight or bishop)",
+  "blunderCostPromotionAllowed": "Allowed promotion",
+  "blunderCostPromotionMissed": "Missed promotion",
+  "blunderCostOther": "Other (less direct loss)",
+  "blunderMotifHangingPiece": "Hanging piece",
+  "blunderMotifFork": "Fork",
+  "blunderMotifBackRankMate": "Back-rank mate",
+  "blundersNoMotif": "No simple pattern found (hanging piece, fork, back-rank mate).",
+  "blundersTimePressure": "Short on time (under 10% of the starting time)",
+  "blundersThrownWins": "Winning position thrown away",
+  "blundersOfTotal": "{count} of {total}",
+  "@blundersOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersPhaseOpening": "Opening",
+  "blundersPhaseMiddlegame": "Middlegame",
+  "blundersPhaseEndgame": "Endgame",
+  "blundersByPhase": "By game phase",
+  "blundersExampleHint": "Tap a row to see an example on the board.",
+  "blundersExampleTitle": "Example: {category}",
+  "@blundersExampleTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "blundersExampleGame": "Game on {date} against {opponent}",
+  "@blundersExampleGame": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "blundersExamplePlayed": "You play {move}",
+  "@blundersExamplePlayed": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "blundersExampleReply": "Your opponent replies {move}",
+  "@blundersExampleReply": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "blundersExampleBest": "Better: {move}",
+  "@blundersExampleBest": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "blundersExampleOf": "Example {index} of {total}",
+  "@blundersExampleOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "blundersBoardLabel": "Board: your blunder {move} (red arrow), your opponent's reply (orange arrow) and the best move (green arrow)",
+  "@blundersBoardLabel": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
   "openingImprovementTitle": "Improve your opening",
   "openingImprovementScope": "{timeClass} · last 3 months · rated games",
   "@openingImprovementScope": {

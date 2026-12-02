@@ -1816,6 +1816,165 @@ class AppLocalizationsEn extends AppLocalizations {
   String get improvementFiltersSummary => 'Most played time control · 3 months';
 
   @override
+  String get blundersTitle => 'Your blunders';
+
+  @override
+  String blundersScope(String timeClass, int count) {
+    return '$timeClass · last $count rated games';
+  }
+
+  @override
+  String get blundersIntro =>
+      'The moves that turned your games around: what they cost you, how your opponent took advantage, and when.';
+
+  @override
+  String blundersLoading(int done, int total) {
+    return 'Analysing your games… $done of $total';
+  }
+
+  @override
+  String blundersNone(int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games analysed games',
+      one: '1 analysed game',
+    );
+    return 'No blunders in $_temp0. Well done!';
+  }
+
+  @override
+  String blundersSummary(int blunders, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blunders,
+      locale: localeName,
+      other: '$blunders blunders',
+      one: '1 blunder',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return '$_temp0 in $_temp1';
+  }
+
+  @override
+  String get blundersCostTitle => 'What they cost you';
+
+  @override
+  String get blundersMotifTitle => 'How your opponent took advantage';
+
+  @override
+  String get blundersWhenTitle => 'When';
+
+  @override
+  String get blunderCostMateAllowed => 'Allowed checkmate';
+
+  @override
+  String get blunderCostMateMissed => 'Missed checkmate';
+
+  @override
+  String get blunderCostStalemate => 'Gave away stalemate';
+
+  @override
+  String get blunderCostBadTrade => 'Bad trade';
+
+  @override
+  String get blunderCostQueen => 'Lost queen';
+
+  @override
+  String get blunderCostRook => 'Lost rook';
+
+  @override
+  String get blunderCostMinorPiece => 'Lost piece (knight or bishop)';
+
+  @override
+  String get blunderCostPromotionAllowed => 'Allowed promotion';
+
+  @override
+  String get blunderCostPromotionMissed => 'Missed promotion';
+
+  @override
+  String get blunderCostOther => 'Other (less direct loss)';
+
+  @override
+  String get blunderMotifHangingPiece => 'Hanging piece';
+
+  @override
+  String get blunderMotifFork => 'Fork';
+
+  @override
+  String get blunderMotifBackRankMate => 'Back-rank mate';
+
+  @override
+  String get blundersNoMotif =>
+      'No simple pattern found (hanging piece, fork, back-rank mate).';
+
+  @override
+  String get blundersTimePressure =>
+      'Short on time (under 10% of the starting time)';
+
+  @override
+  String get blundersThrownWins => 'Winning position thrown away';
+
+  @override
+  String blundersOfTotal(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get blundersPhaseOpening => 'Opening';
+
+  @override
+  String get blundersPhaseMiddlegame => 'Middlegame';
+
+  @override
+  String get blundersPhaseEndgame => 'Endgame';
+
+  @override
+  String get blundersByPhase => 'By game phase';
+
+  @override
+  String get blundersExampleHint => 'Tap a row to see an example on the board.';
+
+  @override
+  String blundersExampleTitle(String category) {
+    return 'Example: $category';
+  }
+
+  @override
+  String blundersExampleGame(String date, String opponent) {
+    return 'Game on $date against $opponent';
+  }
+
+  @override
+  String blundersExamplePlayed(String move) {
+    return 'You play $move';
+  }
+
+  @override
+  String blundersExampleReply(String move) {
+    return 'Your opponent replies $move';
+  }
+
+  @override
+  String blundersExampleBest(String move) {
+    return 'Better: $move';
+  }
+
+  @override
+  String blundersExampleOf(int index, int total) {
+    return 'Example $index of $total';
+  }
+
+  @override
+  String blundersBoardLabel(String move) {
+    return 'Board: your blunder $move (red arrow), your opponent\'s reply (orange arrow) and the best move (green arrow)';
+  }
+
+  @override
   String get openingImprovementTitle => 'Improve your opening';
 
   @override

@@ -194,4 +194,11 @@ class AppTheme {
   };
 
   static Color moveQualityGroupColor(MoveQualityGroup group) => _moveQualityGroupColors[group]!;
+
+  /// Flèches sur l'échiquier (fixes : l'échiquier a les mêmes couleurs dans
+  /// les deux thèmes) : coup du joueur à corriger, réponse de l'adversaire,
+  /// meilleur coup.
+  static const Color boardMistakeArrow = Color(0xCCD32F2F);
+  static const Color boardReplyArrow = Color(0xCCF2994A);
+  static const Color boardBestArrow = Color(0xCC2E7D32);
 }
