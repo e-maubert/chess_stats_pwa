@@ -250,8 +250,8 @@ class _ColorSection extends StatelessWidget {
 }
 
 /// Couleurs des flèches (fixes, sur l'échiquier).
-const Color _yourMoveColor = Color(0xCCD32F2F);
-const Color _bestMoveColor = Color(0xCC2E7D32);
+const Color _yourMoveColor = AppTheme.boardMistakeArrow;
+const Color _bestMoveColor = AppTheme.boardBestArrow;
 
 class _MistakeBoard extends StatelessWidget {
   final OpeningMistake mistake;

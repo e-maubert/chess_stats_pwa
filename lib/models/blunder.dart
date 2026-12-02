@@ -74,8 +74,9 @@ class Blunder {
   final BlunderMotif? motif;
   final GamePhase phase;
 
-  /// Temps restant au joueur juste après la gaffe, en secondes (null si
-  /// la pendule est absente, ex. parties par correspondance).
+  /// Temps dont disposait le joueur pour jouer la gaffe, en secondes (sa
+  /// pendule après son coup précédent ; null si la pendule est absente,
+  /// ex. parties par correspondance).
   final double? clock;
 
   /// La position était gagnante avant la gaffe et ne l'est plus après.

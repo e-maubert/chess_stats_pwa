@@ -169,8 +169,10 @@ void main() {
   group('ChessEngine', () {
     test('parseInfo', () {
       expect(ChessEngine.parseInfo('info depth 12 multipv 2 score cp -35 nodes 10 pv e7e5 g1f3'),
-          (multipv: 2, cp: -35, move: 'e7e5'));
+          (multipv: 2, cp: -35, mate: false, move: 'e7e5'));
       expect(ChessEngine.parseInfo('info depth 5 score mate -3 pv h7h6')?.cp, -PositionEval.mateCp);
+      expect(ChessEngine.parseInfo('info depth 5 score mate -3 pv h7h6')?.mate, isTrue);
+      expect(ChessEngine.parseInfo('info depth 9 score cp 1500 pv h7h6'), (multipv: 1, cp: PositionEval.mateCp, mate: false, move: 'h7h6'));
       expect(ChessEngine.parseInfo('info depth 5 score cp 10 lowerbound pv e2e4'), isNull);
       expect(ChessEngine.parseInfo('info string NNUE enabled'), isNull);
     });

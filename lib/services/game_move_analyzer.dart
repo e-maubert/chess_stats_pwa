@@ -46,7 +46,7 @@ class GameMoveAnalyzer {
       PositionAnalysis? position;
       final finalCp = replay.finalCp;
       if (ply == last && finalCp != null) {
-        position = PositionAnalysis(finalCp);
+        position = PositionAnalysis(finalCp, mate: finalCp != 0);
       } else {
         if (inBook && ply <= MoveClassificationService.maxBookPlies) {
           try {

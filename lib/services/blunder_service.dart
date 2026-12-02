@@ -4,7 +4,6 @@ import '../models/blunder.dart';
 import '../models/move_quality.dart';
 import 'game_phase_service.dart';
 import 'move_classification_service.dart';
-import 'position_evaluator.dart';
 
 /// Classe les gaffes du joueur d'une partie déjà analysée par le moteur :
 /// ce qu'elles coûtent, le motif de la réponse de l'adversaire et le moment
@@ -102,9 +101,19 @@ class BlunderService {
       // prise » : c'est l'échange qui est mauvais.
       motif: cost == BlunderCost.badTrade && motif == BlunderMotif.hangingPiece ? null : motif,
       phase: phaseAt(ply, phases),
-      clock: phases != null && ply < phases.clocks.length ? phases.clocks[ply] : null,
+      clock: clockBefore(ply, phases),
       thrownWin: winBefore >= winningPercent && winAfter < stillWinningPercent,
     );
+  }
+
+  /// Temps dont disposait le joueur pour jouer le demi-coup [ply] : sa
+  /// pendule après son coup précédent (celle après ce coup-ci compte déjà
+  /// l'incrément) ; à son premier coup, celle après ce coup. null si
+  /// inconnue.
+  static double? clockBefore(int ply, GamePhases? phases) {
+    if (phases == null) return null;
+    final index = ply >= 2 ? ply - 2 : ply;
+    return index < phases.clocks.length ? phases.clocks[index] : null;
   }
 
   /// Phase du demi-coup [ply] (compté à partir de 0).
@@ -131,8 +140,8 @@ class BlunderService {
     required BlunderMotif? motif,
     required Color player,
   }) {
-    if (sign * after.cp <= -PositionEval.mateCp) return BlunderCost.mateAllowed;
-    if (sign * before.cp >= PositionEval.mateCp) return BlunderCost.mateMissed;
+    if (after.mate && sign * after.cp < 0) return BlunderCost.mateAllowed;
+    if (before.mate && sign * before.cp > 0) return BlunderCost.mateMissed;
     if (afterBoard.in_stalemate && winBefore >= winningPercent) return BlunderCost.stalemate;
     final best = before.bestUci;
     if (best != null && best.length == 5 && uci.length != 5) return BlunderCost.promotionMissed;
@@ -156,11 +165,21 @@ class BlunderService {
 
     // Fourchette : la plus grosse pièce attaquée (hors roi) sera perdue.
     if (motif == BlunderMotif.fork) {
-      final target = _forkTargets(replied, replyMove, player).where((type) => type != PieceType.KING).fold<PieceType?>(
-          null, (best, type) => best == null || _values[type.name]! > _values[best.name]! ? type : best);
-      if (target != null && _values[target.name]! >= 3) return _pieceCost(target);
+      final target = forkLoss(_forkTargets(replied, replyMove, player));
+      if (target != null) return _pieceCost(target);
     }
     return BlunderCost.other;
+  }
+
+  /// Pièce perdue sur une fourchette visant [targets] : avec le roi, la plus
+  /// grosse des autres (le roi doit bouger) ; sans le roi, le joueur sauve
+  /// la plus grosse et perd la deuxième. null si ce n'est pas au moins un
+  /// cavalier ou un fou.
+  static PieceType? forkLoss(List<PieceType> targets) {
+    final pieces = targets.where((type) => type != PieceType.KING).toList()
+      ..sort((a, b) => _values[b.name]!.compareTo(_values[a.name]!));
+    final lost = targets.contains(PieceType.KING) ? pieces.firstOrNull : pieces.elementAtOrNull(1);
+    return lost != null && _values[lost.name]! >= 3 ? lost : null;
   }
 
   static BlunderCost _pieceCost(PieceType type) => switch (type.name) {
@@ -180,12 +199,23 @@ class BlunderService {
   }
 
   /// Mat par une tour ou une dame sur la dernière rangée du joueur, son roi
-  /// sur cette rangée.
+  /// sur cette rangée et bloqué devant par ses propres pièces (pions).
   static bool _isBackRankMate(Chess board, Move reply, Color player) {
     final king = board.kings[player];
     final backRank = player == Color.WHITE ? Chess.RANK_1 : Chess.RANK_8;
     final mover = (reply.promotion ?? reply.piece).name;
-    return Chess.rank(king) == backRank && Chess.rank(reply.to) == backRank && (mover == 'r' || mover == 'q');
+    if (Chess.rank(king) != backRank || Chess.rank(reply.to) != backRank || (mover != 'r' && mover != 'q')) {
+      return false;
+    }
+    // Les cases devant le roi sont toutes occupées par ses propres pièces.
+    final forward = player == Color.WHITE ? -16 : 16;
+    for (final side in [-1, 0, 1]) {
+      final file = Chess.file(king) + side;
+      if (file < 0 || file > 7) continue;
+      final piece = board.board[king + forward + side];
+      if (piece == null || piece.color != player) return false;
+    }
+    return true;
   }
 
   /// Cibles de la pièce qui vient de jouer [reply] (position [board], le

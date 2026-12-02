@@ -71,7 +71,9 @@ void main() {
       });
       expect(stats.games, 3);
       expect(stats.total, 6);
-      expect([for (final (cost, list) in stats.byCost) (cost, list.length)], [
+      expect([
+        for (final (cost, list) in stats.byCost) (cost, list.length)
+      ], [
         (BlunderCost.queen, 2),
         (BlunderCost.rook, 1),
         (BlunderCost.other, 3),
@@ -80,8 +82,8 @@ void main() {
       expect(stats.timed, 2);
       expect(stats.underTimePressure.length, 1);
       expect(stats.thrownWins.length, 1);
-      expect(stats.byPhase[GamePhase.middlegame], 6);
-      expect(stats.byPhase[GamePhase.endgame], 0);
+      expect(stats.byPhase[GamePhase.middlegame]!.length, 6);
+      expect(stats.byPhase[GamePhase.endgame], isEmpty);
       // Parties de la plus récente à la plus ancienne.
       expect(stats.blunders.first.game.endTime!.day, 2);
     });

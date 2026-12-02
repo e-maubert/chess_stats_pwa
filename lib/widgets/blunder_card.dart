@@ -10,6 +10,7 @@ import '../services/blunder_service.dart';
 import '../services/blunder_stats_service.dart';
 import '../services/eval_store.dart';
 import '../services/game_repository.dart';
+import '../services/game_storage_policy.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/position_evaluator.dart';
 import '../theme/app_theme.dart';
@@ -19,9 +20,9 @@ import 'chess_board_view.dart';
 import 'stats_filter_selectors.dart';
 
 /// Couleurs des flèches (fixes, sur l'échiquier).
-const Color _blunderArrow = Color(0xCCD32F2F);
-const Color _replyArrow = Color(0xCCF2994A);
-const Color _bestArrow = Color(0xCC2E7D32);
+const Color _blunderArrow = AppTheme.boardMistakeArrow;
+const Color _replyArrow = AppTheme.boardReplyArrow;
+const Color _bestArrow = AppTheme.boardBestArrow;
 
 /// Carte « Tes gaffes » : ce que coûtent les gaffes du joueur, le motif de
 /// la réponse de l'adversaire et le moment, avec un exemple sur
@@ -33,12 +34,16 @@ class BlunderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Clé stable : une mise à jour des parties en arrière-plan (nouvelle
+    // liste, mêmes parties visées) ne relance pas l'analyse en cours.
+    final username = context.read<PlayerGamesViewModel>().username;
+    final (timeClass, targets) = BlunderStatsViewModel.select(games, context.read<GameRepository>().now);
     return ChangeNotifierProvider(
-      key: ObjectKey(games),
+      key: ValueKey('$username|$timeClass|${targets.map(GameStoragePolicy.identity).join(',')}'),
       create: (context) => BlunderStatsViewModel(
         games,
         now: context.read<GameRepository>().now,
-        username: context.read<PlayerGamesViewModel>().username,
+        username: username,
         repository: context.read<GameRepository>(),
         store: context.read<EvalStore>(),
         book: context.read<PositionEvaluator>(),
@@ -149,9 +154,8 @@ class _BlunderContentState extends State<_BlunderContent> {
       _Group('thrown', l10n.blundersThrownWins, thrown),
     ];
     final phases = [
-      for (final phase in GamePhase.values)
-        _Group('phase:${phase.name}', phaseLabel(phase, l10n),
-            stats.blunders.where((b) => b.blunder.phase == phase).toList()),
+      for (final MapEntry(key: phase, value: blunders) in stats.byPhase.entries)
+        _Group('phase:${phase.name}', phaseLabel(phase, l10n), blunders),
     ];
     final all = [...costs, ...motifs, ...moments, ...phases];
     final selected = all.where((g) => g.id == _selected && g.blunders.isNotEmpty).firstOrNull ?? costs.first;

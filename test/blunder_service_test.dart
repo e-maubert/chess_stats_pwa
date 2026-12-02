@@ -1,3 +1,4 @@
+import 'package:chess/chess.dart' show PieceType;
 import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/move_quality.dart';
 import 'package:chess_stats_pwa/services/blunder_service.dart';
@@ -15,7 +16,9 @@ Blunder _blunder(
   String uci, {
   required bool white,
   int cpBefore = 0,
+  bool mateBefore = false,
   required int cpAfter,
+  bool mateAfter = false,
   String? best,
   required String reply,
   GamePhases? phases,
@@ -26,8 +29,8 @@ Blunder _blunder(
       fenAfter: fenAfter,
       ply: ply,
       uci: uci,
-      before: PositionAnalysis(cpBefore, bestUci: best),
-      after: PositionAnalysis(cpAfter, bestUci: reply),
+      before: PositionAnalysis(cpBefore, bestUci: best, mate: mateBefore),
+      after: PositionAnalysis(cpAfter, bestUci: reply, mate: mateAfter),
       white: white,
       phases: phases,
     );
@@ -49,6 +52,19 @@ void main() {
       expect(blunder.replyUci, 'g8f6');
     });
 
+    test('score plafonné à -10 pions sans mat : pièce perdue, pas « mat subi »', () {
+      final blunder = _blunder(
+        'rnbqkbnr/pppp1ppp/8/4p3/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq - 0 3',
+        'rnbqkbnr/pppp1ppp/5Q2/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 3',
+        'f3f6',
+        white: true,
+        cpBefore: PositionEval.mateCp,
+        cpAfter: -PositionEval.mateCp,
+        reply: 'g8f6',
+      );
+      expect(blunder.cost, BlunderCost.queen);
+    });
+
     test('fourchette du cavalier : roi et tour', () {
       final blunder = _blunder(
         '4k3/8/8/1N6/8/8/r7/4K3 b - - 0 1',
@@ -62,6 +78,12 @@ void main() {
       expect(blunder.cost, BlunderCost.rook);
     });
 
+    test('fourchette sans échec : la deuxième pièce est perdue', () {
+      expect(BlunderService.forkLoss([PieceType.QUEEN, PieceType.ROOK]), PieceType.ROOK);
+      expect(BlunderService.forkLoss([PieceType.KING, PieceType.QUEEN, PieceType.ROOK]), PieceType.QUEEN);
+      expect(BlunderService.forkLoss([PieceType.ROOK, PieceType.PAWN]), isNull);
+    });
+
     test('mat du couloir', () {
       final blunder = _blunder(
         '3r2k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1',
@@ -69,10 +91,26 @@ void main() {
         'd8d2',
         white: false,
         cpAfter: PositionEval.mateCp,
+        mateAfter: true,
         reply: 'e1e8',
       );
       expect(blunder.cost, BlunderCost.mateAllowed);
       expect(blunder.motif, BlunderMotif.backRankMate);
+    });
+
+    test('mat sur la dernière rangée sans pions devant le roi : pas « mat du couloir »', () {
+      // Roi g8 sans pions, dame en h8 protégée par le fou b2.
+      final blunder = _blunder(
+        '6k1/8/6K1/8/8/8/1B6/r6Q b - - 0 1',
+        '6k1/8/6K1/8/8/8/1B6/7r w - - 0 2',
+        'a1h1',
+        white: false,
+        cpAfter: PositionEval.mateCp,
+        mateAfter: true,
+        reply: 'h1h8',
+      );
+      expect(blunder.cost, BlunderCost.mateAllowed);
+      expect(blunder.motif, isNot(BlunderMotif.backRankMate));
     });
 
     test('mauvais échange : fou contre pion défendu', () {
@@ -92,14 +130,17 @@ void main() {
       const fen = '4k3/P7/8/8/8/8/8/4K3 w - - 0 1';
       const after = '4k3/P7/8/8/8/8/4K3/8 b - - 1 1';
       expect(
-        _blunder(fen, after, 'e1e2', white: true, cpBefore: PositionEval.mateCp, cpAfter: 0, reply: 'e8d7').cost,
+        _blunder(fen, after, 'e1e2',
+                white: true, cpBefore: PositionEval.mateCp, mateBefore: true, cpAfter: 0, reply: 'e8d7')
+            .cost,
         BlunderCost.mateMissed,
       );
       expect(
         _blunder(fen, after, 'e1e2', white: true, cpBefore: 900, best: 'a7a8q', cpAfter: 0, reply: 'e8d7').cost,
         BlunderCost.promotionMissed,
       );
-      expect(_blunder(fen, after, 'e1e2', white: true, cpBefore: 900, cpAfter: 0, reply: 'e8d7').cost, BlunderCost.other);
+      expect(
+          _blunder(fen, after, 'e1e2', white: true, cpBefore: 900, cpAfter: 0, reply: 'e8d7').cost, BlunderCost.other);
     });
   });
 
@@ -127,7 +168,11 @@ void main() {
         phases: phases,
         ply: 2,
       );
-      expect(blunder.clock, 170);
+      // Temps dont il disposait : sa pendule après son coup précédent.
+      expect(blunder.clock, 180);
+      expect(BlunderService.clockBefore(3, phases), 179);
+      expect(BlunderService.clockBefore(0, phases), 180);
+      expect(BlunderService.clockBefore(9, phases), isNull);
     });
   });
 

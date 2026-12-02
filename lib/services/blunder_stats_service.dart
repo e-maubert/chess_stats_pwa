@@ -27,9 +27,10 @@ class BlunderStats {
   /// Gaffes par motif reconnu, du plus fréquent au moins fréquent.
   List<(BlunderMotif, List<GameBlunder>)> get byMotif => _grouped(BlunderMotif.values, (b) => b.blunder.motif);
 
-  /// Nombre de gaffes par phase (toutes les phases, même vides).
-  Map<GamePhase, int> get byPhase => {
-        for (final phase in GamePhase.values) phase: blunders.where((b) => b.blunder.phase == phase).length,
+  /// Gaffes par phase, dans l'ordre de la partie (toutes les phases, même
+  /// vides).
+  Map<GamePhase, List<GameBlunder>> get byPhase => {
+        for (final phase in GamePhase.values) phase: blunders.where((b) => b.blunder.phase == phase).toList(),
       };
 
   /// Gaffes dont la pendule est connue.
