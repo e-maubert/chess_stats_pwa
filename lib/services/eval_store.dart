@@ -1,5 +1,6 @@
 import 'package:sembast/sembast.dart';
 
+import '../models/blunder.dart';
 import '../models/move_quality.dart';
 import 'position_evaluator.dart';
 
@@ -22,7 +23,7 @@ class EvalStore {
 
   final _evals = stringMapStoreFactory.store('evals');
 
-  /// Qualité des coups par partie (clé : [moveQualityKey]).
+  /// Qualité des coups et gaffes par partie (clé : [moveQualityKey]).
   final _moveQualities = stringMapStoreFactory.store('move_quality');
 
   EvalStore(this._factory, {this.name = defaultName});
@@ -49,9 +50,10 @@ class EvalStore {
     }
   }
 
-  /// Version des règles de classement des coups : à incrémenter quand elles
-  /// changent (les parties sont alors analysées de nouveau).
-  static const int moveQualityVersion = 2;
+  /// Version des règles de classement des coups (et des gaffes) : à
+  /// incrémenter quand elles changent, ou quand ce qui est gardé change (les
+  /// parties sont alors analysées de nouveau). 3 : détail des gaffes.
+  static const int moveQualityVersion = 3;
 
   static String get _moveQualityPrefix => 'v$moveQualityVersion|';
 
@@ -59,24 +61,35 @@ class EvalStore {
   static String moveQualityKey(String gameId, {required bool white}) =>
       '$_moveQualityPrefix${white ? 'w' : 'b'}|$gameId';
 
-  /// Qualité des coups gardée pour [key] ([moveQualityKey]), null si aucune.
-  Future<MoveQualityCounts?> getMoveQuality(String key) async {
+  /// Analyse gardée pour [key] ([moveQualityKey]) : qualité des coups et
+  /// gaffes ; null si aucune.
+  Future<GameMoveAnalysis?> getMoveAnalysis(String key) async {
     try {
       final record = await _moveQualities.record(key).get(await _db);
       final counts = record?['counts'];
-      return counts is Map ? MoveQualityCounts.fromJson(Map<String, dynamic>.from(counts)) : null;
+      if (counts is! Map) return null;
+      final blunders = record?['blunders'];
+      return GameMoveAnalysis(
+        MoveQualityCounts.fromJson(Map<String, dynamic>.from(counts)),
+        [
+          if (blunders is List)
+            for (final json in blunders.whereType<Map>()) Blunder.fromJson(Map<String, dynamic>.from(json)),
+        ].whereType<Blunder>().toList(),
+      );
     } catch (_) {
       return null;
     }
   }
 
-  /// Garde la qualité des coups [counts] pour [key] ; [end] : fin de la
-  /// partie, pour la purge.
-  Future<void> putMoveQuality(String key, MoveQualityCounts counts, {DateTime? end}) async {
+  /// Garde l'analyse [analysis] pour [key] ; [end] : fin de la partie, pour
+  /// la purge.
+  Future<void> putMoveAnalysis(String key, GameMoveAnalysis analysis, {DateTime? end}) async {
     try {
-      await _moveQualities
-          .record(key)
-          .put(await _db, {'counts': counts.toJson(), 'end': end?.millisecondsSinceEpoch});
+      await _moveQualities.record(key).put(await _db, {
+        'counts': analysis.counts.toJson(),
+        'blunders': [for (final blunder in analysis.blunders) blunder.toJson()],
+        'end': end?.millisecondsSinceEpoch,
+      });
     } catch (_) {
       // Stockage indisponible : la partie sera analysée de nouveau.
     }

@@ -2182,6 +2182,234 @@ abstract class AppLocalizations {
   /// **'Most played time control · 3 months'**
   String get improvementFiltersSummary;
 
+  /// No description provided for @blundersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your blunders'**
+  String get blundersTitle;
+
+  /// No description provided for @blundersScope.
+  ///
+  /// In en, this message translates to:
+  /// **'{timeClass} · last {count} rated games'**
+  String blundersScope(String timeClass, int count);
+
+  /// No description provided for @blundersIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The moves that turned your games around: what they cost you, how your opponent took advantage, and when.'**
+  String get blundersIntro;
+
+  /// No description provided for @blundersLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing your games… {done} of {total}'**
+  String blundersLoading(int done, int total);
+
+  /// No description provided for @blundersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No blunders in {games, plural, one{1 analysed game} other{{games} analysed games}}. Well done!'**
+  String blundersNone(int games);
+
+  /// No description provided for @blundersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{blunders, plural, one{1 blunder} other{{blunders} blunders}} in {games, plural, one{1 game} other{{games} games}}'**
+  String blundersSummary(int blunders, int games);
+
+  /// No description provided for @blundersCostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What they cost you'**
+  String get blundersCostTitle;
+
+  /// No description provided for @blundersMotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How your opponent took advantage'**
+  String get blundersMotifTitle;
+
+  /// No description provided for @blundersWhenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get blundersWhenTitle;
+
+  /// No description provided for @blunderCostMateAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed checkmate'**
+  String get blunderCostMateAllowed;
+
+  /// No description provided for @blunderCostMateMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed checkmate'**
+  String get blunderCostMateMissed;
+
+  /// No description provided for @blunderCostStalemate.
+  ///
+  /// In en, this message translates to:
+  /// **'Gave away stalemate'**
+  String get blunderCostStalemate;
+
+  /// No description provided for @blunderCostBadTrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad trade'**
+  String get blunderCostBadTrade;
+
+  /// No description provided for @blunderCostQueen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost queen'**
+  String get blunderCostQueen;
+
+  /// No description provided for @blunderCostRook.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost rook'**
+  String get blunderCostRook;
+
+  /// No description provided for @blunderCostMinorPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost piece (knight or bishop)'**
+  String get blunderCostMinorPiece;
+
+  /// No description provided for @blunderCostPromotionAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed promotion'**
+  String get blunderCostPromotionAllowed;
+
+  /// No description provided for @blunderCostPromotionMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed promotion'**
+  String get blunderCostPromotionMissed;
+
+  /// No description provided for @blunderCostOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other (less direct loss)'**
+  String get blunderCostOther;
+
+  /// No description provided for @blunderMotifHangingPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanging piece'**
+  String get blunderMotifHangingPiece;
+
+  /// No description provided for @blunderMotifFork.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork'**
+  String get blunderMotifFork;
+
+  /// No description provided for @blunderMotifBackRankMate.
+  ///
+  /// In en, this message translates to:
+  /// **'Back-rank mate'**
+  String get blunderMotifBackRankMate;
+
+  /// No description provided for @blundersNoMotif.
+  ///
+  /// In en, this message translates to:
+  /// **'No simple pattern found (hanging piece, fork, back-rank mate).'**
+  String get blundersNoMotif;
+
+  /// No description provided for @blundersTimePressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Short on time (under 10% of the starting time)'**
+  String get blundersTimePressure;
+
+  /// No description provided for @blundersThrownWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Winning position thrown away'**
+  String get blundersThrownWins;
+
+  /// No description provided for @blundersOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total}'**
+  String blundersOfTotal(int count, int total);
+
+  /// No description provided for @blundersPhaseOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get blundersPhaseOpening;
+
+  /// No description provided for @blundersPhaseMiddlegame.
+  ///
+  /// In en, this message translates to:
+  /// **'Middlegame'**
+  String get blundersPhaseMiddlegame;
+
+  /// No description provided for @blundersPhaseEndgame.
+  ///
+  /// In en, this message translates to:
+  /// **'Endgame'**
+  String get blundersPhaseEndgame;
+
+  /// No description provided for @blundersByPhase.
+  ///
+  /// In en, this message translates to:
+  /// **'By game phase'**
+  String get blundersByPhase;
+
+  /// No description provided for @blundersExampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a row to see an example on the board.'**
+  String get blundersExampleHint;
+
+  /// No description provided for @blundersExampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {category}'**
+  String blundersExampleTitle(String category);
+
+  /// No description provided for @blundersExampleGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Game on {date} against {opponent}'**
+  String blundersExampleGame(String date, String opponent);
+
+  /// No description provided for @blundersExamplePlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'You play {move}'**
+  String blundersExamplePlayed(String move);
+
+  /// No description provided for @blundersExampleReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponent replies {move}'**
+  String blundersExampleReply(String move);
+
+  /// No description provided for @blundersExampleBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Better: {move}'**
+  String blundersExampleBest(String move);
+
+  /// No description provided for @blundersExampleOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Example {index} of {total}'**
+  String blundersExampleOf(int index, int total);
+
+  /// No description provided for @blundersBoardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Board: your blunder {move} (red arrow), your opponent\'s reply (orange arrow) and the best move (green arrow)'**
+  String blundersBoardLabel(String move);
+
   /// No description provided for @openingImprovementTitle.
   ///
   /// In en, this message translates to:

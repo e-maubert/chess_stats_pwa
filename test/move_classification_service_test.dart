@@ -158,7 +158,7 @@ void main() {
         },
         book: _FakeBook(3),
       );
-      final counts = await analyzer.analyse('1. e4 1... e5 2. Nf3 2... Nc6 3. Bb5 3... a6', white: true);
+      final counts = (await analyzer.analyse('1. e4 1... e5 2. Nf3 2... Nc6 3. Bb5 3... a6', white: true))?.counts;
       // Positions 0 à 2 connues de la base (e4 = théorie), puis le moteur.
       expect(engineCalls.length, 4);
       expect(counts![MoveQuality.theory], 1);
