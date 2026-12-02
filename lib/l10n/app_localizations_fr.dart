@@ -1845,6 +1845,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Évaluations du moteur : base cloud de Lichess.';
 
   @override
+  String get openingImprovementSourceWithEngine =>
+      'Évaluations du moteur : base cloud de Lichess, et Stockfish dans ton navigateur pour les positions qu\'elle n\'a pas pu donner.';
+
+  @override
   String openingImprovementLoading(String percent) {
     return 'Analyse de tes ouvertures… $percent';
   }

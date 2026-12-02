@@ -116,7 +116,7 @@ class OpeningImprovementCard extends StatelessWidget {
           const Divider(height: 32),
           _ColorSection(white: false, result: viewModel.black),
           const SizedBox(height: 12),
-          Text(l10n.openingImprovementSource,
+          Text(viewModel.usedLocalEngine ? l10n.openingImprovementSourceWithEngine : l10n.openingImprovementSource,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ],

@@ -2230,6 +2230,12 @@ abstract class AppLocalizations {
   /// **'Engine evaluations: Lichess cloud database.'**
   String get openingImprovementSource;
 
+  /// No description provided for @openingImprovementSourceWithEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine evaluations: Lichess cloud database, and Stockfish in your browser for the positions it couldn\'t provide.'**
+  String get openingImprovementSourceWithEngine;
+
   /// No description provided for @openingImprovementLoading.
   ///
   /// In en, this message translates to:

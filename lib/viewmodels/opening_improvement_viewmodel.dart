@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/country_game.dart';
 import '../models/stats_period.dart';
+import '../services/chess_engine.dart';
+import '../services/fallback_evaluator.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/position_evaluator.dart';
 import '../services/stats_period_service.dart';
@@ -23,16 +25,28 @@ class ColorImprovement {
 /// l'ouverture la plus jouée avec chaque couleur. Les filtres de la page ne
 /// s'appliquent pas (encore).
 class OpeningImprovementViewModel extends ChangeNotifier {
-  final PositionEvaluator _evaluator;
+  /// Lichess, puis le moteur local en secours.
+  late final FallbackEvaluator _evaluator;
+  final ChessEngine Function() _engineFactory;
+  ChessEngine? _engine;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _wait;
 
   OpeningImprovementViewModel(
-    this._evaluator, {
+    PositionEvaluator lichess, {
+    ChessEngine Function()? engineFactory,
     DateTime Function()? clock,
     Future<void> Function(Duration)? wait,
-  })  : _now = clock ?? DateTime.now,
-        _wait = wait ?? ((delay) => Future<void>.delayed(delay));
+  })  : _engineFactory = engineFactory ?? _defaultEngine,
+        _now = clock ?? DateTime.now,
+        _wait = wait ?? ((delay) => Future<void>.delayed(delay)) {
+    _evaluator = FallbackEvaluator(lichess, (fen) => (_engine ??= _engineFactory()).analyse(fen));
+  }
+
+  /// Moteur local de secours : peu de positions à évaluer, donc plus de
+  /// temps par position que pour la qualité des coups (évaluations plus
+  /// proches de celles de Lichess).
+  static ChessEngine _defaultEngine() => ChessEngine(moveTime: const Duration(milliseconds: 500), maxDepth: 22);
 
   /// Pauses acceptées quand le service limite les demandes, avant
   /// d'abandonner.
@@ -72,6 +86,9 @@ class OpeningImprovementViewModel extends ChangeNotifier {
   /// Analyse en pause jusqu'à cette heure : le service limite les
   /// demandes ; elle reprend toute seule. null sinon.
   DateTime? get pausedUntil => _pausedUntil;
+
+  /// Le moteur local a remplacé Lichess pour au moins une position.
+  bool get usedLocalEngine => _evaluator.localCount > 0;
 
   /// Cadence analysée ; null sans partie classée sur la période.
   String? get timeClass => _timeClass;
@@ -183,6 +200,7 @@ class OpeningImprovementViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _engine?.dispose();
     progress.dispose();
     super.dispose();
   }

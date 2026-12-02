@@ -1245,6 +1245,7 @@
   "openingImprovementPaused": "Lichess is receiving too many requests from your connection: the analysis will resume by itself in a minute.",
   "openingImprovementRateLimited": "Lichess is limiting requests from your connection for now. Try again in a few minutes.",
   "openingImprovementSource": "Engine evaluations: Lichess cloud database.",
+  "openingImprovementSourceWithEngine": "Engine evaluations: Lichess cloud database, and Stockfish in your browser for the positions it couldn't provide.",
   "openingImprovementLoading": "Analysing your openings… {percent}",
   "@openingImprovementLoading": {
     "placeholders": {

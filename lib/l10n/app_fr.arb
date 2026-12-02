@@ -778,6 +778,7 @@
   "openingImprovementPaused": "Lichess reçoit trop de demandes depuis ta connexion : l'analyse reprendra toute seule dans une minute.",
   "openingImprovementRateLimited": "Lichess limite pour l'instant les demandes depuis ta connexion. Réessaie dans quelques minutes.",
   "openingImprovementSource": "Évaluations du moteur : base cloud de Lichess.",
+  "openingImprovementSourceWithEngine": "Évaluations du moteur : base cloud de Lichess, et Stockfish dans ton navigateur pour les positions qu'elle n'a pas pu donner.",
   "openingImprovementLoading": "Analyse de tes ouvertures… {percent}",
   "openingImprovementNoColorGames": "Aucune partie avec cette couleur.",
   "openingImprovementColorHeader": "{color} : {opening} ({count, plural, one{{count} partie} other{{count} parties}})",

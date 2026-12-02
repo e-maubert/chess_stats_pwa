@@ -1848,6 +1848,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Engine evaluations: Lichess cloud database.';
 
   @override
+  String get openingImprovementSourceWithEngine =>
+      'Engine evaluations: Lichess cloud database, and Stockfish in your browser for the positions it couldn\'t provide.';
+
+  @override
   String openingImprovementLoading(String percent) {
     return 'Analysing your openings… $percent';
   }
