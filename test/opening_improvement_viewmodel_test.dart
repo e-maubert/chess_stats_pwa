@@ -13,6 +13,27 @@ class _RateLimited implements PositionEvaluator {
   Future<PositionEval?> evaluate(String fen) async => throw const EvaluationRateLimited();
 }
 
+/// Limite les [limited] premières demandes, puis évalue (coup du moteur =
+/// coup joué : rien à corriger).
+class _LimitedThenOk implements PositionEvaluator {
+  int limited;
+  int asked = 0;
+
+  _LimitedThenOk(this.limited);
+
+  @override
+  Future<PositionEval?> evaluate(String fen) async {
+    asked++;
+    if (limited-- > 0) throw const EvaluationRateLimited();
+    return null;
+  }
+}
+
+class _Unavailable implements PositionEvaluator {
+  @override
+  Future<PositionEval?> evaluate(String fen) async => throw const EvaluationUnavailable(503);
+}
+
 void main() {
   final now = DateTime.utc(2026, 11, 26);
 
@@ -57,9 +78,42 @@ void main() {
   });
 
   test('service indisponible : échec signalé', () async {
-    final viewModel = OpeningImprovementViewModel(_RateLimited());
+    final viewModel = OpeningImprovementViewModel(_Unavailable());
     viewModel.analyze([for (var i = 0; i < 3; i++) game('blitz', 'white')], now);
     await settle(viewModel);
     expect(viewModel.failed, isTrue);
+    expect(viewModel.rateLimited, isFalse);
+  });
+
+  test('service saturé : pause puis reprise automatique', () async {
+    final waits = <Duration>[];
+    DateTime? pausedDuringWait;
+    late OpeningImprovementViewModel viewModel;
+    final evaluator = _LimitedThenOk(2);
+    viewModel = OpeningImprovementViewModel(
+      evaluator,
+      clock: () => now,
+      wait: (delay) async {
+        waits.add(delay);
+        pausedDuringWait = viewModel.pausedUntil;
+      },
+    );
+    viewModel.analyze([for (var i = 0; i < 3; i++) game('blitz', 'white')], now);
+    await settle(viewModel);
+    expect(waits, [OpeningImprovementViewModel.defaultPause, OpeningImprovementViewModel.defaultPause]);
+    expect(pausedDuringWait, now.add(OpeningImprovementViewModel.defaultPause));
+    expect(viewModel.pausedUntil, isNull);
+    expect(viewModel.failed, isFalse);
+    expect(viewModel.white, isNotNull);
+  });
+
+  test('service saturé trop longtemps : échec « limite de demandes »', () async {
+    var waits = 0;
+    final viewModel = OpeningImprovementViewModel(_RateLimited(), wait: (_) async => waits++);
+    viewModel.analyze([for (var i = 0; i < 3; i++) game('blitz', 'white')], now);
+    await settle(viewModel);
+    expect(waits, OpeningImprovementViewModel.maxPauses);
+    expect(viewModel.failed, isTrue);
+    expect(viewModel.rateLimited, isTrue);
   });
 }

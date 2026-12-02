@@ -2212,6 +2212,18 @@ abstract class AppLocalizations {
   /// **'The position analysis is unavailable for now. Try again in a minute.'**
   String get openingImprovementError;
 
+  /// No description provided for @openingImprovementPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Lichess is receiving too many requests from your connection: the analysis will resume by itself in a minute.'**
+  String get openingImprovementPaused;
+
+  /// No description provided for @openingImprovementRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Lichess is limiting requests from your connection for now. Try again in a few minutes.'**
+  String get openingImprovementRateLimited;
+
   /// No description provided for @openingImprovementSource.
   ///
   /// In en, this message translates to:

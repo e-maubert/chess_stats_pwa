@@ -1833,6 +1833,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'analyse des positions est indisponible pour le moment. Réessaie dans une minute.';
 
   @override
+  String get openingImprovementPaused =>
+      'Lichess reçoit trop de demandes depuis ta connexion : l\'analyse reprendra toute seule dans une minute.';
+
+  @override
+  String get openingImprovementRateLimited =>
+      'Lichess limite pour l\'instant les demandes depuis ta connexion. Réessaie dans quelques minutes.';
+
+  @override
   String get openingImprovementSource =>
       'Évaluations du moteur : base cloud de Lichess.';
 

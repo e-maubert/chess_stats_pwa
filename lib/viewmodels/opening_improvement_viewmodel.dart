@@ -24,8 +24,22 @@ class ColorImprovement {
 /// s'appliquent pas (encore).
 class OpeningImprovementViewModel extends ChangeNotifier {
   final PositionEvaluator _evaluator;
+  final DateTime Function() _now;
+  final Future<void> Function(Duration) _wait;
 
-  OpeningImprovementViewModel(this._evaluator);
+  OpeningImprovementViewModel(
+    this._evaluator, {
+    DateTime Function()? clock,
+    Future<void> Function(Duration)? wait,
+  })  : _now = clock ?? DateTime.now,
+        _wait = wait ?? ((delay) => Future<void>.delayed(delay));
+
+  /// Pauses acceptées quand le service limite les demandes, avant
+  /// d'abandonner.
+  static const int maxPauses = 3;
+
+  /// Pause par défaut si le service ne dit pas jusqu'à quand attendre.
+  static const Duration defaultPause = Duration(minutes: 1);
 
   /// Période analysée.
   static const StatsPeriod period = StatsPeriod.threeMonths;
@@ -36,6 +50,8 @@ class OpeningImprovementViewModel extends ChangeNotifier {
 
   bool _loading = false;
   bool _failed = false;
+  bool _rateLimited = false;
+  DateTime? _pausedUntil;
   String? _timeClass;
   ColorImprovement? _white;
   ColorImprovement? _black;
@@ -48,6 +64,14 @@ class OpeningImprovementViewModel extends ChangeNotifier {
 
   /// Analyse interrompue (service d'évaluation indisponible).
   bool get failed => _failed;
+
+  /// Échec dû à la limite de demandes du service (après [maxPauses]
+  /// pauses).
+  bool get rateLimited => _rateLimited;
+
+  /// Analyse en pause jusqu'à cette heure : le service limite les
+  /// demandes ; elle reprend toute seule. null sinon.
+  DateTime? get pausedUntil => _pausedUntil;
 
   /// Cadence analysée ; null sans partie classée sur la période.
   String? get timeClass => _timeClass;
@@ -74,6 +98,8 @@ class OpeningImprovementViewModel extends ChangeNotifier {
     _timeClass = OpeningImprovementService.mainTimeClass(inPeriod);
     _white = _black = null;
     _failed = false;
+    _rateLimited = false;
+    _pausedUntil = null;
     _loading = _timeClass != null;
     progress.value = 0;
     _notify();
@@ -98,6 +124,7 @@ class OpeningImprovementViewModel extends ChangeNotifier {
       if (run != _run || _disposed) return;
     }
     final total = candidates[0].length + candidates[1].length;
+    final evaluator = _PatientEvaluator(this, run);
     try {
       final results = <ColorImprovement?>[];
       var done = 0;
@@ -109,7 +136,7 @@ class OpeningImprovementViewModel extends ChangeNotifier {
         final mistake = await OpeningImprovementService.findMistake(
           candidates[index],
           white: opening.white,
-          evaluator: _evaluator,
+          evaluator: evaluator,
           onProgress: (value) {
             if (run == _run && !_disposed && total > 0)
               progress.value = (done + value * candidates[index].length) / total;
@@ -121,11 +148,31 @@ class OpeningImprovementViewModel extends ChangeNotifier {
       if (run != _run) return;
       _white = results[0];
       _black = results[1];
+    } on _Cancelled {
+      return;
+    } on EvaluationRateLimited {
+      if (run != _run) return;
+      _failed = _rateLimited = true;
     } on Object {
       if (run != _run) return;
       _failed = true;
     }
+    _pausedUntil = null;
     _loading = false;
+    _notify();
+  }
+
+  /// Pause de l'analyse [run] jusqu'à [until] (service saturé) ; lève
+  /// [_Cancelled] si elle a été relancée ou l'écran fermé entre-temps.
+  Future<void> _pause(DateTime? until, int run) async {
+    final now = _now();
+    var end = until ?? now.add(defaultPause);
+    if (!end.isAfter(now)) end = now.add(const Duration(seconds: 1));
+    _pausedUntil = end;
+    _notify();
+    await _wait(end.difference(now));
+    if (run != _run || _disposed) throw const _Cancelled();
+    _pausedUntil = null;
     _notify();
   }
 
@@ -138,5 +185,33 @@ class OpeningImprovementViewModel extends ChangeNotifier {
     _disposed = true;
     progress.dispose();
     super.dispose();
+  }
+}
+
+/// Analyse abandonnée (relancée ou écran fermé) pendant une pause.
+class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+/// Évaluations d'une analyse : si le service limite les demandes, attend
+/// la fin de la pause puis redemande (au plus
+/// [OpeningImprovementViewModel.maxPauses] pauses par analyse).
+class _PatientEvaluator implements PositionEvaluator {
+  final OpeningImprovementViewModel _viewModel;
+  final int _run;
+  int _pauses = 0;
+
+  _PatientEvaluator(this._viewModel, this._run);
+
+  @override
+  Future<PositionEval?> evaluate(String fen) async {
+    while (true) {
+      try {
+        return await _viewModel._evaluator.evaluate(fen);
+      } on EvaluationRateLimited catch (e) {
+        if (_pauses++ >= OpeningImprovementViewModel.maxPauses) rethrow;
+        await _viewModel._pause(e.until, _run);
+      }
+    }
   }
 }

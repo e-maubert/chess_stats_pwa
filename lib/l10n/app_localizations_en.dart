@@ -1836,6 +1836,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The position analysis is unavailable for now. Try again in a minute.';
 
   @override
+  String get openingImprovementPaused =>
+      'Lichess is receiving too many requests from your connection: the analysis will resume by itself in a minute.';
+
+  @override
+  String get openingImprovementRateLimited =>
+      'Lichess is limiting requests from your connection for now. Try again in a few minutes.';
+
+  @override
   String get openingImprovementSource =>
       'Engine evaluations: Lichess cloud database.';
 

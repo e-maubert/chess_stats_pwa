@@ -775,6 +775,8 @@
   "openingImprovementIntro": "Dans ton ouverture la plus jouée avec chaque couleur, on cherche un coup que tu répètes et qui te fait perdre l'avantage, et le coup à jouer à la place.",
   "openingImprovementNoGames": "Aucune partie classée sur les 3 derniers mois.",
   "openingImprovementError": "L'analyse des positions est indisponible pour le moment. Réessaie dans une minute.",
+  "openingImprovementPaused": "Lichess reçoit trop de demandes depuis ta connexion : l'analyse reprendra toute seule dans une minute.",
+  "openingImprovementRateLimited": "Lichess limite pour l'instant les demandes depuis ta connexion. Réessaie dans quelques minutes.",
   "openingImprovementSource": "Évaluations du moteur : base cloud de Lichess.",
   "openingImprovementLoading": "Analyse de tes ouvertures… {percent}",
   "openingImprovementNoColorGames": "Aucune partie avec cette couleur.",
