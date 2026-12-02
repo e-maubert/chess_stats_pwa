@@ -345,6 +345,14 @@
       }
     }
   },
+  "shareImprovementText": "{username}'s improvement areas on Chess Stats",
+  "@shareImprovementText": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
   "shareCopied": "Link copied",
   "shareLinkTitle": "Link to share",
   "playerLoading": "Loading games…",

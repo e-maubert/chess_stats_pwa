@@ -11,7 +11,11 @@ enum PlayerPage {
   /// `/<pseudo>/scout` : « Comment battre ce joueur », dans sa cadence la
   /// plus jouée ; `/<pseudo>/scout/<cadence>` (bullet, blitz, rapid) : dans
   /// cette cadence.
-  scout('scout');
+  scout('scout'),
+
+  /// `/<pseudo>/improvement` : page des stats, onglet « Axes
+  /// d'amélioration ».
+  improvement('improvement');
 
   /// Dernier segment de l'adresse (vide pour les stats).
   final String segment;
@@ -25,7 +29,7 @@ typedef PlayerLink = ({String username, PlayerPage page, String? timeClass});
 
 /// Adresses d'un joueur dans l'app, à partager : `/<pseudo>` (stats),
 /// `/<pseudo>/recap` (bilan), `/<pseudo>/scout[/<cadence>]` (comment le
-/// battre).
+/// battre), `/<pseudo>/improvement` (axes d'amélioration).
 class PlayerLinkService {
   /// Pseudos chess.com : lettres, chiffres, `_` et `-`.
   static final RegExp _path = RegExp(r'^/([A-Za-z0-9_-]{2,30})(?:/([A-Za-z]+)(?:/([A-Za-z]+))?)?/?$');

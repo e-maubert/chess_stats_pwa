@@ -303,6 +303,7 @@
   "shareText": "Les stats de {username} sur Chess Stats",
   "shareRecapText": "Le bilan du mois de {username} sur Chess Stats",
   "shareScoutText": "Comment battre {username} sur Chess Stats",
+  "shareImprovementText": "Les axes d'amélioration de {username} sur Chess Stats",
   "shareCopied": "Lien copié",
   "shareLinkTitle": "Lien à partager",
   "playerLoading": "Chargement des parties…",

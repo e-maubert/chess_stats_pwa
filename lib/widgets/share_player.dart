@@ -20,6 +20,7 @@ Future<void> sharePlayer(
     PlayerPage.stats => l10n.shareText(username),
     PlayerPage.recap => l10n.shareRecapText(username),
     PlayerPage.scout => l10n.shareScoutText(username),
+    PlayerPage.improvement => l10n.shareImprovementText(username),
   };
   final outcome = await ShareService.share(text: text, url: url);
   switch (outcome) {
@@ -46,18 +47,20 @@ Future<void> sharePlayer(
   }
 }
 
-/// Bouton de partage de la barre du haut.
+/// Bouton de partage de la barre du haut : lien vers [page] (stats ou axes
+/// d'amélioration, selon l'onglet affiché).
 class SharePlayerButton extends StatelessWidget {
   final String username;
+  final PlayerPage page;
 
-  const SharePlayerButton({super.key, required this.username});
+  const SharePlayerButton({super.key, required this.username, this.page = PlayerPage.stats});
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       icon: const Icon(Icons.share_outlined),
       tooltip: AppLocalizations.of(context)!.share,
-      onPressed: () => sharePlayer(context, username),
+      onPressed: () => sharePlayer(context, username, page: page),
     );
   }
 }
