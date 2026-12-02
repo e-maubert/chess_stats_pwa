@@ -24,4 +24,10 @@ class LayoutService {
     }
     return result;
   }
+
+  /// Comme [splitIntoColumns], mais chaque groupe reste entier dans une même
+  /// colonne, ses éléments l'un sous l'autre (ex. « Heures de jeu » puis
+  /// « Jours de jeu »). Les groupes sont répartis dans l'ordre de lecture.
+  static List<List<T>> splitGroupsIntoColumns<T>(List<List<T>> groups, int columns) =>
+      [for (final column in splitIntoColumns(groups, columns)) column.expand((group) => group).toList()];
 }

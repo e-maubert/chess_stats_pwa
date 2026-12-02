@@ -35,6 +35,23 @@ void main() {
         [1, 2, 3],
       ]);
     });
+
+    test('un groupe de cartes reste entier dans une même colonne', () {
+      final groups = [
+        [1],
+        [2],
+        [3],
+        [4, 5],
+        [6],
+      ];
+      expect(LayoutService.splitGroupsIntoColumns(groups, 2), [
+        [1, 3, 6],
+        [2, 4, 5],
+      ]);
+      expect(LayoutService.splitGroupsIntoColumns(groups, 1), [
+        [1, 2, 3, 4, 5, 6],
+      ]);
+    });
   });
 
   test('titre de la barre du haut centré dans les deux thèmes', () {
