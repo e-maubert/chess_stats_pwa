@@ -8,8 +8,46 @@ import 'game_phase_service.dart';
 import 'move_classification_service.dart';
 
 /// Branches du profil du joueur (diagramme en araignée), dans l'ordre
-/// d'affichage.
-enum ProfileAxis { opening, middlegame, endgame, time }
+/// d'affichage : les trois phases (précision des coups), puis les moments
+/// décisifs.
+enum ProfileAxis { opening, middlegame, endgame, conversion, defense, tactics, time }
+
+/// Une partie du profil : précision et évaluations, et résultat du point de
+/// vue du joueur ('win', 'loss' ou 'draw').
+typedef ProfileGame = ({GameAccuracy accuracy, String result});
+
+/// Moments décisifs d'un camp dans une partie.
+class SideMoments {
+  /// A eu au moins [PlayerProfileService.winningShare] % de chances de gain.
+  final bool winning;
+
+  /// [winning] et a gagné la partie.
+  final bool converted;
+
+  /// Est tombé à [PlayerProfileService.losingShare] % de chances de gain ou
+  /// moins.
+  final bool losing;
+
+  /// [losing] et n'a pas perdu la partie.
+  final bool saved;
+
+  /// Erreurs de l'adversaire (au moins [PlayerProfileService.errorLoss]
+  /// points de chances de gain) suivies d'un coup de ce camp.
+  final int chances;
+
+  /// [chances] punies : la réponse perd moins de
+  /// [PlayerProfileService.punishLoss] points.
+  final int taken;
+
+  const SideMoments({
+    this.winning = false,
+    this.converted = false,
+    this.losing = false,
+    this.saved = false,
+    this.chances = 0,
+    this.taken = 0,
+  });
+}
 
 /// Notes sur 100 d'un camp ; null = pas assez de coups pour noter.
 class ProfileScores {
@@ -79,6 +117,13 @@ class PlayerProfile {
 /// Gestion du temps : moyenne de deux notes, la part des parties terminées
 /// sans passer sous 10 % du temps de départ, et la précision des coups
 /// joués sous ce seuil (si au moins [minPressureMoves] coups).
+///
+/// Moments décisifs (d'après l'évaluation de chaque position) : conversion
+/// = part des parties gagnées parmi celles où le camp a eu au moins
+/// [winningShare] % de chances de gain ; défense = part des parties non
+/// perdues parmi celles où il est tombé à [losingShare] % ou moins ;
+/// tactique = part des erreurs de l'adversaire (au moins [errorLoss] points)
+/// punies par une réponse qui perd moins de [punishLoss] points.
 class PlayerProfileService {
   /// Coups minimum dans une phase pour la noter.
   static const int minPhaseMoves = 15;
@@ -88,6 +133,43 @@ class PlayerProfileService {
 
   /// Parties avec pendule minimum pour noter la gestion du temps.
   static const int minClockGames = 5;
+
+  /// Chances de gain (%) à partir desquelles une position est gagnante
+  /// (environ +3,8 pions).
+  static const double winningShare = 80;
+
+  /// Chances de gain (%) en dessous desquelles une position est perdante
+  /// (environ −3,8 pions).
+  static const double losingShare = 20;
+
+  /// Perte (points de chances de gain) qui fait d'un coup de l'adversaire
+  /// une erreur à punir.
+  static const double errorLoss = 10;
+
+  /// Perte maximale (points) de la réponse pour que l'erreur soit punie.
+  static const double punishLoss = 5;
+
+  /// Parties minimum (positions gagnantes, ou perdantes) pour noter la
+  /// conversion (ou la défense).
+  static const int minMomentGames = 5;
+
+  /// Erreurs de l'adversaire minimum pour noter la tactique.
+  static const int minChances = 10;
+
+  /// Part d'erreurs (100 − précision) au bord (100) et au centre (0) du
+  /// diagramme, pour les branches de précision.
+  static const double chartBestError = 1;
+  static const double chartWorstError = 50;
+
+  /// Position sur le diagramme (0 au centre, 100 au bord) de la note [score]
+  /// de [axis]. Précision des phases : échelle logarithmique de la part
+  /// d'erreurs (100 − note), deux fois moins d'erreurs valant toujours le
+  /// même pas (90 → 95 autant que 80 → 90) ; sinon, la note telle quelle.
+  static double chartValue(ProfileAxis axis, double score) {
+    if (axis.index > ProfileAxis.endgame.index) return score.clamp(0, 100).toDouble();
+    final error = (100 - score).clamp(chartBestError, chartWorstError);
+    return 100 * math.log(chartWorstError / error) / math.log(chartWorstError / chartBestError);
+  }
 
   /// Précision (0 à 100) d'un coup qui fait perdre [loss] points de chances
   /// de gain.
@@ -139,21 +221,80 @@ class PlayerProfileService {
           pressureCount: pressureCounts[side],
           hasClock: clocks[side],
         );
-    return GameAccuracy(of(0), of(1));
-  }
-
-  /// Profil du joueur et de ses adversaires sur les parties [games].
-  static PlayerProfile profile(Iterable<GameAccuracy> games) {
-    final list = games.toList();
-    return PlayerProfile(
-      list.length,
-      scores([for (final game in list) game.player]),
-      scores([for (final game in list) game.opponent]),
+    return GameAccuracy(
+      of(0),
+      of(1),
+      white: white,
+      evals: [for (final position in positions) position.cp],
     );
   }
 
+  /// Moments décisifs du camp [white] d'après [evals] (centipions, point de
+  /// vue des blancs, une par position) ; [result] : son résultat ('win',
+  /// 'loss' ou 'draw').
+  static SideMoments moments(List<int> evals, {required bool white, required String result}) {
+    if (evals.isEmpty) return const SideMoments();
+    final sign = white ? 1 : -1;
+    final wins = [for (final cp in evals) MoveClassificationService.winPercent(sign * cp)];
+    final winning = wins.any((win) => win >= winningShare);
+    final losing = wins.any((win) => win <= losingShare);
+    var chances = 0, taken = 0;
+    // Position i : au trait les blancs si i est pair. Coup de l'adversaire
+    // de i à i + 1, réponse de ce camp de i + 1 à i + 2.
+    for (var i = white ? 1 : 0; i + 2 < wins.length; i += 2) {
+      if (wins[i + 1] - wins[i] < errorLoss) continue;
+      chances++;
+      if (wins[i + 1] - wins[i + 2] < punishLoss) taken++;
+    }
+    return SideMoments(
+      winning: winning,
+      converted: winning && result == 'win',
+      losing: losing,
+      saved: losing && result != 'loss',
+      chances: chances,
+      taken: taken,
+    );
+  }
+
+  /// Résultat de l'adversaire quand le joueur obtient [result].
+  static String opponentResult(String result) => switch (result) {
+        'win' => 'loss',
+        'loss' => 'win',
+        _ => result,
+      };
+
+  /// Profil du joueur et de ses adversaires sur les parties [games] ; les
+  /// moments décisifs ne comptent que les parties avec leurs évaluations.
+  static PlayerProfile profile(Iterable<ProfileGame> games) {
+    final list = games.toList();
+    final complete = [
+      for (final game in list)
+        if (game.accuracy.complete) game
+    ];
+    return PlayerProfile(
+      list.length,
+      scores(
+        [for (final game in list) game.accuracy.player],
+        [
+          for (final game in complete)
+            moments(game.accuracy.evals!, white: game.accuracy.white!, result: game.result)
+        ],
+      ),
+      scores(
+        [for (final game in list) game.accuracy.opponent],
+        [
+          for (final game in complete)
+            moments(game.accuracy.evals!, white: !game.accuracy.white!, result: opponentResult(game.result))
+        ],
+      ),
+    );
+  }
+
+  /// Part (sur 100) de [count] parmi [total] ; null si [total] < [minimum].
+  static double? _share(int count, int total, int minimum) => total < minimum ? null : 100 * count / total;
+
   /// Notes d'un camp sur plusieurs parties.
-  static ProfileScores scores(List<SideAccuracy> sides) {
+  static ProfileScores scores(List<SideAccuracy> sides, [List<SideMoments> moments = const []]) {
     final result = <ProfileAxis, double?>{};
     final moves = <ProfileAxis, int>{};
     for (final phase in GamePhase.values) {
@@ -180,6 +321,16 @@ class PlayerProfileService {
       result[ProfileAxis.time] =
           pressureCount >= minPressureMoves ? (calm + pressureSum / pressureCount) / 2 : calm;
     }
+    final winning = moments.where((game) => game.winning).length;
+    final losing = moments.where((game) => game.losing).length;
+    final chances = moments.fold(0, (sum, game) => sum + game.chances);
+    moves[ProfileAxis.conversion] = winning;
+    moves[ProfileAxis.defense] = losing;
+    moves[ProfileAxis.tactics] = chances;
+    result[ProfileAxis.conversion] =
+        _share(moments.where((game) => game.converted).length, winning, minMomentGames);
+    result[ProfileAxis.defense] = _share(moments.where((game) => game.saved).length, losing, minMomentGames);
+    result[ProfileAxis.tactics] = _share(moments.fold(0, (sum, game) => sum + game.taken), chances, minChances);
     return ProfileScores(result, moves);
   }
 }

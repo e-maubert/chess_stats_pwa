@@ -132,7 +132,7 @@ void main() {
       viewModel.dispose();
     });
 
-    test('analyses gardées sans la précision des coups (profil) : refaites', () async {
+    test('analyses gardées sans la précision des coups ni les évaluations (profil) : refaites', () async {
       final store = EvalStore(newDatabaseFactoryMemory());
       final game = _game(1);
       await store.putMoveAnalysis(
@@ -161,4 +161,6 @@ void main() {
 const _accuracy = GameAccuracy(
   SideAccuracy(sums: [90, 0, 0], counts: [1, 0, 0]),
   SideAccuracy(sums: [80, 0, 0], counts: [1, 0, 0]),
+  white: true,
+  evals: [0, 20],
 );

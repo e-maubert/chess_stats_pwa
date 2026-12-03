@@ -15,16 +15,23 @@ import 'stats_filter_selectors.dart';
 class PlayerProfileCard extends StatelessWidget {
   const PlayerProfileCard({super.key});
 
-  /// Note la plus basse du diagramme (au centre) : les notes sont rarement
-  /// en dessous, et l'écart entre les deux profils reste visible.
-  static const double chartMin = 40;
+  /// Note au centre du diagramme : 0, les moments décisifs (parts de
+  /// parties) pouvant être très bas.
+  static const double chartMin = 0;
 
   static String axisLabel(ProfileAxis axis, AppLocalizations l10n) => switch (axis) {
         ProfileAxis.opening => l10n.profileAxisOpening,
         ProfileAxis.middlegame => l10n.profileAxisMiddlegame,
         ProfileAxis.endgame => l10n.profileAxisEndgame,
+        ProfileAxis.conversion => l10n.profileAxisConversion,
+        ProfileAxis.defense => l10n.profileAxisDefense,
+        ProfileAxis.tactics => l10n.profileAxisTactics,
         ProfileAxis.time => l10n.profileAxisTime,
       };
+
+  /// Branche notée d'après la précision des coups (les trois phases) ; les
+  /// autres sont des moments décisifs.
+  static bool isPhase(ProfileAxis axis) => axis.index <= ProfileAxis.endgame.index;
 
   @override
   Widget build(BuildContext context) {
@@ -165,9 +172,9 @@ class _Radar extends StatelessWidget {
     const min = PlayerProfileCard.chartMin;
     List<RadarEntry> entries(ProfileScores scores) => [
           for (final axis in ProfileAxis.values)
-            RadarEntry(value: (scores[axis] ?? min).clamp(min, 100).toDouble()),
+            RadarEntry(value: scores[axis] == null ? min : PlayerProfileService.chartValue(axis, scores[axis]!)),
         ];
-    // Jeux invisibles qui fixent l'échelle de 40 (centre) à 100.
+    // Jeux invisibles qui fixent l'échelle de 0 (centre) à 100.
     RadarDataSet bound(double value) => RadarDataSet(
           dataEntries: [for (final _ in ProfileAxis.values) RadarEntry(value: value)],
           fillColor: Colors.transparent,
@@ -263,7 +270,15 @@ class _ScoreTable extends StatelessWidget {
             score(l10n.profileOpponentsShort, header),
           ]),
         ),
-        for (final axis in ProfileAxis.values)
+        for (final axis in ProfileAxis.values) ...[
+          if (axis == ProfileAxis.opening || axis == ProfileAxis.conversion)
+            Padding(
+              padding: EdgeInsets.fromLTRB(4, axis == ProfileAxis.opening ? 0 : 10, 4, 2),
+              child: Text(
+                axis == ProfileAxis.opening ? l10n.profileGroupAccuracy : l10n.profileGroupMoments,
+                style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary),
+              ),
+            ),
           InkWell(
             borderRadius: BorderRadius.circular(6),
             onTap: () => showAxisExplanation(context, profile, axis),
@@ -282,6 +297,7 @@ class _ScoreTable extends StatelessWidget {
               ]),
             ),
           ),
+        ],
       ],
     );
   }
@@ -293,13 +309,20 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
   final number = NumberFormat('0', Localizations.localeOf(context).toString());
   String format(double? value) => value == null ? '—' : number.format(value);
   final minMoves = l10n.profileHowMinMoves(PlayerProfileService.minPhaseMoves);
-  // Propre à la branche ; le calcul de la précision et la comparaison avec
-  // les adversaires, communs à toutes, suivent en italique.
+  // Propre à la branche ; d'où viennent les chiffres et la comparaison avec
+  // les adversaires, communs à plusieurs branches, suivent en italique.
   final paragraphs = switch (axis) {
     ProfileAxis.opening => [l10n.profileHowOpening, minMoves],
     ProfileAxis.middlegame => [l10n.profileHowMiddlegame, minMoves],
     ProfileAxis.endgame => [l10n.profileHowEndgame, minMoves],
+    ProfileAxis.conversion => [l10n.profileHowConversion(PlayerProfileService.minMomentGames)],
+    ProfileAxis.defense => [l10n.profileHowDefense(PlayerProfileService.minMomentGames)],
+    ProfileAxis.tactics => [l10n.profileHowTactics(PlayerProfileService.minChances)],
     ProfileAxis.time => [l10n.profileHowTime],
+  };
+  final source = switch (axis) {
+    ProfileAxis.conversion || ProfileAxis.defense || ProfileAxis.tactics => l10n.profileHowWinChances,
+    _ => l10n.profileHowAccuracy,
   };
   return showDialog<void>(
     context: context,
@@ -320,11 +343,18 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                   l10n.profileAxisScores(format(profile.player[axis]), format(profile.opponents[axis])),
                   style: theme.textTheme.titleMedium,
                 ),
+                if (!PlayerProfileCard.isPhase(axis) && axis != ProfileAxis.time) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.profileAxisCases(profile.player.moves[axis] ?? 0, profile.opponents.moves[axis] ?? 0),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 for (final paragraph in paragraphs)
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: body)),
                 const Divider(height: 16),
-                for (final paragraph in [l10n.profileHowAccuracy, l10n.profileHowOpponents])
+                for (final paragraph in [source, l10n.profileHowOpponents])
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: common)),
               ],
             ),

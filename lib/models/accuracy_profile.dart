@@ -55,20 +55,46 @@ class SideAccuracy {
   }
 }
 
-/// Précision des coups du joueur et de son adversaire dans une partie.
+/// Précision des coups du joueur et de son adversaire dans une partie, et
+/// évaluation de chaque position (pour les moments décisifs, et toute
+/// future branche du profil sans refaire l'analyse).
 class GameAccuracy {
   final SideAccuracy player;
   final SideAccuracy opponent;
 
-  const GameAccuracy(this.player, this.opponent);
+  /// Couleur du joueur ; null pour une analyse gardée avant son ajout.
+  final bool? white;
 
-  Map<String, dynamic> toJson() => {'p': player.toJson(), 'o': opponent.toJson()};
+  /// Évaluation (centipions, du point de vue des blancs) de chaque position
+  /// de la partie, position initiale comprise ; null pour une analyse
+  /// gardée avant son ajout.
+  final List<int>? evals;
+
+  const GameAccuracy(this.player, this.opponent, {this.white, this.evals});
+
+  /// Tout ce qu'il faut pour le profil complet.
+  bool get complete => white != null && evals != null;
+
+  Map<String, dynamic> toJson() => {
+        'p': player.toJson(),
+        'o': opponent.toJson(),
+        if (white != null) 'w': white,
+        if (evals != null) 'e': evals,
+      };
 
   /// null si [json] est illisible.
   static GameAccuracy? fromJson(Object? json) {
     if (json is! Map) return null;
     final player = SideAccuracy.fromJson(json['p']);
     final opponent = SideAccuracy.fromJson(json['o']);
-    return player == null || opponent == null ? null : GameAccuracy(player, opponent);
+    if (player == null || opponent == null) return null;
+    final white = json['w'];
+    final evals = json['e'];
+    return GameAccuracy(
+      player,
+      opponent,
+      white: white is bool ? white : null,
+      evals: evals is List ? [for (final value in evals) (value as num).toInt()] : null,
+    );
   }
 }

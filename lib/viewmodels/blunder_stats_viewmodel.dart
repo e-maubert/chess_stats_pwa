@@ -109,11 +109,13 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Profil du joueur et de ses adversaires sur les parties déjà analysées
   /// (avec la précision des coups).
   PlayerProfile get profile => PlayerProfileService.profile([
-        for (final analysis in _results.values)
-          if (analysis?.accuracy != null) analysis!.accuracy!,
+        for (final MapEntry(key: game, value: analysis) in _results.entries)
+          if (analysis?.accuracy != null) (accuracy: analysis!.accuracy!, result: game.result),
       ]);
 
-  static bool _usable(GameMoveAnalysis analysis) => analysis.accuracy != null;
+  /// Analyse gardée réutilisable : avec la précision des coups et les
+  /// évaluations des positions (profil complet).
+  static bool _usable(GameMoveAnalysis analysis) => analysis.accuracy?.complete ?? false;
 
   /// Relit les analyses gardées, puis analyse les parties restantes.
   Future<void> start() async {

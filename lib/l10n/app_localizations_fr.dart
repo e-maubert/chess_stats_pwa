@@ -1822,7 +1822,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileIntro =>
-      'Ta note sur 100 dans chaque phase de la partie et pour la gestion du temps, comparée à la moyenne de tous tes adversaires dans les mêmes parties.';
+      'Ta note sur 100 pour la précision de tes coups dans chaque phase et dans les moments décisifs (conversion, défense, tactique, temps), comparée à la moyenne de tous tes adversaires dans les mêmes parties.';
 
   @override
   String get profileYou => 'Toi';
@@ -1846,8 +1846,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileAxisTime => 'Temps';
 
   @override
+  String get profileAxisConversion => 'Conversion';
+
+  @override
+  String get profileAxisDefense => 'Défense';
+
+  @override
+  String get profileAxisTactics => 'Tactique';
+
+  @override
+  String get profileGroupAccuracy => 'Précision des coups';
+
+  @override
+  String get profileGroupMoments => 'Moments décisifs';
+
+  @override
+  String profileHowConversion(int games) {
+    return 'Parmi les parties où tu as eu au moins 80 % de chances de gain (environ 3,8 pions d\'avance), la part que tu as gagnées. Un gain lâché, une nulle ou une défaite au temps dans ces parties fait baisser la note. Il faut au moins $games parties de ce type.';
+  }
+
+  @override
+  String profileHowDefense(int games) {
+    return 'Parmi les parties où tes chances de gain sont tombées à 20 % ou moins (environ 3,8 pions de retard), la part que tu n\'as pas perdues (nulle ou gain). Il faut au moins $games parties de ce type.';
+  }
+
+  @override
+  String profileHowTactics(int chances) {
+    return 'Quand ton adversaire fait une erreur qui lui coûte au moins 10 points de chances de gain, la part des cas où tu la punis : ta réponse rend moins de 5 de ces points. Il faut au moins $chances erreurs de l\'adversaire.';
+  }
+
+  @override
+  String get profileHowWinChances =>
+      'Les chances de gain (de 0 à 100 %) viennent de l\'évaluation de chaque position par Stockfish (ou la base d\'ouvertures Lichess), avec la formule de Lichess.';
+
+  @override
   String get profileChartLabel =>
-      'Diagramme en araignée de tes notes par phase de jeu et pour la gestion du temps, comparées à celles de tes adversaires';
+      'Diagramme en araignée de tes notes (précision par phase et moments décisifs), comparées à celles de tes adversaires';
 
   @override
   String profileStrength(String axis) {
@@ -1872,7 +1906,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileHowAccuracy =>
-      'Chaque coup est évalué par Stockfish (ou la base d\'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25.';
+      'Chaque coup est évalué par Stockfish (ou la base d\'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25. Sur le diagramme, ces branches utilisent une échelle logarithmique des erreurs : passer de 90 à 95 compte autant que de 80 à 90, car dans les deux cas tu fais deux fois moins d\'erreurs.';
 
   @override
   String get profileTapHint =>
@@ -1881,6 +1915,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String profileAxisScores(String player, String opponents) {
     return 'Toi : $player · Adversaires : $opponents';
+  }
+
+  @override
+  String profileAxisCases(int player, int opponents) {
+    return 'Calculé sur $player situations pour toi et $opponents pour tes adversaires';
   }
 
   @override

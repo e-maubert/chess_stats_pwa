@@ -2197,7 +2197,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileIntro.
   ///
   /// In en, this message translates to:
-  /// **'Your score out of 100 in each phase of the game and for time management, compared with the average of all your opponents in the same games.'**
+  /// **'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, time), compared with the average of all your opponents in the same games.'**
   String get profileIntro;
 
   /// No description provided for @profileYou.
@@ -2242,10 +2242,64 @@ abstract class AppLocalizations {
   /// **'Time'**
   String get profileAxisTime;
 
+  /// No description provided for @profileAxisConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion'**
+  String get profileAxisConversion;
+
+  /// No description provided for @profileAxisDefense.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence'**
+  String get profileAxisDefense;
+
+  /// No description provided for @profileAxisTactics.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactics'**
+  String get profileAxisTactics;
+
+  /// No description provided for @profileGroupAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Move accuracy'**
+  String get profileGroupAccuracy;
+
+  /// No description provided for @profileGroupMoments.
+  ///
+  /// In en, this message translates to:
+  /// **'Decisive moments'**
+  String get profileGroupMoments;
+
+  /// No description provided for @profileHowConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Among the games in which you had at least an 80% chance of winning (about 3.8 pawns ahead), the share you won. A win thrown away, a draw or a loss on time in those games lowers the score. Needs at least {games} such games.'**
+  String profileHowConversion(int games);
+
+  /// No description provided for @profileHowDefense.
+  ///
+  /// In en, this message translates to:
+  /// **'Among the games in which your winning chances dropped to 20% or less (about 3.8 pawns behind), the share you didn\'t lose (draw or win). Needs at least {games} such games.'**
+  String profileHowDefense(int games);
+
+  /// No description provided for @profileHowTactics.
+  ///
+  /// In en, this message translates to:
+  /// **'When your opponent makes a mistake costing them at least 10 points of winning chances, the share of times you punish it: your reply gives back less than 5 of those points. Needs at least {chances} opponent mistakes.'**
+  String profileHowTactics(int chances);
+
+  /// No description provided for @profileHowWinChances.
+  ///
+  /// In en, this message translates to:
+  /// **'Winning chances (0 to 100%) come from Stockfish\'s evaluation of each position (or the Lichess opening database), using the Lichess formula.'**
+  String get profileHowWinChances;
+
   /// No description provided for @profileChartLabel.
   ///
   /// In en, this message translates to:
-  /// **'Radar chart of your scores by game phase and for time management, compared with your opponents'**
+  /// **'Radar chart of your scores (accuracy by phase and decisive moments), compared with your opponents'**
   String get profileChartLabel;
 
   /// No description provided for @profileStrength.
@@ -2269,7 +2323,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileHowAccuracy.
   ///
   /// In en, this message translates to:
-  /// **'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.'**
+  /// **'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25. On the chart, these branches use a logarithmic scale of errors: going from 90 to 95 counts as much as from 80 to 90, since both mean making half as many errors.'**
   String get profileHowAccuracy;
 
   /// No description provided for @profileTapHint.
@@ -2283,6 +2337,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You: {player} · Opponents: {opponents}'**
   String profileAxisScores(String player, String opponents);
+
+  /// No description provided for @profileAxisCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {player} situations for you and {opponents} for your opponents'**
+  String profileAxisCases(int player, int opponents);
 
   /// No description provided for @profileHowOpening.
   ///
