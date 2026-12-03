@@ -16,11 +16,12 @@ import 'app_footer.dart';
 import 'blunder_card.dart';
 import 'chess_board_view.dart';
 import 'opening_replay_board.dart';
+import 'player_profile_card.dart';
 import 'stats_display.dart';
 import 'stats_filter_selectors.dart';
 
-/// Onglet « Axes d'amélioration » : cartes « Améliorer son ouverture » et
-/// « Tes gaffes ». Lance l'analyse des parties [games] (toutes celles
+/// Onglet « Axes d'amélioration » : cartes « Ton profil », « Améliorer son
+/// ouverture » et « Tes gaffes ». Lance l'analyse des parties [games] (toutes celles
 /// chargées) pour les filtres cadence, couleur et ouverture de la page.
 class ImprovementDisplay extends StatefulWidget {
   final List<CountryGame> games;
@@ -73,18 +74,23 @@ class _ImprovementDisplayState extends State<ImprovementDisplay> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 980),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  StatsFrame(padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
-                  const SizedBox(height: 16),
-                  StatsFrame(
-                    padding: wide ? 20 : 14,
-                    child: BlunderCard(games: widget.games, timeClass: timeClass, color: color, opening: opening),
-                  ),
-                  const SizedBox(height: 16),
-                  const AppFooter(),
-                ],
+              child: ImprovementAnalysisScope(
+                games: widget.games,
+                timeClass: timeClass,
+                color: color,
+                opening: opening,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StatsFrame(padding: wide ? 20 : 14, child: const PlayerProfileCard()),
+                    const SizedBox(height: 16),
+                    StatsFrame(padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
+                    const SizedBox(height: 16),
+                    StatsFrame(padding: wide ? 20 : 14, child: const BlunderCard()),
+                    const SizedBox(height: 16),
+                    const AppFooter(),
+                  ],
+                ),
               ),
             ),
           ),

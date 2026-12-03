@@ -1821,6 +1821,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get improvementFiltersSummary => 'Rated · 3 months';
 
   @override
+  String get profileTitle => 'Your profile';
+
+  @override
+  String get profileIntro =>
+      'Your score out of 100 in each phase of the game and for time management, compared with the average of all your opponents in the same games.';
+
+  @override
+  String get profileYou => 'You';
+
+  @override
+  String get profileOpponents => 'Your opponents (average)';
+
+  @override
+  String get profileOpponentsShort => 'Opponents';
+
+  @override
+  String get profileAxisOpening => 'Opening';
+
+  @override
+  String get profileAxisMiddlegame => 'Middlegame';
+
+  @override
+  String get profileAxisEndgame => 'Endgame';
+
+  @override
+  String get profileAxisTime => 'Time';
+
+  @override
+  String get profileChartLabel =>
+      'Radar chart of your scores by game phase and for time management, compared with your opponents';
+
+  @override
+  String profileStrength(String axis) {
+    return 'Strength: $axis';
+  }
+
+  @override
+  String profileWeakness(String axis) {
+    return 'To work on: $axis';
+  }
+
+  @override
+  String profileGames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on $count analysed games',
+      one: 'Based on 1 analysed game',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileHowAccuracy =>
+      'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.';
+
+  @override
+  String get profileTapHint => 'Tap a category to see how it\'s calculated';
+
+  @override
+  String profileAxisScores(String player, String opponents) {
+    return 'You: $player · Opponents: $opponents';
+  }
+
+  @override
+  String get profileHowOpening =>
+      'The average accuracy of your moves until both sides have developed their knights and bishops and moved their king. Known theory moves count too.';
+
+  @override
+  String get profileHowMiddlegame =>
+      'The average accuracy of your moves between the end of the opening and the start of the endgame.';
+
+  @override
+  String get profileHowEndgame =>
+      'The average accuracy of your moves once at most 6 pieces are left on the board (kings and pawns aside).';
+
+  @override
+  String profileHowMinMoves(int moves) {
+    return 'Forced moves (only one legal move) don\'t count, and at least $moves moves are needed for a score (otherwise: —).';
+  }
+
+  @override
+  String get profileHowTime =>
+      'The average of two scores: the share of games in which you never dropped below 10% of your starting time, and your accuracy once below it. Needs at least 5 games with a clock; not scored in daily games.';
+
+  @override
+  String get profileHowOpponents =>
+      'Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.';
+
+  @override
   String get blundersTitle => 'Your blunders';
 
   @override

@@ -8,14 +8,17 @@ import '../services/eval_store.dart';
 import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
 import '../services/improvement_scope_service.dart';
+import '../services/player_profile_service.dart';
 import '../services/position_evaluator.dart';
 
-/// Carte « Tes gaffes » (onglet « Axes d'amélioration ») : les [gameCount]
+/// Cartes « Ton profil » et « Tes gaffes » (onglet « Axes d'amélioration ») :
+/// une seule analyse pour les deux, sur les [gameCount]
 /// dernières parties classées sur 3 mois de la cadence, la couleur et
 /// l'ouverture choisies (cadence la plus jouée par défaut, comme
 /// « Améliorer son ouverture »). Les parties déjà analysées (par la carte « Qualité des
 /// coups » ou une visite précédente) sont relues ; les autres sont analysées
-/// dès l'affichage de la carte.
+/// dès l'affichage de l'onglet ; celles gardées avant l'ajout de la précision
+/// des coups (profil) sont analysées de nouveau.
 class BlunderStatsViewModel extends ChangeNotifier {
   /// Nombre de parties analysées : assez pour avoir une dizaine de gaffes.
   static const int gameCount = 30;
@@ -28,9 +31,9 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Parties visées, de la plus récente à la plus ancienne.
   final List<CountryGame> targets;
 
-  /// Gaffes par partie analysée (absente = pas encore analysée, null =
-  /// coups illisibles).
-  final Map<CountryGame, List<Blunder>?> _results = {};
+  /// Analyse par partie (absente = pas encore analysée, null = coups
+  /// illisibles).
+  final Map<CountryGame, GameMoveAnalysis?> _results = {};
 
   bool _running = false;
   bool _failed = false;
@@ -92,16 +95,25 @@ class BlunderStatsViewModel extends ChangeNotifier {
   bool get failed => _failed;
 
   /// Parties analysées (avec un résultat lisible).
-  int get analysedGames => _results.values.where((blunders) => blunders != null).length;
+  int get analysedGames => _results.values.where((analysis) => analysis != null).length;
 
   /// Toutes les parties visées ont un résultat.
   bool get complete => targets.every(_results.containsKey);
 
-  /// Bilan des parties déjà analysées.
+  /// Bilan des gaffes des parties déjà analysées.
   BlunderStats get stats => BlunderStatsService.summarize({
         for (final entry in _results.entries)
-          if (entry.value != null) entry.key: entry.value!,
+          if (entry.value != null) entry.key: entry.value!.blunders,
       });
+
+  /// Profil du joueur et de ses adversaires sur les parties déjà analysées
+  /// (avec la précision des coups).
+  PlayerProfile get profile => PlayerProfileService.profile([
+        for (final analysis in _results.values)
+          if (analysis?.accuracy != null) analysis!.accuracy!,
+      ]);
+
+  static bool _usable(GameMoveAnalysis analysis) => analysis.accuracy != null;
 
   /// Relit les analyses gardées, puis analyse les parties restantes.
   Future<void> start() async {
@@ -116,7 +128,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
         if (_results.containsKey(game)) continue;
         final stored = await _runner.stored(game);
         if (cancelled()) return;
-        if (stored != null) _results[game] = stored.blunders;
+        if (stored != null && _usable(stored)) _results[game] = stored;
       }
       _notify();
       await _runner.run(
@@ -125,9 +137,10 @@ class BlunderStatsViewModel extends ChangeNotifier {
             if (!_results.containsKey(game)) game
         ],
         cancelled: cancelled,
+        usable: _usable,
         onProgress: (value) => progress.value = value,
         onResult: (game, analysis) {
-          _results[game] = analysis?.blunders;
+          _results[game] = analysis;
           _notify();
         },
       );

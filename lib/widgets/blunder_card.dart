@@ -24,17 +24,25 @@ const Color _blunderArrow = AppTheme.boardMistakeArrow;
 const Color _replyArrow = AppTheme.boardReplyArrow;
 const Color _bestArrow = AppTheme.boardBestArrow;
 
-/// Carte « Tes gaffes » : ce que coûtent les gaffes du joueur, le motif de
-/// la réponse de l'adversaire et le moment, avec un exemple sur
-/// l'échiquier pour chaque catégorie. [games] : toutes les parties chargées ;
+/// Fournit à [child] l'analyse des parties de l'onglet « Axes
+/// d'amélioration » ([BlunderStatsViewModel], cartes « Ton profil » et
+/// « Tes gaffes ») et la lance. [games] : toutes les parties chargées ;
 /// [timeClass], [color] et [opening] : filtres de la page (null = aucun).
-class BlunderCard extends StatelessWidget {
+class ImprovementAnalysisScope extends StatelessWidget {
   final List<CountryGame> games;
   final String? timeClass;
   final String? color;
   final String? opening;
+  final Widget child;
 
-  const BlunderCard({super.key, required this.games, this.timeClass, this.color, this.opening});
+  const ImprovementAnalysisScope({
+    super.key,
+    required this.games,
+    this.timeClass,
+    this.color,
+    this.opening,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +70,19 @@ class BlunderCard extends StatelessWidget {
         store: context.read<EvalStore>(),
         book: context.read<PositionEvaluator>(),
       )..start(),
-      child: const _BlunderContent(),
+      child: child,
     );
   }
+}
+
+/// Carte « Tes gaffes » : ce que coûtent les gaffes du joueur, le motif de
+/// la réponse de l'adversaire et le moment, avec un exemple sur
+/// l'échiquier pour chaque catégorie (sous un [ImprovementAnalysisScope]).
+class BlunderCard extends StatefulWidget {
+  const BlunderCard({super.key});
+
+  @override
+  State<BlunderCard> createState() => _BlunderCardState();
 }
 
 /// Une ligne du bilan : ses gaffes, à montrer en exemple quand on la touche.
@@ -76,14 +94,7 @@ class _Group {
   const _Group(this.id, this.label, this.blunders);
 }
 
-class _BlunderContent extends StatefulWidget {
-  const _BlunderContent();
-
-  @override
-  State<_BlunderContent> createState() => _BlunderContentState();
-}
-
-class _BlunderContentState extends State<_BlunderContent> {
+class _BlunderCardState extends State<BlunderCard> {
   /// Ligne choisie ([_Group.id]) ; null = la première catégorie de coût.
   String? _selected;
   int _example = 0;
