@@ -157,9 +157,12 @@ void main() {
 
     test('point fort et point à travailler : écart avec les adversaires', () {
       final profile = PlayerProfileService.profile([
-        GameAccuracy(
+        (
+          accuracy: GameAccuracy(
           _side(opening: (1800, 20), middlegame: (1400, 20), endgame: (1250, 20)),
           _side(opening: (1700, 20), middlegame: (1500, 20), endgame: (1300, 20)),
+          ),
+          result: 'win',
         ),
       ]);
       expect(profile.games, 1);
@@ -171,9 +174,12 @@ void main() {
 
     test('écart de moins de 2 points : ni point fort ni point faible', () {
       final profile = PlayerProfileService.profile([
-        GameAccuracy(
+        (
+          accuracy: GameAccuracy(
           _side(opening: (1800, 20), middlegame: (1400, 20)),
           _side(opening: (1780, 20), middlegame: (1420, 20)),
+          ),
+          result: 'win',
         ),
       ]);
       expect(profile.strongest, isNull);
@@ -182,13 +188,99 @@ void main() {
 
     test('meilleur partout : un point fort, rien à travailler', () {
       final profile = PlayerProfileService.profile([
-        GameAccuracy(
+        (
+          accuracy: GameAccuracy(
           _side(opening: (1800, 20), middlegame: (1500, 20)),
           _side(opening: (1700, 20), middlegame: (1300, 20)),
+          ),
+          result: 'win',
         ),
       ]);
       expect(profile.strongest, ProfileAxis.middlegame);
       expect(profile.weakest, isNull);
+    });
+  });
+
+  group('Moments décisifs', () {
+    // Évaluations du point de vue des blancs, une par position.
+    test('conversion et défense : position gagnante ou perdante, puis résultat', () {
+      final evals = [0, 50, 500, 450, -600, -650];
+      final white = PlayerProfileService.moments(evals, white: true, result: 'draw');
+      expect(white.winning, isTrue);
+      expect(white.converted, isFalse);
+      expect(white.losing, isTrue);
+      expect(white.saved, isTrue);
+      final black = PlayerProfileService.moments(evals, white: false, result: 'draw');
+      expect(black.winning, isTrue);
+      expect(black.losing, isTrue);
+      expect(PlayerProfileService.moments([0, 30, 400], white: true, result: 'win').converted, isTrue);
+      expect(PlayerProfileService.moments([0, -30, -400], white: true, result: 'loss').saved, isFalse);
+    });
+
+    test('tactique : erreur de l\'adversaire punie ou non', () {
+      // Les noirs (au trait en position 1) offrent 3 pions ; les blancs
+      // gardent l'avantage, puis les noirs en offrent encore et les blancs
+      // le rendent.
+      final evals = [0, 0, 300, 300, 600, 100];
+      final white = PlayerProfileService.moments(evals, white: true, result: 'win');
+      expect(white.chances, 2);
+      expect(white.taken, 1);
+      // Les noirs n'ont eu qu'une occasion : la gaffe blanche de 600 à 100
+      // n'est suivie d'aucun coup noir.
+      expect(PlayerProfileService.moments(evals, white: false, result: 'loss').chances, 0);
+    });
+
+    test('notes : parts de parties, si assez de cas', () {
+      const won = SideMoments(winning: true, converted: true);
+      const thrown = SideMoments(winning: true);
+      final scores = PlayerProfileService.scores(const [], [won, won, won, thrown, thrown]);
+      expect(scores[ProfileAxis.conversion], 60);
+      expect(scores[ProfileAxis.defense], isNull);
+      expect(scores[ProfileAxis.tactics], isNull);
+      final tactics = PlayerProfileService.scores(const [], [const SideMoments(chances: 12, taken: 9)]);
+      expect(tactics[ProfileAxis.tactics], 75);
+    });
+
+    test('profil : l\'adversaire vu de l\'autre camp, résultat inversé', () {
+      final accuracy = GameAccuracy(_side(), _side(), white: true, evals: const [0, 500, 500]);
+      final profile = PlayerProfileService.profile([
+        for (var i = 0; i < 5; i++) (accuracy: accuracy, result: 'loss'),
+      ]);
+      expect(profile.player[ProfileAxis.conversion], 0);
+      expect(profile.opponents[ProfileAxis.defense], 100);
+    });
+
+    test('analyse gardée sans évaluations : pas de moments décisifs', () {
+      final profile = PlayerProfileService.profile([
+        for (var i = 0; i < 5; i++) (accuracy: GameAccuracy(_side(), _side()), result: 'win'),
+      ]);
+      expect(profile.player[ProfileAxis.conversion], isNull);
+    });
+
+    test('évaluations relues après stockage', () {
+      final read = GameAccuracy.fromJson(
+          GameAccuracy(_side(), _side(), white: false, evals: const [0, -20, 35]).toJson())!;
+      expect(read.white, isFalse);
+      expect(read.evals, [0, -20, 35]);
+      expect(read.complete, isTrue);
+      expect(GameAccuracy.fromJson(GameAccuracy(_side(), _side()).toJson())!.complete, isFalse);
+    });
+  });
+
+  group('Échelle du diagramme', () {
+    test('précision : échelle logarithmique des erreurs', () {
+      double value(double score) => PlayerProfileService.chartValue(ProfileAxis.middlegame, score);
+      expect(value(99), 100);
+      expect(value(50), 0);
+      expect(value(40), 0);
+      // Deux fois moins d'erreurs = même distance, où que l'on soit.
+      expect(value(95) - value(90), closeTo(value(90) - value(80), 0.001));
+      expect(value(95) - value(90), greaterThan(15));
+    });
+
+    test('moments décisifs : linéaire', () {
+      expect(PlayerProfileService.chartValue(ProfileAxis.defense, 35), 35);
+      expect(PlayerProfileService.chartValue(ProfileAxis.time, 80), 80);
     });
   });
 }

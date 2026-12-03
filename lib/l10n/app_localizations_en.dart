@@ -1825,7 +1825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileIntro =>
-      'Your score out of 100 in each phase of the game and for time management, compared with the average of all your opponents in the same games.';
+      'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, time), compared with the average of all your opponents in the same games.';
 
   @override
   String get profileYou => 'You';
@@ -1849,8 +1849,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAxisTime => 'Time';
 
   @override
+  String get profileAxisConversion => 'Conversion';
+
+  @override
+  String get profileAxisDefense => 'Defence';
+
+  @override
+  String get profileAxisTactics => 'Tactics';
+
+  @override
+  String get profileGroupAccuracy => 'Move accuracy';
+
+  @override
+  String get profileGroupMoments => 'Decisive moments';
+
+  @override
+  String profileHowConversion(int games) {
+    return 'Among the games in which you had at least an 80% chance of winning (about 3.8 pawns ahead), the share you won. A win thrown away, a draw or a loss on time in those games lowers the score. Needs at least $games such games.';
+  }
+
+  @override
+  String profileHowDefense(int games) {
+    return 'Among the games in which your winning chances dropped to 20% or less (about 3.8 pawns behind), the share you didn\'t lose (draw or win). Needs at least $games such games.';
+  }
+
+  @override
+  String profileHowTactics(int chances) {
+    return 'When your opponent makes a mistake costing them at least 10 points of winning chances, the share of times you punish it: your reply gives back less than 5 of those points. Needs at least $chances opponent mistakes.';
+  }
+
+  @override
+  String get profileHowWinChances =>
+      'Winning chances (0 to 100%) come from Stockfish\'s evaluation of each position (or the Lichess opening database), using the Lichess formula.';
+
+  @override
   String get profileChartLabel =>
-      'Radar chart of your scores by game phase and for time management, compared with your opponents';
+      'Radar chart of your scores (accuracy by phase and decisive moments), compared with your opponents';
 
   @override
   String profileStrength(String axis) {
@@ -1875,7 +1909,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileHowAccuracy =>
-      'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.';
+      'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25. On the chart, these branches use a logarithmic scale of errors: going from 90 to 95 counts as much as from 80 to 90, since both mean making half as many errors.';
 
   @override
   String get profileTapHint => 'Tap a category to see how it\'s calculated';
@@ -1883,6 +1917,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String profileAxisScores(String player, String opponents) {
     return 'You: $player · Opponents: $opponents';
+  }
+
+  @override
+  String profileAxisCases(int player, int opponents) {
+    return 'Based on $player situations for you and $opponents for your opponents';
   }
 
   @override
