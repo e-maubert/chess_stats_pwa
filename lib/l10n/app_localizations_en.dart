@@ -1799,6 +1799,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like';
 
   @override
+  String get changelogV1160 =>
+      'New \"Your profile\" card: your strengths and weaknesses at a glance, compared with your opponents\nNew \"Your blunders\" card: what they cost you and when they happen\n\"Improvement areas\": filters by time control, colour and opening, and a link to share\n\"Move quality\": a simple view, easier to read\nMore reliable opening analysis, even when the service is busy';
+
+  @override
   String get changelogV1140 =>
       'New “Playing days” card: your games day by day, calendar style\nFind out whether you play better at the weekend or on weekdays\n“Improve your opening”: replay the moves up to the position to fix\nMuch faster opening analysis from your second visit';
 

@@ -1796,6 +1796,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nouvelle carte « Qualité des coups » : chacun de tes coups classé, de Génial à Gaffe\nL\'analyse se lance toute seule, directement dans ton navigateur\nAnalyse davantage de parties quand tu le souhaites';
 
   @override
+  String get changelogV1160 =>
+      'Nouvelle carte « Ton profil » : tes forces et tes faiblesses en un coup d\'œil, comparées à tes adversaires\nNouvelle carte « Tes gaffes » : ce qu\'elles te coûtent et à quel moment elles arrivent\n« Axes d\'amélioration » : filtres par cadence, couleur et ouverture, et un lien à partager\n« Qualité des coups » : une vue simple, plus facile à lire\nAnalyse des ouvertures plus fiable, même quand le service est très sollicité';
+
+  @override
   String get changelogV1140 =>
       'Nouvelle carte « Jours de jeu » : tes parties jour par jour, façon calendrier\nDécouvre si tu joues mieux le week-end ou en semaine\n« Améliorer son ouverture » : rejoue les coups jusqu\'à la position à corriger\nAnalyse de tes ouvertures bien plus rapide dès la deuxième visite';
 
