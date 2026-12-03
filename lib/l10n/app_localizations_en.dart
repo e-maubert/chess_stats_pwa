@@ -1825,7 +1825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileIntro =>
-      'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, time), compared with the average of all your opponents in the same games.';
+      'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, blunders, time), compared with the average of all your opponents in the same games.';
 
   @override
   String get profileYou => 'You';
@@ -1858,6 +1858,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAxisTactics => 'Tactics';
 
   @override
+  String get profileAxisBlunderFree => 'Blunder-free';
+
+  @override
+  String profileHowBlunderFree(int games) {
+    return 'The share of your games without a single blunder, that is without a move losing you at least 20 points of winning chances. The \"Your blunders\" card counts missed opportunities separately, so its figures may differ slightly. Needs at least $games games.';
+  }
+
+  @override
   String get profileGroupAccuracy => 'Move accuracy';
 
   @override
@@ -1881,6 +1889,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileHowWinChances =>
       'Winning chances (0 to 100%) come from Stockfish\'s evaluation of each position (or the Lichess opening database), using the Lichess formula.';
+
+  @override
+  String get profileScalePhases =>
+      'On the chart, the three phases use a logarithmic scale of errors: going from 90 to 95 counts as much as from 80 to 90, since both mean making half as many errors.';
+
+  @override
+  String get profileScaleMoments =>
+      'On the chart, this branch gives more room to scores above 50: the first circle stands for 50, the second for 75.';
 
   @override
   String get profileChartLabel =>
@@ -1909,7 +1925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileHowAccuracy =>
-      'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25. On the chart, these branches use a logarithmic scale of errors: going from 90 to 95 counts as much as from 80 to 90, since both mean making half as many errors.';
+      'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.';
 
   @override
   String get profileTapHint => 'Tap a category to see how it\'s calculated';

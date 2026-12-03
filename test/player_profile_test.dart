@@ -230,6 +230,24 @@ void main() {
       expect(PlayerProfileService.moments(evals, white: false, result: 'loss').chances, 0);
     });
 
+    test('gaffe : un coup du camp qui perd au moins 20 points', () {
+      // Les noirs concèdent un pion (moins de 20 points) ; les blancs
+      // passent ensuite de +1 à −3 (gaffe).
+      final evals = [0, 0, 100, -300, -300];
+      expect(PlayerProfileService.moments(evals, white: true, result: 'loss').blundered, isTrue);
+      expect(PlayerProfileService.moments(evals, white: false, result: 'win').blundered, isFalse);
+      // Une perte de moins de 20 points n'est pas une gaffe.
+      expect(PlayerProfileService.moments([0, -50, -50], white: true, result: 'draw').blundered, isFalse);
+    });
+
+    test('sans gaffe : part des parties, si assez de parties', () {
+      const clean = SideMoments();
+      const blundered = SideMoments(blundered: true);
+      final scores = PlayerProfileService.scores(const [], [clean, clean, blundered, blundered, blundered]);
+      expect(scores[ProfileAxis.blunderFree], 40);
+      expect(PlayerProfileService.scores(const [], [clean, clean])[ProfileAxis.blunderFree], isNull);
+    });
+
     test('notes : parts de parties, si assez de cas', () {
       const won = SideMoments(winning: true, converted: true);
       const thrown = SideMoments(winning: true);
@@ -278,9 +296,16 @@ void main() {
       expect(value(95) - value(90), greaterThan(15));
     });
 
-    test('moments décisifs : linéaire', () {
-      expect(PlayerProfileService.chartValue(ProfileAxis.defense, 35), 35);
-      expect(PlayerProfileService.chartValue(ProfileAxis.time, 80), 80);
+    test('moments décisifs : un tiers du rayon pour 0–50, 50–75 et 75–100', () {
+      double value(double score) => PlayerProfileService.chartValue(ProfileAxis.defense, score);
+      expect(value(0), 0);
+      expect(value(50), closeTo(100 / 3, 0.001));
+      expect(value(75), closeTo(200 / 3, 0.001));
+      expect(value(100), closeTo(100, 0.001));
+      expect(value(25), closeTo(50 / 3, 0.001));
+      // Au-dessus de 50, un écart compte double par rapport au dessous.
+      expect(value(90) - value(80), closeTo(2 * (value(30) - value(20)), 0.001));
+      expect(PlayerProfileService.chartValue(ProfileAxis.time, 80), closeTo(73.33, 0.01));
     });
   });
 }
