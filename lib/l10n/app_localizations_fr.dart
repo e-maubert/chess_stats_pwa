@@ -1822,7 +1822,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileIntro =>
-      'Ta note sur 100 pour la précision de tes coups dans chaque phase et dans les moments décisifs (conversion, défense, tactique, temps), comparée à la moyenne de tous tes adversaires dans les mêmes parties.';
+      'Ta note sur 100 pour la précision de tes coups dans chaque phase et dans les moments décisifs (conversion, défense, tactique, gaffes, temps), comparée à la moyenne de tous tes adversaires dans les mêmes parties.';
 
   @override
   String get profileYou => 'Toi';
@@ -1855,6 +1855,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileAxisTactics => 'Tactique';
 
   @override
+  String get profileAxisBlunderFree => 'Sans gaffe';
+
+  @override
+  String profileHowBlunderFree(int games) {
+    return 'La part de tes parties sans aucune gaffe, c\'est-à-dire sans coup qui te fasse perdre au moins 20 points de chances de gain. La carte « Tes gaffes » classe à part les occasions manquées : ses chiffres peuvent un peu différer. Il faut au moins $games parties.';
+  }
+
+  @override
   String get profileGroupAccuracy => 'Précision des coups';
 
   @override
@@ -1878,6 +1886,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get profileHowWinChances =>
       'Les chances de gain (de 0 à 100 %) viennent de l\'évaluation de chaque position par Stockfish (ou la base d\'ouvertures Lichess), avec la formule de Lichess.';
+
+  @override
+  String get profileScalePhases =>
+      'Sur le diagramme, les trois phases utilisent une échelle logarithmique des erreurs : passer de 90 à 95 compte autant que de 80 à 90, car dans les deux cas tu fais deux fois moins d\'erreurs.';
+
+  @override
+  String get profileScaleMoments =>
+      'Sur le diagramme, cette branche donne plus de place aux notes au-dessus de 50 : le premier cercle correspond à 50, le second à 75.';
 
   @override
   String get profileChartLabel =>
@@ -1906,7 +1922,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileHowAccuracy =>
-      'Chaque coup est évalué par Stockfish (ou la base d\'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25. Sur le diagramme, ces branches utilisent une échelle logarithmique des erreurs : passer de 90 à 95 compte autant que de 80 à 90, car dans les deux cas tu fais deux fois moins d\'erreurs.';
+      'Chaque coup est évalué par Stockfish (ou la base d\'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25.';
 
   @override
   String get profileTapHint =>

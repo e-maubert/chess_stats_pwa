@@ -26,6 +26,7 @@ class PlayerProfileCard extends StatelessWidget {
         ProfileAxis.conversion => l10n.profileAxisConversion,
         ProfileAxis.defense => l10n.profileAxisDefense,
         ProfileAxis.tactics => l10n.profileAxisTactics,
+        ProfileAxis.blunderFree => l10n.profileAxisBlunderFree,
         ProfileAxis.time => l10n.profileAxisTime,
       };
 
@@ -318,10 +319,15 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
     ProfileAxis.conversion => [l10n.profileHowConversion(PlayerProfileService.minMomentGames)],
     ProfileAxis.defense => [l10n.profileHowDefense(PlayerProfileService.minMomentGames)],
     ProfileAxis.tactics => [l10n.profileHowTactics(PlayerProfileService.minChances)],
+    ProfileAxis.blunderFree => [l10n.profileHowBlunderFree(PlayerProfileService.minMomentGames)],
     ProfileAxis.time => [l10n.profileHowTime],
   };
   final source = switch (axis) {
-    ProfileAxis.conversion || ProfileAxis.defense || ProfileAxis.tactics => l10n.profileHowWinChances,
+    ProfileAxis.conversion ||
+    ProfileAxis.defense ||
+    ProfileAxis.tactics ||
+    ProfileAxis.blunderFree =>
+      l10n.profileHowWinChances,
     _ => l10n.profileHowAccuracy,
   };
   return showDialog<void>(
@@ -354,7 +360,11 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                 for (final paragraph in paragraphs)
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: body)),
                 const Divider(height: 16),
-                for (final paragraph in [source, l10n.profileHowOpponents])
+                for (final paragraph in [
+                  source,
+                  PlayerProfileCard.isPhase(axis) ? l10n.profileScalePhases : l10n.profileScaleMoments,
+                  l10n.profileHowOpponents,
+                ])
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: common)),
               ],
             ),
