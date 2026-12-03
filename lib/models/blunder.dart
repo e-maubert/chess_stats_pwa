@@ -1,3 +1,4 @@
+import 'accuracy_profile.dart';
 import 'move_quality.dart';
 
 /// Ce que coûte une gaffe (une seule catégorie par gaffe, la plus parlante).
@@ -132,10 +133,14 @@ class Blunder {
 }
 
 /// Résultat de l'analyse d'une partie : qualité de chaque coup du joueur
-/// (comptes) et détail de ses gaffes.
+/// (comptes), détail de ses gaffes et précision des coups des deux camps.
 class GameMoveAnalysis {
   final MoveQualityCounts counts;
   final List<Blunder> blunders;
 
-  const GameMoveAnalysis(this.counts, [this.blunders = const []]);
+  /// Précision des coups des deux camps (profil du joueur) ; null pour une
+  /// analyse gardée avant son ajout.
+  final GameAccuracy? accuracy;
+
+  const GameMoveAnalysis(this.counts, [this.blunders = const [], this.accuracy]);
 }

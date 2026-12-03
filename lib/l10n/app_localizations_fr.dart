@@ -1818,6 +1818,97 @@ class AppLocalizationsFr extends AppLocalizations {
   String get improvementFiltersSummary => 'Classées · 3 mois';
 
   @override
+  String get profileTitle => 'Ton profil';
+
+  @override
+  String get profileIntro =>
+      'Ta note sur 100 dans chaque phase de la partie et pour la gestion du temps, comparée à la moyenne de tous tes adversaires dans les mêmes parties.';
+
+  @override
+  String get profileYou => 'Toi';
+
+  @override
+  String get profileOpponents => 'Tes adversaires (moyenne)';
+
+  @override
+  String get profileOpponentsShort => 'Adversaires';
+
+  @override
+  String get profileAxisOpening => 'Ouverture';
+
+  @override
+  String get profileAxisMiddlegame => 'Milieu de jeu';
+
+  @override
+  String get profileAxisEndgame => 'Finale';
+
+  @override
+  String get profileAxisTime => 'Temps';
+
+  @override
+  String get profileChartLabel =>
+      'Diagramme en araignée de tes notes par phase de jeu et pour la gestion du temps, comparées à celles de tes adversaires';
+
+  @override
+  String profileStrength(String axis) {
+    return 'Point fort : $axis';
+  }
+
+  @override
+  String profileWeakness(String axis) {
+    return 'À travailler : $axis';
+  }
+
+  @override
+  String profileGames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sur $count parties analysées',
+      one: 'Sur 1 partie analysée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileHowAccuracy =>
+      'Chaque coup est évalué par Stockfish (ou la base d\'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25.';
+
+  @override
+  String get profileTapHint =>
+      'Touche une catégorie pour voir comment elle est calculée';
+
+  @override
+  String profileAxisScores(String player, String opponents) {
+    return 'Toi : $player · Adversaires : $opponents';
+  }
+
+  @override
+  String get profileHowOpening =>
+      'Moyenne de la précision de tes coups jusqu\'à ce que les deux camps aient sorti cavaliers et fous et bougé leur roi. Les coups connus de la théorie comptent aussi.';
+
+  @override
+  String get profileHowMiddlegame =>
+      'Moyenne de la précision de tes coups entre la fin de l\'ouverture et l\'entrée en finale.';
+
+  @override
+  String get profileHowEndgame =>
+      'Moyenne de la précision de tes coups une fois qu\'il reste au plus 6 pièces sur l\'échiquier (hors rois et pions).';
+
+  @override
+  String profileHowMinMoves(int moves) {
+    return 'Les coups forcés (un seul coup possible) ne comptent pas, et il faut au moins $moves coups pour donner une note (sinon : —).';
+  }
+
+  @override
+  String get profileHowTime =>
+      'Moyenne de deux notes : la part des parties où tu n\'es jamais passé sous 10 % de ton temps de départ, et ta précision une fois en dessous. Il faut au moins 5 parties avec pendule ; pas de note en parties par correspondance.';
+
+  @override
+  String get profileHowOpponents =>
+      'Tes adversaires : même calcul sur leurs coups dans les mêmes parties, tous adversaires confondus. La comparaison tient compte de ton niveau : c\'est l\'écart qui compte plus que la note elle-même.';
+
+  @override
   String get blundersTitle => 'Tes gaffes';
 
   @override

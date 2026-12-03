@@ -1,3 +1,4 @@
+import 'package:chess_stats_pwa/models/accuracy_profile.dart';
 import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/models/move_quality.dart';
@@ -109,7 +110,7 @@ void main() {
       for (final game in games) {
         await store.putMoveAnalysis(
           GameAnalysisRunner.key(game),
-          GameMoveAnalysis(const MoveQualityCounts({MoveQuality.blunder: 1}), [_blunder(BlunderCost.queen)]),
+          GameMoveAnalysis(const MoveQualityCounts({MoveQuality.blunder: 1}), [_blunder(BlunderCost.queen)], _accuracy),
           end: game.endTime,
         );
       }
@@ -127,7 +128,37 @@ void main() {
       expect(viewModel.analysedGames, 3);
       expect(viewModel.stats.total, 3);
       expect(viewModel.stats.byCost.single.$1, BlunderCost.queen);
+      expect(viewModel.profile.games, 3);
+      viewModel.dispose();
+    });
+
+    test('analyses gardées sans la précision des coups (profil) : refaites', () async {
+      final store = EvalStore(newDatabaseFactoryMemory());
+      final game = _game(1);
+      await store.putMoveAnalysis(
+        GameAnalysisRunner.key(game),
+        GameMoveAnalysis(const MoveQualityCounts({MoveQuality.blunder: 1}), [_blunder(BlunderCost.queen)]),
+        end: game.endTime,
+      );
+      final viewModel = BlunderStatsViewModel(
+        [game],
+        now: _now,
+        username: 'alice',
+        repository: GameRepository(store: GameStore(newDatabaseFactoryMemory()), source: _NoSource()),
+        store: store,
+        engineFactory: () => throw StateError('moteur inattendu') as ChessEngine,
+      );
+      await viewModel.start();
+      // L'ancienne analyse n'est pas reprise : les coups sont redemandés
+      // (ici, téléchargement impossible).
+      expect(viewModel.failed, isTrue);
+      expect(viewModel.analysedGames, 0);
       viewModel.dispose();
     });
   });
 }
+
+const _accuracy = GameAccuracy(
+  SideAccuracy(sums: [90, 0, 0], counts: [1, 0, 0]),
+  SideAccuracy(sums: [80, 0, 0], counts: [1, 0, 0]),
+);

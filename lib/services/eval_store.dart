@@ -1,5 +1,6 @@
 import 'package:sembast/sembast.dart';
 
+import '../models/accuracy_profile.dart';
 import '../models/blunder.dart';
 import '../models/move_quality.dart';
 import 'position_evaluator.dart';
@@ -75,6 +76,7 @@ class EvalStore {
           if (blunders is List)
             for (final json in blunders.whereType<Map>()) Blunder.fromJson(Map<String, dynamic>.from(json)),
         ].whereType<Blunder>().toList(),
+        GameAccuracy.fromJson(record?['accuracy']),
       );
     } catch (_) {
       return null;
@@ -88,6 +90,7 @@ class EvalStore {
       await _moveQualities.record(key).put(await _db, {
         'counts': analysis.counts.toJson(),
         'blunders': [for (final blunder in analysis.blunders) blunder.toJson()],
+        'accuracy': analysis.accuracy?.toJson(),
         'end': end?.millisecondsSinceEpoch,
       });
     } catch (_) {

@@ -1238,6 +1238,66 @@
   },
   "improvementNoFilteredGames": "No rated games over the last 3 months for these filters.",
   "improvementFiltersSummary": "Rated · 3 months",
+  "profileTitle": "Your profile",
+  "profileIntro": "Your score out of 100 in each phase of the game and for time management, compared with the average of all your opponents in the same games.",
+  "profileYou": "You",
+  "profileOpponents": "Your opponents (average)",
+  "profileOpponentsShort": "Opponents",
+  "profileAxisOpening": "Opening",
+  "profileAxisMiddlegame": "Middlegame",
+  "profileAxisEndgame": "Endgame",
+  "profileAxisTime": "Time",
+  "profileChartLabel": "Radar chart of your scores by game phase and for time management, compared with your opponents",
+  "profileStrength": "Strength: {axis}",
+  "@profileStrength": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "profileWeakness": "To work on: {axis}",
+  "@profileWeakness": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "profileGames": "{count, plural, =1{Based on 1 analysed game} other{Based on {count} analysed games}}",
+  "@profileGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileHowAccuracy": "Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.",
+  "profileTapHint": "Tap a category to see how it's calculated",
+  "profileAxisScores": "You: {player} · Opponents: {opponents}",
+  "@profileAxisScores": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "opponents": {
+        "type": "String"
+      }
+    }
+  },
+  "profileHowOpening": "The average accuracy of your moves until both sides have developed their knights and bishops and moved their king. Known theory moves count too.",
+  "profileHowMiddlegame": "The average accuracy of your moves between the end of the opening and the start of the endgame.",
+  "profileHowEndgame": "The average accuracy of your moves once at most 6 pieces are left on the board (kings and pawns aside).",
+  "profileHowMinMoves": "Forced moves (only one legal move) don't count, and at least {moves} moves are needed for a score (otherwise: —).",
+  "@profileHowMinMoves": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "profileHowTime": "The average of two scores: the share of games in which you never dropped below 10% of your starting time, and your accuracy once below it. Needs at least 5 games with a clock; not scored in daily games.",
+  "profileHowOpponents": "Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.",
   "blundersTitle": "Your blunders",
   "blundersScope": "{timeClass} · last {count} rated games",
   "@blundersScope": {

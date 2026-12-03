@@ -46,10 +46,13 @@ class GameAnalysisRunner {
   /// indisponibles). [onStart] est appelé (rang dans [games]) avant le
   /// calcul d'une partie, [onProgress] (0 à 1) pendant. S'arrête dès que
   /// [cancelled] devient vrai (la partie en cours n'est pas gardée) ; une
-  /// erreur du moteur ou du téléchargement est propagée.
+  /// erreur du moteur ou du téléchargement est propagée. [usable] : une
+  /// analyse gardée qui ne le satisfait pas (plus ancienne, incomplète) est
+  /// refaite.
   Future<void> run(
     List<CountryGame> games, {
     required bool Function() cancelled,
+    bool Function(GameMoveAnalysis analysis)? usable,
     required void Function(CountryGame game, GameMoveAnalysis? analysis) onResult,
     void Function(int index)? onStart,
     void Function(double progress)? onProgress,
@@ -67,7 +70,7 @@ class GameAnalysisRunner {
       // Partie déjà gardée (analysée par une autre carte ou visite) ?
       final saved = await stored(game);
       if (cancelled()) return;
-      if (saved != null) {
+      if (saved != null && (usable?.call(saved) ?? true)) {
         onResult(game, saved);
         continue;
       }
@@ -80,6 +83,7 @@ class GameAnalysisRunner {
       final analysis = await analyzer.analyse(
         moves,
         white: game.playerColor == 'white',
+        baseTime: game.baseTime,
         cancelled: cancelled,
         onProgress: (value) {
           if (!cancelled()) onProgress?.call((index + value) / games.length);

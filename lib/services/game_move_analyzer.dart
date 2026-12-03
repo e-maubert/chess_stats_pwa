@@ -4,11 +4,13 @@ import 'blunder_service.dart';
 import 'chess_engine.dart';
 import 'game_phase_service.dart';
 import 'move_classification_service.dart';
+import 'player_profile_service.dart';
 import 'position_evaluator.dart';
 
 /// Analyse complète d'une partie : évalue chaque position (base
 /// d'ouvertures Lichess tant qu'elle la connaît, puis moteur local) et
-/// classe les coups du joueur, puis ses gaffes (BlunderService).
+/// classe les coups du joueur, puis ses gaffes (BlunderService), et note la
+/// précision des coups des deux camps (PlayerProfileService).
 class GameMoveAnalyzer {
   /// Évaluation d'une position par le moteur local.
   final Future<PositionAnalysis?> Function(String fen) _engine;
@@ -32,6 +34,7 @@ class GameMoveAnalyzer {
   Future<GameMoveAnalysis?> analyse(
     String moveText, {
     required bool white,
+    int? baseTime,
     void Function(double)? onProgress,
     bool Function()? cancelled,
   }) async {
@@ -69,11 +72,16 @@ class GameMoveAnalyzer {
       onProgress?.call((ply + 1) / (last + 1));
     }
     final qualities = MoveClassificationService.classifyGame(replay, positions, white: white);
+    final phases = GamePhaseService.analyze(moveText);
     // Gaffes classées dans la foulée, sans moteur : la réponse qui les punit
     // est le meilleur coup déjà calculé de la position obtenue.
     final blunders = qualities.contains(MoveQuality.blunder)
-        ? BlunderService.find(replay, positions, qualities, white: white, phases: GamePhaseService.analyze(moveText))
+        ? BlunderService.find(replay, positions, qualities, white: white, phases: phases)
         : const <Blunder>[];
-    return GameMoveAnalysis(MoveQualityCounts.of(qualities), blunders);
+    return GameMoveAnalysis(
+      MoveQualityCounts.of(qualities),
+      blunders,
+      PlayerProfileService.gameAccuracy(replay, positions, phases, white: white, baseTime: baseTime),
+    );
   }
 }

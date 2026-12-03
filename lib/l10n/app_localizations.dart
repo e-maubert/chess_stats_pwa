@@ -2188,6 +2188,138 @@ abstract class AppLocalizations {
   /// **'Rated · 3 months'**
   String get improvementFiltersSummary;
 
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score out of 100 in each phase of the game and for time management, compared with the average of all your opponents in the same games.'**
+  String get profileIntro;
+
+  /// No description provided for @profileYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get profileYou;
+
+  /// No description provided for @profileOpponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents (average)'**
+  String get profileOpponents;
+
+  /// No description provided for @profileOpponentsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponents'**
+  String get profileOpponentsShort;
+
+  /// No description provided for @profileAxisOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get profileAxisOpening;
+
+  /// No description provided for @profileAxisMiddlegame.
+  ///
+  /// In en, this message translates to:
+  /// **'Middlegame'**
+  String get profileAxisMiddlegame;
+
+  /// No description provided for @profileAxisEndgame.
+  ///
+  /// In en, this message translates to:
+  /// **'Endgame'**
+  String get profileAxisEndgame;
+
+  /// No description provided for @profileAxisTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get profileAxisTime;
+
+  /// No description provided for @profileChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar chart of your scores by game phase and for time management, compared with your opponents'**
+  String get profileChartLabel;
+
+  /// No description provided for @profileStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: {axis}'**
+  String profileStrength(String axis);
+
+  /// No description provided for @profileWeakness.
+  ///
+  /// In en, this message translates to:
+  /// **'To work on: {axis}'**
+  String profileWeakness(String axis);
+
+  /// No description provided for @profileGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Based on 1 analysed game} other{Based on {count} analysed games}}'**
+  String profileGames(int count);
+
+  /// No description provided for @profileHowAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.'**
+  String get profileHowAccuracy;
+
+  /// No description provided for @profileTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a category to see how it\'s calculated'**
+  String get profileTapHint;
+
+  /// No description provided for @profileAxisScores.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {player} · Opponents: {opponents}'**
+  String profileAxisScores(String player, String opponents);
+
+  /// No description provided for @profileHowOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'The average accuracy of your moves until both sides have developed their knights and bishops and moved their king. Known theory moves count too.'**
+  String get profileHowOpening;
+
+  /// No description provided for @profileHowMiddlegame.
+  ///
+  /// In en, this message translates to:
+  /// **'The average accuracy of your moves between the end of the opening and the start of the endgame.'**
+  String get profileHowMiddlegame;
+
+  /// No description provided for @profileHowEndgame.
+  ///
+  /// In en, this message translates to:
+  /// **'The average accuracy of your moves once at most 6 pieces are left on the board (kings and pawns aside).'**
+  String get profileHowEndgame;
+
+  /// No description provided for @profileHowMinMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced moves (only one legal move) don\'t count, and at least {moves} moves are needed for a score (otherwise: —).'**
+  String profileHowMinMoves(int moves);
+
+  /// No description provided for @profileHowTime.
+  ///
+  /// In en, this message translates to:
+  /// **'The average of two scores: the share of games in which you never dropped below 10% of your starting time, and your accuracy once below it. Needs at least 5 games with a clock; not scored in daily games.'**
+  String get profileHowTime;
+
+  /// No description provided for @profileHowOpponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.'**
+  String get profileHowOpponents;
+
   /// No description provided for @blundersTitle.
   ///
   /// In en, this message translates to:
