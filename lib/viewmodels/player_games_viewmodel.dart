@@ -72,7 +72,7 @@ class PlayerGamesViewModel extends ChangeNotifier {
   bool? _displayedRatedOnly;
   List<CountryGame>? _displayed;
 
-  /// Pays des adversaires déjà trouvés (pseudo en minuscules → code pays).
+  /// Pays des adversaires déjà trouvés (CountryGame.opponentKey → code pays).
   final Map<String, String> _countries = {};
   int _countriesVersion = 0;
   bool _resolvingCountries = false;
@@ -120,8 +120,8 @@ class PlayerGamesViewModel extends ChangeNotifier {
           found = const {};
         }
         // Un pays non trouvé devient « inconnu » : jamais de boucle infinie.
-        for (final name in missing) {
-          _countries[name] = found[name] ?? CountryStatsService.unknownCountry;
+        for (final key in missing.keys) {
+          _countries[key] = found[key] ?? CountryStatsService.unknownCountry;
         }
         _countriesVersion++;
         _notify();

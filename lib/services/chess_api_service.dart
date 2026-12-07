@@ -58,8 +58,10 @@ class ChessApiService implements MonthlyGamesSource {
     final blackClock = clocks.black ?? baseTime?.toDouble();
     final standard = (game['rules'] ?? 'chess') == 'chess';
     final moveText = GamePhaseService.moveText(game['pgn'] as String?);
+    final opponentId = game[isWhite ? 'black' : 'white']['uuid']?.toString().toLowerCase();
     return CountryGame(
       opponent: opponentUsername,
+      opponentId: opponentId == null || opponentId.isEmpty ? null : opponentId,
       timeClass: game['time_class']?.toString() ?? '',
       result: result,
       playerColor: isWhite ? 'white' : 'black',
