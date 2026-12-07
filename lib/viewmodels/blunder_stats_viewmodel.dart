@@ -10,6 +10,7 @@ import '../services/game_repository.dart';
 import '../services/improvement_scope_service.dart';
 import '../services/player_profile_service.dart';
 import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 
 /// Cartes « Ton profil » et « Tes gaffes » (onglet « Axes d'amélioration ») :
 /// une seule analyse pour les deux, sur les [gameCount]
@@ -54,6 +55,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
     String? colorFilter,
     String? openingFilter,
     EvalStore? store,
+    SharedEvalStore? shared,
     PositionEvaluator? book,
     ChessEngine Function()? engineFactory,
   }) {
@@ -64,6 +66,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
         username: username,
         repository: repository,
         store: store,
+        shared: shared,
         book: book,
         engineFactory: engineFactory,
       ),

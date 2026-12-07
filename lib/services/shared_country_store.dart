@@ -1,9 +1,8 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../config/supabase_config.dart';
+import 'supabase_rpc.dart';
 
 /// Pays des joueurs partagés entre tous les visiteurs, dans la table
 /// `players` du projet Supabase (supabase/migrations/001_players.sql), via
@@ -23,33 +22,20 @@ class SharedCountryStore {
   /// répond d'habitude en moins d'une demi-seconde).
   static const Duration timeout = Duration(seconds: 2);
 
-  final http.Client _client;
-  final String _url;
-  final String _key;
+  final SupabaseRpc _rpc;
 
   SharedCountryStore({required String url, required String key, http.Client? client})
-      : _url = url,
-        _key = key,
-        _client = client ?? http.Client();
+      : _rpc = SupabaseRpc(url: url, key: key, client: client, timeout: timeout);
 
-  /// Projet de [SupabaseConfig] ; null s'il n'est pas configuré.
-  static SharedCountryStore? fromConfig() => SupabaseConfig.enabled
-      ? SharedCountryStore(url: SupabaseConfig.url, key: SupabaseConfig.publicKey)
-      : null;
+  SharedCountryStore._(this._rpc);
 
-  Future<http.Response> _call(String function, Map<String, Object> body) => _client
-      .post(
-        Uri.parse('$_url/rest/v1/rpc/$function'),
-        headers: {
-          'apikey': _key,
-          // Clé « anon » (JWT) : à passer aussi ici ; sans effet avec une
-          // clé « publishable ».
-          if (_key.startsWith('eyJ')) 'Authorization': 'Bearer $_key',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(body),
-      )
-      .timeout(timeout);
+  /// Projet configuré ([SupabaseRpc.fromConfig]) ; null sans projet.
+  static SharedCountryStore? fromConfig() {
+    final rpc = SupabaseRpc.fromConfig(timeout: timeout);
+    return rpc == null ? null : SharedCountryStore._(rpc);
+  }
+
+  Future<http.Response> _call(String function, Map<String, Object> body) => _rpc.call(function, body);
 
   /// Identifiant chess.com de joueur (uuid en minuscules).
   static final RegExp _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');

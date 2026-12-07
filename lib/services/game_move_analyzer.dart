@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../models/blunder.dart';
 import '../models/move_quality.dart';
 import 'blunder_service.dart';
@@ -18,14 +20,21 @@ class GameMoveAnalyzer {
   /// Base d'ouvertures (évaluations « cloud » de Lichess) ; null = aucune.
   final PositionEvaluator? _book;
 
-  GameMoveAnalyzer(ChessEngine engine, {PositionEvaluator? book})
+  final Random _random;
+
+  GameMoveAnalyzer(ChessEngine engine, {PositionEvaluator? book, Random? random})
       : _engine = engine.analyse,
-        _book = book;
+        _book = book,
+        _random = random ?? Random();
 
   /// Pour les tests : [engine] évalue une position.
-  GameMoveAnalyzer.withFunction(Future<PositionAnalysis?> Function(String fen) engine, {PositionEvaluator? book})
-      : _engine = engine,
-        _book = book;
+  GameMoveAnalyzer.withFunction(
+    Future<PositionAnalysis?> Function(String fen) engine, {
+    PositionEvaluator? book,
+    Random? random,
+  })  : _engine = engine,
+        _book = book,
+        _random = random ?? Random();
 
   /// Qualité des coups et gaffes du joueur [white] dans [moveText] (PGN
   /// chess.com) ;
@@ -40,6 +49,18 @@ class GameMoveAnalyzer {
   }) async {
     final replay = MoveClassificationService.replay(moveText);
     if (replay == null) return null;
+    final positions = await evaluate(replay, onProgress: onProgress, cancelled: cancelled);
+    if (positions == null) return null;
+    return classify(replay, moveText, positions, white: white, baseTime: baseTime);
+  }
+
+  /// Évaluation de chaque position de [replay] (une par entrée de
+  /// [GameReplay.fens]) ; null si [cancelled] devient vrai.
+  Future<List<PositionAnalysis>?> evaluate(
+    GameReplay replay, {
+    void Function(double)? onProgress,
+    bool Function()? cancelled,
+  }) async {
     final positions = <PositionAnalysis>[];
     final last = replay.fens.length - 1;
     var inBook = _book != null;
@@ -71,6 +92,18 @@ class GameMoveAnalyzer {
       positions.add(position);
       onProgress?.call((ply + 1) / (last + 1));
     }
+    return positions;
+  }
+
+  /// Qualité des coups, gaffes et précision du joueur [white], à partir des
+  /// évaluations [positions] des positions de [replay] (tiré de [moveText]).
+  GameMoveAnalysis classify(
+    GameReplay replay,
+    String moveText,
+    List<PositionAnalysis> positions, {
+    required bool white,
+    int? baseTime,
+  }) {
     final qualities = MoveClassificationService.classifyGame(replay, positions, white: white);
     final phases = GamePhaseService.analyze(moveText);
     // Gaffes classées dans la foulée, sans moteur : la réponse qui les punit
@@ -83,5 +116,37 @@ class GameMoveAnalyzer {
       blunders,
       PlayerProfileService.gameAccuracy(replay, positions, phases, white: white, baseTime: baseTime),
     );
+  }
+
+  /// Positions réanalysées pour vérifier une analyse relue.
+  static const int verifiedPositions = 2;
+
+  /// Écart d'évaluation toléré (centipions) quand le moteur local choisit un
+  /// autre meilleur coup : le temps de calcul est fixe, la profondeur
+  /// atteinte dépend de l'appareil.
+  static const int tolerance = 150;
+
+  /// L'analyse [positions] (relue dans la base partagée) correspond-elle à
+  /// [replay] ? Même nombre de positions, même fin de partie, et
+  /// [verifiedPositions] positions tirées au hasard parmi celles évaluées
+  /// au moteur, réanalysées ici : même meilleur coup, ou évaluation à moins
+  /// de [tolerance]. null si [cancelled] devient vrai.
+  Future<bool?> verify(GameReplay replay, List<PositionAnalysis> positions, {bool Function()? cancelled}) async {
+    final last = replay.fens.length - 1;
+    if (positions.length != last + 1) return false;
+    final finalCp = replay.finalCp;
+    if (finalCp != null && positions[last].cp != finalCp) return false;
+    final candidates = [
+      for (var ply = 0; ply <= last; ply++)
+        if (!positions[ply].book && positions[ply].bestUci != null && !(ply == last && finalCp != null)) ply
+    ]..shuffle(_random);
+    for (final ply in candidates.take(verifiedPositions)) {
+      if (cancelled?.call() ?? false) return null;
+      final fresh = await _engine(replay.fens[ply]);
+      final stored = positions[ply];
+      if (fresh == null) return false;
+      if (fresh.bestUci != stored.bestUci && (fresh.cp - stored.cp).abs() > tolerance) return false;
+    }
+    return true;
   }
 }
