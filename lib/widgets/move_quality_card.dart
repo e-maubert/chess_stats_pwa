@@ -10,6 +10,7 @@ import '../services/eval_store.dart';
 import '../services/game_repository.dart';
 import '../services/move_quality_view_preference_service.dart';
 import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/move_quality_view_viewmodel.dart';
 import '../viewmodels/move_quality_viewmodel.dart';
@@ -37,6 +38,7 @@ class MoveQualityCard extends StatelessWidget {
           username: context.read<PlayerGamesViewModel>().username,
           repository: context.read<GameRepository>(),
           store: context.read<EvalStore>(),
+          shared: context.read<SharedEvalStore?>(),
           book: context.read<PositionEvaluator>(),
           timeClassFilter: context.read<TimeClassViewModel>(),
           colorFilter: context.read<PlayerColorViewModel>(),

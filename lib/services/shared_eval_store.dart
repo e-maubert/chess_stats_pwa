@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'move_classification_service.dart';
+import 'supabase_rpc.dart';
+
+/// Analyses Stockfish des parties partagées entre tous les visiteurs, dans
+/// la table `game_evals` du projet Supabase
+/// (supabase/migrations/002_game_evals.sql).
+///
+/// Seulement des données brutes : l'évaluation de chaque position par le
+/// moteur ([PositionAnalysis]). L'app en tire elle-même la qualité des
+/// coups, les gaffes et la précision, et vérifie une analyse relue avant de
+/// s'en servir (voir GameMoveAnalyzer.verify).
+///
+/// Simple accélérateur : toute erreur revient à ne rien trouver, et la
+/// partie est analysée dans le navigateur.
+class SharedEvalStore {
+  /// Parties au plus par lecture (limite de la fonction SQL).
+  static const int batchSize = 100;
+
+  /// Une lecture ramène jusqu'à quelques centaines de Ko.
+  static const Duration timeout = Duration(seconds: 4);
+
+  final SupabaseRpc _rpc;
+
+  SharedEvalStore({required String url, required String key, http.Client? client})
+      : _rpc = SupabaseRpc(url: url, key: key, client: client, timeout: timeout);
+
+  SharedEvalStore._(this._rpc);
+
+  /// Projet configuré ([SupabaseRpc.fromConfig]) ; null sans projet.
+  static SharedEvalStore? fromConfig() {
+    final rpc = SupabaseRpc.fromConfig(timeout: timeout);
+    return rpc == null ? null : SharedEvalStore._(rpc);
+  }
+
+  static final RegExp _gameUrl = RegExp(r'/game/(live|daily)/([0-9]{1,15})(?:[/?#]|$)');
+
+  /// Identifiant de partie de la table (`live/123`, `daily/123`), tiré de
+  /// l'adresse chess.com [url] ; null si elle n'en a pas la forme.
+  static String? gameId(String? url) {
+    final match = url == null ? null : _gameUrl.firstMatch(url);
+    return match == null ? null : '${match[1]}/${match[2]}';
+  }
+
+  /// Indicateurs d'une position dans la table.
+  static const int _bookFlag = 1, _mateFlag = 2;
+
+  /// [positions] dans la forme de la table :
+  /// `[éval, meilleur coup, éval du 2e coup, indicateurs]` par position.
+  static List<List<Object?>> encode(List<PositionAnalysis> positions) => [
+        for (final position in positions)
+          [
+            _integer(position.cp),
+            position.bestUci,
+            position.secondCp == null ? null : _integer(position.secondCp!),
+            (position.book ? _bookFlag : 0) | (position.mate ? _mateFlag : 0),
+          ]
+      ];
+
+  /// Dans le navigateur, un entier est un nombre JavaScript : une éval
+  /// nulle vue des noirs (`-0`) s'écrirait `-0.0`, que la base refuse.
+  static int _integer(int value) => value == 0 ? 0 : value;
+
+  /// Inverse de [encode] ; null si [json] n'en a pas la forme.
+  static List<PositionAnalysis>? decode(Object? json) {
+    if (json is! List) return null;
+    final positions = <PositionAnalysis>[];
+    for (final entry in json) {
+      if (entry is! List || entry.length != 4) return null;
+      final [cp, best, second, flags] = entry;
+      if (cp is! int || (best != null && best is! String) || (second != null && second is! int) || flags is! int) {
+        return null;
+      }
+      positions.add(PositionAnalysis(
+        cp,
+        bestUci: best as String?,
+        secondCp: second as int?,
+        book: flags & _bookFlag != 0,
+        mate: flags & _mateFlag != 0,
+      ));
+    }
+    return positions;
+  }
+
+  /// Identifiant de partie → positions, pour celles de [gameIds] analysées
+  /// avec [engine].
+  Future<Map<String, List<PositionAnalysis>>> load(Iterable<String> gameIds, String engine) async {
+    final ids = gameIds.toSet().toList();
+    final result = <String, List<PositionAnalysis>>{};
+    for (var start = 0; start < ids.length; start += batchSize) {
+      final batch = ids.sublist(start, (start + batchSize).clamp(0, ids.length));
+      try {
+        final response = await _rpc.call('get_game_evals', {'ids': batch, 'engine': engine});
+        if (response.statusCode != 200) return result;
+        for (final row in (jsonDecode(response.body) as List).whereType<Map>()) {
+          final id = row['game_id'];
+          final positions = decode(row['positions']);
+          if (id is String && positions != null) result[id] = positions;
+        }
+      } catch (_) {
+        return result;
+      }
+    }
+    return result;
+  }
+
+  /// Enregistre l'analyse [positions] de la partie [gameId] ; échec ignoré.
+  Future<void> save(String gameId, String engine, List<PositionAnalysis> positions) async {
+    try {
+      await _rpc.call('save_game_eval', {'game_id': gameId, 'engine': engine, 'positions': encode(positions)});
+    } catch (_) {
+      // Base indisponible : un prochain visiteur l'enregistrera.
+    }
+  }
+
+  /// Signale une analyse que le moteur local contredit ; échec ignoré.
+  Future<void> report(String gameId, String engine) async {
+    try {
+      await _rpc.call('report_game_eval', {'game_id': gameId, 'engine': engine});
+    } catch (_) {
+      // Base indisponible : rien à faire.
+    }
+  }
+}

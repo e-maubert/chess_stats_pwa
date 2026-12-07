@@ -7,6 +7,7 @@ import '../services/eval_store.dart';
 import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
 import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 import 'filtered_stats_viewmodel.dart';
 
 /// Carte « Qualité des coups » : les dernières parties qui correspondent aux
@@ -46,6 +47,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
     required this.username,
     required GameRepository repository,
     EvalStore? store,
+    SharedEvalStore? shared,
     PositionEvaluator? book,
     ChessEngine Function()? engineFactory,
     super.timeClassFilter,
@@ -55,6 +57,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
           username: username,
           repository: repository,
           store: store,
+          shared: shared,
           book: book,
           engineFactory: engineFactory,
         ) {

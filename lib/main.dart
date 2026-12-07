@@ -12,6 +12,7 @@ import 'services/game_repository.dart';
 import 'services/game_storage_policy.dart';
 import 'services/player_link_service.dart';
 import 'services/position_evaluator.dart';
+import 'services/shared_eval_store.dart';
 import 'services/theme_preference_service.dart';
 import 'theme/app_theme.dart';
 import 'viewmodels/changelog_viewmodel.dart';
@@ -64,6 +65,8 @@ class MyApp extends StatelessWidget {
             ..purgeMoveQualities(GameStoragePolicy.oldestRetainedMonth(DateTime.now()).start),
         ),
         Provider<PositionEvaluator>(create: (context) => CloudEvalService(store: context.read<EvalStore>())),
+        // Analyses des parties partagées entre visiteurs (null sans supabase.json).
+        Provider<SharedEvalStore?>(create: (_) => SharedEvalStore.fromConfig()),
         ChangeNotifierProvider(create: (_) => ThemeViewModel(initialThemeMode)),
         ChangeNotifierProvider(create: (_) => ChangelogViewModel(lastSeenVersion)),
       ],

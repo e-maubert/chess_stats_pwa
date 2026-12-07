@@ -45,6 +45,10 @@ class ChessEngine {
   ChessEngine({UciChannel Function()? open, this.moveTime = const Duration(milliseconds: 100), this.maxDepth = 18})
       : _open = open ?? openStockfish;
 
+  /// Moteur et réglages (table partagée `game_evals`) : à changer avec le
+  /// moteur, pour ne pas mélanger ses analyses avec celles de l'ancien.
+  String get id => 'sf19-lite/${moveTime.inMilliseconds}ms/d$maxDepth';
+
   /// Analyse de la position [fen] ; null si elle n'a aucun coup légal.
   Future<PositionAnalysis?> analyse(String fen) {
     final result = _queue.then((_) => _analyse(fen));

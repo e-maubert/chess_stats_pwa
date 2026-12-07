@@ -13,6 +13,7 @@ import '../services/game_repository.dart';
 import '../services/game_storage_policy.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/blunder_stats_viewmodel.dart';
 import '../viewmodels/player_games_viewmodel.dart';
@@ -68,6 +69,7 @@ class ImprovementAnalysisScope extends StatelessWidget {
         colorFilter: color,
         openingFilter: opening,
         store: context.read<EvalStore>(),
+        shared: context.read<SharedEvalStore?>(),
         book: context.read<PositionEvaluator>(),
       )..start(),
       child: child,
