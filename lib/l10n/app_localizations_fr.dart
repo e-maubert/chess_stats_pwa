@@ -1859,11 +1859,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileAxisTactics => 'Tactique';
 
   @override
-  String get profileAxisBlunderFree => 'Sans gaffe';
+  String get profileAxisBlunderFree => 'Gaffes';
+
+  @override
+  String get profileAxisBlunderFreeGoal => 'Éviter les gaffes';
+
+  @override
+  String profileBlunderEvery(String moves) {
+    return 'une gaffe tous les $moves coups';
+  }
+
+  @override
+  String get profileBlunderNone => 'aucune gaffe';
+
+  @override
+  String profileBlunderRates(String mine, String theirs) {
+    return 'Toi : $mine · Adversaires : $theirs';
+  }
 
   @override
   String profileHowBlunderFree(int games) {
-    return 'La part de tes parties sans aucune gaffe, c\'est-à-dire sans coup qui te fasse perdre au moins 20 points de chances de gain. La carte « Tes gaffes » classe à part les occasions manquées : ses chiffres peuvent un peu différer. Il faut au moins $games parties.';
+    return 'Un taux de gaffes inversé : moins tu fais de gaffes par coup joué, plus la note est haute. Une gaffe est un coup qui te fait perdre au moins 20 points de chances de gain ; les occasions manquées sont comptées à part, comme dans « Qualité des coups ». 6 gaffes pour 100 coups valent 50, et chaque fois que tu divises tes gaffes par deux, tu gagnes 20 points : 3 pour 100 coups valent 70, 1,5 pour 100 coups valent 90. Il faut au moins $games parties.';
   }
 
   @override
@@ -1892,12 +1908,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les chances de gain (de 0 à 100 %) viennent de l\'évaluation de chaque position par Stockfish (ou la base d\'ouvertures Lichess), avec la formule de Lichess.';
 
   @override
-  String get profileScalePhases =>
-      'Sur le diagramme, les trois phases utilisent une échelle logarithmique des erreurs : passer de 90 à 95 compte autant que de 80 à 90, car dans les deux cas tu fais deux fois moins d\'erreurs.';
-
-  @override
-  String get profileScaleMoments =>
-      'Sur le diagramme, cette branche donne plus de place aux notes au-dessus de 50 : le premier cercle correspond à 50, le second à 75.';
+  String get profileScale =>
+      'Sur le diagramme, toutes les branches ont la même échelle, qui donne plus de place aux notes élevées : chaque tiers du rayon couvre 0 à 50, 50 à 75, puis 75 à 100 (les cercles valent 50 et 75).';
 
   @override
   String get profileChartLabel =>

@@ -39,9 +39,13 @@ class SideMoments {
   /// [PlayerProfileService.punishLoss] points.
   final int taken;
 
-  /// Au moins une gaffe : un coup de ce camp qui perd au moins
-  /// [PlayerProfileService.blunderLoss] points de chances de gain.
-  final bool blundered;
+  /// Coups de ce camp.
+  final int moves;
+
+  /// Gaffes de ce camp : coups qui perdent au moins
+  /// [PlayerProfileService.blunderLoss] points de chances de gain, hors
+  /// occasions manquées (comme la carte « Qualité des coups »).
+  final int blunders;
 
   const SideMoments({
     this.winning = false,
@@ -50,7 +54,8 @@ class SideMoments {
     this.saved = false,
     this.chances = 0,
     this.taken = 0,
-    this.blundered = false,
+    this.moves = 0,
+    this.blunders = 0,
   });
 }
 
@@ -61,7 +66,11 @@ class ProfileScores {
   /// Coups notés par branche (pour la branche Temps : coups sous pression).
   final Map<ProfileAxis, int> moves;
 
-  const ProfileScores(this.scores, this.moves);
+  /// Gaffes et coups joués (branche Gaffes), sur les parties notées.
+  final int blunders;
+  final int playedMoves;
+
+  const ProfileScores(this.scores, this.moves, {this.blunders = 0, this.playedMoves = 0});
 
   double? operator [](ProfileAxis axis) => scores[axis];
 }
@@ -128,9 +137,8 @@ class PlayerProfile {
 /// [winningShare] % de chances de gain ; défense = part des parties non
 /// perdues parmi celles où il est tombé à [losingShare] % ou moins ;
 /// tactique = part des erreurs de l'adversaire (au moins [errorLoss] points)
-/// punies par une réponse qui perd moins de [punishLoss] points ; sans
-/// gaffe = part des parties sans aucun coup qui perde au moins
-/// [blunderLoss] points.
+/// punies par une réponse qui perd moins de [punishLoss] points ; gaffes
+/// = note tirée du taux de gaffes par coup ([blunderScore]).
 class PlayerProfileService {
   /// Coups minimum dans une phase pour la noter.
   static const int minPhaseMoves = 15;
@@ -164,26 +172,70 @@ class PlayerProfileService {
   static const int minChances = 10;
 
   /// Perte (points de chances de gain) qui fait d'un coup une gaffe.
-  static const double blunderLoss = 20;
+  static const double blunderLoss = MoveClassificationService.mistakeLoss;
 
-  /// Part d'erreurs (100 − précision) au bord (100) et au centre (0) du
-  /// diagramme, pour les branches de précision.
-  static const double chartBestError = 1;
-  static const double chartWorstError = 50;
+  /// Taux de gaffes (pour 100 coups) qui vaut une note de 50 ; chaque
+  /// division du taux par deux rapporte [blunderHalvingPoints] points.
+  /// Calé sur des parties réelles (décembre 2026) : environ 7 gaffes pour
+  /// 100 coups vers 550 Elo, 4,5 vers 1000, 3 vers 1500 (et 2300 en
+  /// bullet), 1 à 1,3 au niveau GM : la plupart des joueurs entre 50 et 100.
+  static const double blunderRateAt50 = 6;
+  static const double blunderHalvingPoints = 20;
 
-  /// Position sur le diagramme (0 au centre, 100 au bord) de la note [score]
-  /// de [axis]. Précision des phases : échelle logarithmique de la part
-  /// d'erreurs (100 − note), deux fois moins d'erreurs valant toujours le
-  /// même pas (90 → 95 autant que 80 → 90). Autres branches : chaque tiers
-  /// du rayon couvre 0–50, 50–75 et 75–100 (les cercles du diagramme
-  /// tombent sur 50 et 75), les notes étant le plus souvent au-dessus de 50.
-  static double chartValue(ProfileAxis axis, double score) {
-    if (axis.index > ProfileAxis.endgame.index) {
-      final value = score.clamp(0, 100).toDouble();
-      return value <= 50 ? value * 2 / 3 : 100 / 3 + (value - 50) * 4 / 3;
+  /// Note (0 à 100) pour [blunders] gaffes en [moves] coups : 6 pour 100
+  /// coups vaut 50, 3 vaut 70, 1,5 vaut 90, 12 vaut 30 (échelle
+  /// logarithmique).
+  static double blunderScore(int blunders, int moves) {
+    if (blunders == 0) return 100;
+    final rate = 100 * blunders / moves;
+    return (50 - blunderHalvingPoints * math.log(rate / blunderRateAt50) / math.ln2).clamp(0, 100).toDouble();
+  }
+
+  /// Notes sur lesquelles tombent les cercles du diagramme (puis le bord, 100).
+  static const List<int> chartTicks = [50, 75];
+
+  /// Position sur le diagramme (0 au centre, 100 au bord) d'une note
+  /// [score], la même échelle pour toutes les branches : chaque tiers du
+  /// rayon couvre 0–50, 50–75 puis 75–100 (les cercles tombent sur 50 et
+  /// 75), pour mieux séparer les notes élevées, les plus fréquentes.
+  static double chartValue(double score) {
+    final value = score.clamp(0, 100).toDouble();
+    if (value <= 50) return value * 2 / 3;
+    if (value <= 75) return 100 / 3 + (value - 50) * 4 / 3;
+    return 200 / 3 + (value - 75) * 4 / 3;
+  }
+
+  /// Positions sur le diagramme (voir [chartValue]) des notes [scores], une
+  /// par branche dans l'ordre. Une note manquante (null) n'est pas tracée à
+  /// 0 : son point est posé sur le segment qui relie les branches notées
+  /// voisines, pour que le tracé passe de l'une à l'autre sans plonger vers
+  /// le centre. Si ces voisines sont à un demi-tour ou plus l'une de
+  /// l'autre (peu de branches notées), le tracé passe par le centre.
+  static List<double> chartPolygon(List<double?> scores) {
+    final count = scores.length;
+    final values = [for (final score in scores) score == null ? null : chartValue(score)];
+    if (values.every((value) => value == null)) return List.filled(count, 0);
+    final step = 2 * math.pi / count;
+    double between(int index) {
+      var before = 1, after = 1;
+      while (values[(index - before) % count] == null) {
+        before++;
+      }
+      while (values[(index + after) % count] == null) {
+        after++;
+      }
+      final from = values[(index - before) % count]!;
+      final to = values[(index + after) % count]!;
+      final span = (before + after) * step;
+      // Voisins à un demi-tour ou plus : pas de segment entre eux qui croise
+      // cette branche, le tracé passe par le centre (sans point dessiné).
+      if (span >= math.pi - 1e-9) return 0;
+      final angle = before * step;
+      final divisor = from * math.sin(angle) + to * math.sin(span - angle);
+      return divisor == 0 ? 0 : from * to * math.sin(span) / divisor;
     }
-    final error = (100 - score).clamp(chartBestError, chartWorstError);
-    return 100 * math.log(chartWorstError / error) / math.log(chartWorstError / chartBestError);
+
+    return [for (var i = 0; i < count; i++) values[i] ?? between(i)];
   }
 
   /// Précision (0 à 100) d'un coup qui fait perdre [loss] points de chances
@@ -254,13 +306,18 @@ class PlayerProfileService {
     final winning = wins.any((win) => win >= winningShare);
     final losing = wins.any((win) => win <= losingShare);
     var chances = 0, taken = 0;
-    var blundered = false;
+    var moves = 0, blunders = 0;
     // Coups de ce camp : de la position i à i + 1, i pair pour les blancs.
     for (var i = white ? 0 : 1; i + 1 < wins.length; i += 2) {
-      if (wins[i] - wins[i + 1] >= blunderLoss) {
-        blundered = true;
-        break;
-      }
+      moves++;
+      if (wins[i] - wins[i + 1] < blunderLoss) continue;
+      // Occasion manquée (voir MoveClassificationService.classify) :
+      // l'adversaire venait de faire une erreur et le coup n'en rend que
+      // le bénéfice.
+      final missed = i > 0 &&
+          wins[i] - wins[i - 1] >= MoveClassificationService.opponentErrorLoss &&
+          wins[i + 1] >= wins[i - 1] - MoveClassificationService.missLoss;
+      if (!missed) blunders++;
     }
     // Position i : au trait les blancs si i est pair. Coup de l'adversaire
     // de i à i + 1, réponse de ce camp de i + 1 à i + 2.
@@ -276,7 +333,8 @@ class PlayerProfileService {
       saved: losing && result != 'loss',
       chances: chances,
       taken: taken,
-      blundered: blundered,
+      moves: moves,
+      blunders: blunders,
     );
   }
 
@@ -351,13 +409,15 @@ class PlayerProfileService {
     moves[ProfileAxis.conversion] = winning;
     moves[ProfileAxis.defense] = losing;
     moves[ProfileAxis.tactics] = chances;
-    moves[ProfileAxis.blunderFree] = moments.length;
+    final playedMoves = moments.fold(0, (sum, game) => sum + game.moves);
+    final blunders = moments.fold(0, (sum, game) => sum + game.blunders);
+    moves[ProfileAxis.blunderFree] = playedMoves;
     result[ProfileAxis.conversion] =
         _share(moments.where((game) => game.converted).length, winning, minMomentGames);
     result[ProfileAxis.defense] = _share(moments.where((game) => game.saved).length, losing, minMomentGames);
     result[ProfileAxis.tactics] = _share(moments.fold(0, (sum, game) => sum + game.taken), chances, minChances);
     result[ProfileAxis.blunderFree] =
-        _share(moments.where((game) => !game.blundered).length, moments.length, minMomentGames);
-    return ProfileScores(result, moves);
+        moments.length < minMomentGames || playedMoves == 0 ? null : blunderScore(blunders, playedMoves);
+    return ProfileScores(result, moves, blunders: blunders, playedMoves: playedMoves);
   }
 }

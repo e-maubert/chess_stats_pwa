@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:chess_stats_pwa/models/accuracy_profile.dart';
 import 'package:chess_stats_pwa/services/game_phase_service.dart';
 import 'package:chess_stats_pwa/services/move_classification_service.dart';
@@ -234,17 +236,57 @@ void main() {
       // Les noirs concèdent un pion (moins de 20 points) ; les blancs
       // passent ensuite de +1 à −3 (gaffe).
       final evals = [0, 0, 100, -300, -300];
-      expect(PlayerProfileService.moments(evals, white: true, result: 'loss').blundered, isTrue);
-      expect(PlayerProfileService.moments(evals, white: false, result: 'win').blundered, isFalse);
+      final white = PlayerProfileService.moments(evals, white: true, result: 'loss');
+      expect(white.blunders, 1);
+      expect(white.moves, 2);
+      expect(PlayerProfileService.moments(evals, white: false, result: 'win').blunders, 0);
       // Une perte de moins de 20 points n'est pas une gaffe.
-      expect(PlayerProfileService.moments([0, -50, -50], white: true, result: 'draw').blundered, isFalse);
+      expect(PlayerProfileService.moments([0, -50, -50], white: true, result: 'draw').blunders, 0);
     });
 
-    test('sans gaffe : part des parties, si assez de parties', () {
-      const clean = SideMoments();
-      const blundered = SideMoments(blundered: true);
-      final scores = PlayerProfileService.scores(const [], [clean, clean, blundered, blundered, blundered]);
-      expect(scores[ProfileAxis.blunderFree], 40);
+    test('occasion manquée : pas une gaffe', () {
+      // Les noirs gaffent (0 → +5) ; les blancs rendent tout (+5 → 0).
+      expect(PlayerProfileService.moments([0, 0, 500, 0], white: true, result: 'draw').blunders, 0);
+      // Mais rendre plus que l'avantage reçu reste une gaffe.
+      expect(PlayerProfileService.moments([0, 0, 500, -400], white: true, result: 'loss').blunders, 1);
+    });
+
+    test('gaffes : deux fois moins de gaffes = 20 points de plus', () {
+      expect(PlayerProfileService.blunderScore(6, 100), closeTo(50, 0.001));
+      expect(PlayerProfileService.blunderScore(3, 100), closeTo(70, 0.001));
+      expect(PlayerProfileService.blunderScore(3, 200), closeTo(90, 0.001));
+      expect(PlayerProfileService.blunderScore(12, 100), closeTo(30, 0.001));
+      expect(PlayerProfileService.blunderScore(1, 1000), 100);
+      expect(PlayerProfileService.blunderScore(0, 100), 100);
+      expect(PlayerProfileService.blunderScore(48, 100), 0);
+    });
+
+    test('diagramme : une branche sans note passe entre ses voisines, pas à 0', () {
+      final full = PlayerProfileService.chartValue(75);
+      final scores = <double?>[75, 75, 75, 75, null, 75, 75, 75];
+      final values = PlayerProfileService.chartPolygon(scores);
+      expect(values[0], closeTo(full, 0.001));
+      // Polygone régulier : le milieu du côté entre deux branches à 90°.
+      expect(values[4], closeTo(full * math.cos(math.pi / 4), 0.001));
+      expect(PlayerProfileService.chartPolygon(const [null, null, null]), [0, 0, 0]);
+      // Seules deux branches voisines notées : le reste passe par le centre.
+      final sparse = PlayerProfileService.chartPolygon(<double?>[75, 75, null, null, null, null, null, null]);
+      expect(sparse.skip(2), everyElement(0));
+    });
+
+    test('diagramme : une branche entre deux voisines à 90° passe sur leur segment', () {
+      final values = PlayerProfileService.chartPolygon(<double?>[100, null, 100, null, 100, null, 100, null]);
+      expect(values[1], closeTo(100 * math.cos(math.pi / 4), 0.001));
+    });
+
+    test('gaffes : taux sur tous les coups, si assez de parties', () {
+      const clean = SideMoments(moves: 100);
+      const blundered = SideMoments(moves: 100, blunders: 6);
+      final scores = PlayerProfileService.scores(const [], [clean, clean, blundered, blundered, clean]);
+      // 12 gaffes en 500 coups = 2,4 % : un peu plus de 70 (3 %).
+      expect(scores[ProfileAxis.blunderFree], closeTo(50 + 20 * math.log(6 / 2.4) / math.ln2, 0.001));
+      expect(scores.blunders, 12);
+      expect(scores.playedMoves, 500);
       expect(PlayerProfileService.scores(const [], [clean, clean])[ProfileAxis.blunderFree], isNull);
     });
 
@@ -286,18 +328,10 @@ void main() {
   });
 
   group('Échelle du diagramme', () {
-    test('précision : échelle logarithmique des erreurs', () {
-      double value(double score) => PlayerProfileService.chartValue(ProfileAxis.middlegame, score);
-      expect(value(99), 100);
-      expect(value(50), 0);
-      expect(value(40), 0);
-      // Deux fois moins d'erreurs = même distance, où que l'on soit.
-      expect(value(95) - value(90), closeTo(value(90) - value(80), 0.001));
-      expect(value(95) - value(90), greaterThan(15));
-    });
-
-    test('moments décisifs : un tiers du rayon pour 0–50, 50–75 et 75–100', () {
-      double value(double score) => PlayerProfileService.chartValue(ProfileAxis.defense, score);
+    test('toutes les branches : un tiers du rayon pour 0–50, 50–75 et 75–100', () {
+      double value(double score) => PlayerProfileService.chartValue(score);
+      expect(value(-5), 0);
+      expect(value(120), closeTo(100, 0.001));
       expect(value(0), 0);
       expect(value(50), closeTo(100 / 3, 0.001));
       expect(value(75), closeTo(200 / 3, 0.001));
@@ -305,7 +339,10 @@ void main() {
       expect(value(25), closeTo(50 / 3, 0.001));
       // Au-dessus de 50, un écart compte double par rapport au dessous.
       expect(value(90) - value(80), closeTo(2 * (value(30) - value(20)), 0.001));
-      expect(PlayerProfileService.chartValue(ProfileAxis.time, 80), closeTo(73.33, 0.01));
+      expect(value(80), closeTo(73.33, 0.01));
+      // Ex. d'une ouverture à 88 : bien au-delà du cercle de 75.
+      expect(value(88), closeTo(84.0, 0.01));
+      expect(PlayerProfileService.chartTicks.map((tick) => value(tick.toDouble())), [closeTo(100 / 3, 0.001), closeTo(200 / 3, 0.001)]);
     });
   });
 }
