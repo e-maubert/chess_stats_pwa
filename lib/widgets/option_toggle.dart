@@ -13,6 +13,10 @@ class OptionToggle<T> extends StatelessWidget {
   /// Occupe toute la largeur disponible ; un libellé trop long est réduit.
   final bool expanded;
 
+  /// Choix proposés mais impossibles à sélectionner (grisés) ; null = tous
+  /// possibles.
+  final bool Function(T option)? isEnabled;
+
   static const double height = 32;
 
   const OptionToggle({
@@ -22,6 +26,7 @@ class OptionToggle<T> extends StatelessWidget {
     required this.labelOf,
     required this.onChanged,
     this.expanded = false,
+    this.isEnabled,
   });
 
   @override
@@ -63,9 +68,10 @@ class OptionToggle<T> extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     selected: option == selected,
+                    enabled: isEnabled?.call(option) ?? true,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(height / 2),
-                      onTap: () => onChanged(option),
+                      onTap: isEnabled?.call(option) ?? true ? () => onChanged(option) : null,
                       child: Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: expanded ? 6 : 14),
@@ -75,7 +81,11 @@ class OptionToggle<T> extends StatelessWidget {
                               labelOf(option),
                               maxLines: 1,
                               style: textStyle?.copyWith(
-                                color: option == selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                                color: option == selected
+                                    ? colors.onSecondaryContainer
+                                    : isEnabled?.call(option) ?? true
+                                        ? colors.onSurfaceVariant
+                                        : colors.onSurface.withValues(alpha: 0.38),
                               ),
                             ),
                           ),

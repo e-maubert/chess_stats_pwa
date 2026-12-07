@@ -185,7 +185,7 @@ class _StatsScaffold extends StatelessWidget {
                       },
                       tabs: [Tab(text: l10n.tabStats), Tab(text: l10n.tabImprovement)],
                     ),
-                    if (!wide) const StatsFilterSummary(),
+                    if (!wide) StatsFilterSummary(games: periodGames),
                     progress,
                   ],
                 ),
