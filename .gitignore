@@ -23,3 +23,6 @@ CLAUDE.local.md
 
 # Local Netlify folder
 .netlify
+
+# Projet Supabase (URL et clé publique) : propre à chaque poste, voir supabase.example.json
+supabase.json

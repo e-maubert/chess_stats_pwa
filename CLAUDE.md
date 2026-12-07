@@ -15,7 +15,7 @@ flutter gen-l10n
 
 Si Flutter n'est pas dans le PATH du poste, utiliser son chemin complet (précisé dans le `CLAUDE.local.md` du poste s'il existe).
 
-- Lancer l'app : configuration `flutter-web` de `.claude/launch.json` (http://localhost:8080), via `preview_start`, pas via Bash. Le chemin de Flutter y est celui du poste d'Etienne : sur un autre poste, l'adapter localement sans commiter ce changement.
+- Lancer l'app : configuration `flutter-web` de `.claude/launch.json` (http://localhost:8080), via `preview_start`, pas via Bash. Elle a besoin du fichier `supabase.json` à la racine (voir « Base partagée » plus bas). Le chemin de Flutter y est celui du poste d'Etienne : sur un autre poste, l'adapter localement sans commiter ce changement.
 - Le serveur ne recompile pas sur un simple rechargement du navigateur : après une modification, l'arrêter puis le relancer.
 - Compte de test pratique : `hikaru` (beaucoup de parties). Pour vérifier des chiffres, comparer avec l'API publique `https://api.chess.com/pub/player/<pseudo>/games/<AAAA>/<MM>`.
 
@@ -41,7 +41,7 @@ Adresses : `/` = accueil, `/<pseudo>` = stats du joueur, `/<pseudo>/recap` = son
 - Graphiques avec `fl_chart`.
 - Thème : clair ou sombre selon le système, ou selon le choix fait avec le bouton soleil / lune de la barre du haut (mémorisé, `services/theme_preference_service.dart`). Toute nouvelle carte doit rester lisible dans les deux thèmes : couleurs du `ColorScheme`, ou `AppTheme.positiveText` / `negativeText` / `warningText` pour les textes colorés, pas de teinte foncée en dur.
 - Parties : stockage local IndexedDB (`sembast` / `sembast_web`) par (joueur, mois), via `services/game_repository.dart` (point d'accès unique « parties du joueur X pour le mois M », source `MonthlyGamesSource` = API chess.com). Seuls les mois manquants ou pas encore clos sont téléchargés ; règles (mois clos, purge, conservation) dans `services/game_storage_policy.dart`, purge au lancement. **Si la forme des données stockées change, incrémenter `GameStore.schemaVersion`** (les parties stockées sont alors effacées ; la liste des joueurs consultés est gardée).
-- Base partagée entre visiteurs : **Supabase** (`config/supabase_config.dart`, URL et clé publique ; schéma dans `supabase/migrations/`, à passer à la main dans le SQL Editor du projet). Aujourd'hui : pays des joueurs par identifiant chess.com (`services/shared_country_store.dart`). Règles : aucun accès direct aux tables (seulement des fonctions SQL), rien sur les visiteurs (ni IP ni identifiant d'appareil), seulement des données brutes vérifiables ; c'est un cache : l'app doit toujours fonctionner sans.
+- Base partagée entre visiteurs : **Supabase** (`config/supabase_config.dart` ; URL et clé publique lues à la compilation dans `supabase.json`, fichier local non versionné : copier `supabase.example.json` et demander les valeurs à Etienne, ou le laisser vide pour travailler sans la base ; schéma dans `supabase/migrations/`, à passer à la main dans le SQL Editor du projet). Aujourd'hui : pays des joueurs par identifiant chess.com (`services/shared_country_store.dart`). Règles : aucun accès direct aux tables (seulement des fonctions SQL), rien sur les visiteurs (ni IP ni identifiant d'appareil), seulement des données brutes vérifiables ; c'est un cache : l'app doit toujours fonctionner sans.
 - Résultats chess.com : `win`, `checkmated`, `resigned`, `timeout`, `abandoned`, nulles diverses… `checkmated` est une défaite ; `resigned` et `abandoned` sont regroupés en « Par abandon ».
 
 ## Localisation
