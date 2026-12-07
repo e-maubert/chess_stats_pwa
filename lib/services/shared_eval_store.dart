@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/accuracy_profile.dart';
 import 'move_classification_service.dart';
+import 'player_profile_service.dart';
 import 'supabase_rpc.dart';
 
 /// Analyses Stockfish des parties partagées entre tous les visiteurs, dans
@@ -13,6 +15,12 @@ import 'supabase_rpc.dart';
 /// moteur ([PositionAnalysis]). L'app en tire elle-même la qualité des
 /// coups, les gaffes et la précision, et vérifie une analyse relue avant de
 /// s'en servir (voir GameMoveAnalyzer.verify).
+///
+/// Garde aussi, dans la table `game_scores`
+/// (supabase/migrations/003_game_scores.sql), les composantes du profil de
+/// chaque camp ([SideStats]), base des comparaisons par niveau : elles se
+/// recalculent exactement depuis les positions, et sont vérifiées à chaque
+/// relecture d'une partie.
 ///
 /// Simple accélérateur : toute erreur revient à ne rien trouver, et la
 /// partie est analysée dans le navigateur.
@@ -123,5 +131,179 @@ class SharedEvalStore {
     } catch (_) {
       // Base indisponible : rien à faire.
     }
+  }
+
+  /// Lignes `game_scores` au plus par lecture.
+  static const int scoresBatchSize = 100;
+
+  /// Composantes [stats] dans la forme de la table (voir
+  /// 003_game_scores.sql) : sommes arrondies au centième.
+  static Map<String, Object> encodeStats(SideStats stats) {
+    final (:accuracy, :moments) = stats;
+    double round(double value) => (value * 100).roundToDouble() / 100;
+    int flag(bool value) => value ? 1 : 0;
+    return {
+      's': [for (final sum in accuracy.sums) round(sum)],
+      'n': [for (final count in accuracy.counts) _integer(count)],
+      'ps': round(accuracy.pressureSum),
+      'pn': _integer(accuracy.pressureCount),
+      'c': accuracy.hasClock,
+      'm': [
+        flag(moments.winning),
+        flag(moments.converted),
+        flag(moments.losing),
+        flag(moments.saved),
+        _integer(moments.chances),
+        _integer(moments.taken),
+        _integer(moments.moves),
+        _integer(moments.blunders),
+      ],
+    };
+  }
+
+  /// [stored] (relu dans la table) correspond-il à [expected]
+  /// ([encodeStats]) ? Les sommes, arrondies, à 0,05 près.
+  static bool sameStats(Object? stored, Map<String, Object> expected) {
+    bool same(Object? a, Object? b) {
+      if (a is num && b is num) return (a - b).abs() <= 0.05;
+      if (a is List && b is List) {
+        if (a.length != b.length) return false;
+        for (var i = 0; i < a.length; i++) {
+          if (!same(a[i], b[i])) return false;
+        }
+        return true;
+      }
+      return a == b;
+    }
+
+    if (stored is! Map) return false;
+    if (stored.length != expected.length) return false;
+    return expected.entries.every((entry) => same(stored[entry.key], entry.value));
+  }
+
+  /// (identifiant de partie, camp 'w' / 'b') → joueur et composantes
+  /// gardées, pour les parties [gameIds] analysées avec [engine].
+  Future<Map<(String, String), ({String playerId, Object? stats})>> loadScores(
+    Iterable<String> gameIds,
+    String engine,
+  ) async {
+    final ids = gameIds.toSet().toList();
+    final result = <(String, String), ({String playerId, Object? stats})>{};
+    for (var start = 0; start < ids.length; start += scoresBatchSize) {
+      final batch = ids.sublist(start, (start + scoresBatchSize).clamp(0, ids.length));
+      try {
+        final response = await _rpc.call('get_game_scores', {
+          'ids': batch,
+          'engine': engine,
+          'version': PlayerProfileService.statsVersion,
+        });
+        if (response.statusCode != 200) return result;
+        for (final row in (jsonDecode(response.body) as List).whereType<Map>()) {
+          final id = row['game_id'], color = row['color'], player = row['player_id'];
+          if (id is String && color is String && player is String) {
+            result[(id, color)] = (playerId: player, stats: row['stats']);
+          }
+        }
+      } catch (_) {
+        return result;
+      }
+    }
+    return result;
+  }
+
+  /// Enregistre les lignes [rows] ([ScoreRow.toJson]) ; échec ignoré.
+  Future<void> saveScores(List<ScoreRow> rows) async {
+    if (rows.isEmpty) return;
+    try {
+      await _rpc.call('save_game_scores', {'entries': [for (final row in rows) row.toJson()]});
+    } catch (_) {
+      // Base indisponible : un prochain visiteur les enregistrera.
+    }
+  }
+
+  /// Signale la ligne du camp [color] de la partie [gameId] ; échec ignoré.
+  Future<void> reportScore(String gameId, String engine, String color) async {
+    try {
+      await _rpc.call('report_game_score', {
+        'game_id': gameId,
+        'engine': engine,
+        'version': PlayerProfileService.statsVersion,
+        'color': color,
+      });
+    } catch (_) {
+      // Base indisponible : rien à faire.
+    }
+  }
+
+  /// Parties classées et joueurs de la base pour la cadence [timeClass] et
+  /// un classement de [ratingMin] (compris) à [ratingMax] (non compris) ;
+  /// null si la base ne répond pas.
+  Future<({int games, int players})?> levelCount(String timeClass, int ratingMin, int ratingMax) async {
+    try {
+      final response = await _rpc.call('level_count', {
+        'time_class': timeClass,
+        'rating_min': ratingMin,
+        'rating_max': ratingMax,
+        'version': PlayerProfileService.statsVersion,
+      });
+      if (response.statusCode != 200) return null;
+      final rows = jsonDecode(response.body);
+      if (rows is! List || rows.isEmpty || rows.first is! Map) return null;
+      final games = rows.first['games'], players = rows.first['players'];
+      return games is int && players is int ? (games: games, players: players) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Composantes du profil d'un camp dans une partie : précision des coups et
+/// moments décisifs (voir PlayerProfileService).
+typedef SideStats = ({SideAccuracy accuracy, SideMoments moments});
+
+/// Une ligne de la table `game_scores` : un camp d'une partie.
+class ScoreRow {
+  final String gameId;
+  final String engine;
+
+  /// 'w' ou 'b'.
+  final String color;
+  final String playerId;
+  final int? rating;
+  final String timeClass;
+  final bool rated;
+  final DateTime playedOn;
+  final SideStats stats;
+
+  const ScoreRow({
+    required this.gameId,
+    required this.engine,
+    required this.color,
+    required this.playerId,
+    required this.rating,
+    required this.timeClass,
+    required this.rated,
+    required this.playedOn,
+    required this.stats,
+  });
+
+  /// Cadences gardées dans la table.
+  static const Set<String> timeClasses = {'bullet', 'blitz', 'rapid', 'daily'};
+
+  Map<String, Object?> toJson() {
+    final day = playedOn.toUtc();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return {
+      'game_id': gameId,
+      'engine': engine,
+      'version': PlayerProfileService.statsVersion,
+      'color': color,
+      'player_id': playerId,
+      'rating': rating,
+      'time_class': timeClass,
+      'rated': rated,
+      'played_on': '${day.year}-${two(day.month)}-${two(day.day)}',
+      'stats': SharedEvalStore.encodeStats(stats),
+    };
   }
 }

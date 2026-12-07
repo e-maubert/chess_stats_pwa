@@ -35,6 +35,12 @@ void main() {
     expect(game.opponent, 'Bob');
     expect(game.opponentId, '0a8eca22-9700-11e1-8014-000000000000');
     expect(game.opponentKey, '0a8eca22-9700-11e1-8014-000000000000');
+    // Identifiant du joueur et classement de l'adversaire.
+    expect(game.playerId, 'aaaa-alice');
+    expect(game.opponentRating, 1480);
+    final kept = CountryGame.fromJson(game.toJson());
+    expect(kept.playerId, game.playerId);
+    expect(kept.opponentRating, 1480);
     // Gardé dans le stockage local.
     expect(CountryGame.fromJson(game.toJson()).opponentId, game.opponentId);
   });

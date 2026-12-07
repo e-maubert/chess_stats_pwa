@@ -22,8 +22,15 @@ import 'package:sembast/sembast_memory.dart';
 const _moves = '1. e4 {[%clk 0:03:00]} 1... e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:02:59]} 1-0';
 const _url = 'https://www.chess.com/game/live/123456789';
 
-CountryGame _game({bool withMoves = false}) => CountryGame(
+const _alice = '0a8eca22-9700-11e1-8014-00000000000a';
+const _bob = '0a8eca22-9700-11e1-8014-00000000000b';
+
+CountryGame _game({bool withMoves = false, bool ids = true}) => CountryGame(
       opponent: 'bob',
+      playerId: ids ? _alice : null,
+      opponentId: ids ? _bob : null,
+      rating: 1450,
+      opponentRating: 1500,
       timeClass: 'blitz',
       result: 'win',
       playerColor: 'white',
@@ -100,6 +107,41 @@ void main() {
     });
   });
 
+  group('GameAnalysisRunner.scoreRows', () {
+    final replay = MoveClassificationService.replay(_moves)!;
+    final positions = [
+      const PositionAnalysis(20, bestUci: 'e2e4'),
+      const PositionAnalysis(30, bestUci: 'e7e5'),
+      const PositionAnalysis(30, bestUci: 'g1f3'),
+      // 2. Cf3 : gaffe des blancs.
+      const PositionAnalysis(-600, bestUci: 'b8c6'),
+    ];
+    final accuracy =
+        GameMoveAnalyzer.withFunction((_) async => null).classify(replay, _moves, positions, white: true).accuracy!;
+
+    test('un camp par joueur identifié, résultats vus de chaque camp', () {
+      final rows = GameAnalysisRunner.scoreRows(_game(), 'live/1', 'moteur', accuracy);
+      expect([for (final row in rows) row.color], ['w', 'b']);
+      // Les noirs ont eu une position gagnante, mais ont perdu.
+      expect(rows[1].stats.moments.winning, isTrue);
+      expect(rows[1].stats.moments.converted, isFalse);
+      // Les blancs ont fait une gaffe en 2 coups.
+      expect(rows[0].stats.moments.moves, 2);
+      expect(rows[0].stats.moments.blunders, 1);
+    });
+
+    test('identifiant inconnu : camp laissé de côté', () {
+      expect(GameAnalysisRunner.scoreRows(_game(ids: false), 'live/1', 'moteur', accuracy), isEmpty);
+    });
+
+    test('composantes encodées puis comparées', () {
+      final stats = SharedEvalStore.encodeStats(GameAnalysisRunner.scoreRows(_game(), 'live/1', 'moteur', accuracy)[0].stats);
+      expect(SharedEvalStore.sameStats(jsonDecode(jsonEncode(stats)), stats), isTrue);
+      expect(SharedEvalStore.sameStats({...stats, 'pn': 3}, stats), isFalse);
+      expect(SharedEvalStore.sameStats('x', stats), isFalse);
+    });
+  });
+
   group('GameMoveAnalyzer.verify', () {
     final replay = MoveClassificationService.replay(_moves)!;
     GameMoveAnalyzer analyzer(List<String> asked) => GameMoveAnalyzer.withFunction((fen) async {
@@ -132,7 +174,7 @@ void main() {
     late List<String> calls;
     late List<Map<String, dynamic>> bodies;
 
-    SharedEvalStore shared(List<PositionAnalysis>? stored) => SharedEvalStore(
+    SharedEvalStore shared(List<PositionAnalysis>? stored, {List<Map<String, Object?>> scores = const []}) => SharedEvalStore(
           url: 'https://projet.supabase.co',
           key: 'cle',
           client: MockClient((request) async {
@@ -146,6 +188,7 @@ void main() {
                   ]),
                   200);
             }
+            if (function == 'get_game_scores') return http.Response(jsonEncode(scores), 200);
             return http.Response('', 204);
           }),
         );
@@ -172,25 +215,61 @@ void main() {
 
     test('analyse absente : calculée ici puis envoyée', () async {
       expect(await run(shared(null)), isNotNull);
-      expect(calls, ['get_game_evals', 'save_game_eval']);
+      expect(calls, ['get_game_evals', 'save_game_eval', 'save_game_scores']);
       expect(bodies.first, {
         'ids': ['live/123456789'],
         'engine': 'sf19-lite/100ms/d18'
       });
-      expect(bodies.last['game_id'], 'live/123456789');
-      expect((bodies.last['positions'] as List).length, 4);
+      expect(bodies[1]['game_id'], 'live/123456789');
+      expect((bodies[1]['positions'] as List).length, 4);
       expect(_Channel.analyses, 4); // chaque position, au moteur
+      // Les deux camps, après les positions.
+      final rows = bodies.last['entries'] as List;
+      expect([for (final row in rows) (row['color'], row['player_id'], row['rating'])], [
+        ('w', _alice, 1450),
+        ('b', _bob, 1500),
+      ]);
+      expect(rows.first['played_on'], '2026-11-05');
+      expect(rows.first['time_class'], 'blitz');
     });
 
     test('analyse relue et vérifiée : 2 positions seulement, rien de renvoyé', () async {
       expect(await run(shared(_enginePositions())), isNotNull);
-      expect(calls, ['get_game_evals']);
+      // Composantes absentes : envoyées.
+      expect(calls, ['get_game_evals', 'get_game_scores', 'save_game_scores']);
       expect(_Channel.analyses, GameMoveAnalyzer.verifiedPositions);
     });
 
     test('analyse relue contredite : signalée, recalculée et renvoyée', () async {
       expect(await run(shared(_enginePositions(cp: 600, best: 'h2h3'))), isNotNull);
-      expect(calls, ['get_game_evals', 'report_game_eval', 'save_game_eval']);
+      expect(calls, ['get_game_evals', 'get_game_scores', 'report_game_eval', 'save_game_eval', 'save_game_scores']);
+    });
+
+    /// Lignes que l'app calcule pour la partie, telles que la table les rend.
+    Future<List<Map<String, Object?>>> expectedRows() async {
+      await run(shared(_enginePositions()));
+      final rows = (bodies.last['entries'] as List).cast<Map<String, dynamic>>();
+      calls.clear();
+      bodies.clear();
+      return [
+        for (final row in rows)
+          {'game_id': row['game_id'], 'color': row['color'], 'player_id': row['player_id'], 'stats': row['stats']}
+      ];
+    }
+
+    test('composantes gardées identiques : ni envoi ni signalement', () async {
+      final rows = await expectedRows();
+      expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
+      expect(calls, ['get_game_evals', 'get_game_scores']);
+    });
+
+    test('composantes gardées différentes : signalées', () async {
+      final rows = await expectedRows();
+      final stats = Map<String, Object?>.from(rows.first['stats'] as Map)..['m'] = [1, 1, 0, 0, 0, 0, 2, 0];
+      rows.first['stats'] = stats;
+      expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
+      expect(calls, ['get_game_evals', 'get_game_scores', 'report_game_score']);
+      expect(bodies.last, {'game_id': 'live/123456789', 'engine': 'sf19-lite/100ms/d18', 'version': 1, 'color': 'w'});
     });
   });
 }

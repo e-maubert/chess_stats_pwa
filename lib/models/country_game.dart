@@ -19,6 +19,13 @@ class CountryGame {
   /// [opponentId], à défaut son pseudo en minuscules.
   String get opponentKey => opponentId ?? opponent.toLowerCase();
 
+  /// Identifiant chess.com du joueur consulté (champ `uuid`), null s'il est
+  /// absent.
+  final String? playerId;
+
+  /// Classement de l'adversaire après la partie, null si absent.
+  final int? opponentRating;
+
   /// Cadence chess.com : 'bullet', 'blitz', 'rapid', 'daily'...
   final String timeClass;
 
@@ -85,6 +92,8 @@ class CountryGame {
     this.country,
     required this.opponent,
     this.opponentId,
+    this.playerId,
+    this.opponentRating,
     required this.timeClass,
     required this.result,
     required this.playerColor,
@@ -115,6 +124,8 @@ class CountryGame {
         country: country,
         opponent: opponent,
         opponentId: opponentId,
+        playerId: playerId,
+        opponentRating: opponentRating,
         timeClass: timeClass,
         result: result,
         playerColor: playerColor,
@@ -138,6 +149,8 @@ class CountryGame {
       'country': country,
       'opponent': opponent,
       'opponentId': opponentId,
+      'playerId': playerId,
+      'opponentRating': opponentRating,
       'timeClass': timeClass,
       'result': result,
       'playerColor': playerColor,
@@ -162,6 +175,8 @@ class CountryGame {
       country: json['country'] as String?,
       opponent: json['opponent'] as String,
       opponentId: json['opponentId'] as String?,
+      playerId: json['playerId'] as String?,
+      opponentRating: json['opponentRating'] as int?,
       timeClass: json['timeClass'] as String,
       result: json['result'] as String,
       playerColor: json['playerColor'] as String,

@@ -1947,6 +1947,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileTapHint => 'Tap a category to see how it\'s calculated';
 
   @override
+  String profileLevelBase(int games, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+      zero: 'no games',
+    );
+    return 'Comparison with players at your level (coming soon): $_temp0 by $timeClass players rated $min–$max collected so far';
+  }
+
+  @override
   String profileAxisScores(String player, String opponents) {
     return 'You: $player · Opponents: $opponents';
   }

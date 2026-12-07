@@ -140,6 +140,12 @@ class PlayerProfile {
 /// punies par une réponse qui perd moins de [punishLoss] points ; gaffes
 /// = note tirée du taux de gaffes par coup ([blunderScore]).
 class PlayerProfileService {
+  /// Version du calcul des composantes d'un camp ([gameAccuracy],
+  /// [moments]), gardées dans la table partagée `game_scores` : à
+  /// incrémenter quand ce calcul change (seuils, formule de précision…),
+  /// pour ne pas mélanger d'anciennes composantes avec les nouvelles.
+  static const int statsVersion = 1;
+
   /// Coups minimum dans une phase pour la noter.
   static const int minPhaseMoves = 15;
 

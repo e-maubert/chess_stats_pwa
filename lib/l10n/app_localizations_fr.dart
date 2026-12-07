@@ -1945,6 +1945,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Touche une catégorie pour voir comment elle est calculée';
 
   @override
+  String profileLevelBase(int games, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games parties',
+      one: '1 partie',
+      zero: 'aucune partie',
+    );
+    return 'Comparaison avec les joueurs de ton niveau (bientôt) : $_temp0 de joueurs classés $min–$max en $timeClass déjà réunies';
+  }
+
+  @override
   String profileAxisScores(String player, String opponents) {
     return 'Toi : $player · Adversaires : $opponents';
   }

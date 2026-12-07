@@ -111,6 +111,8 @@ class _ProfileBody extends StatelessWidget {
     final scheme = theme.colorScheme;
     final playerColor = scheme.primary;
     final opponentColor = _Radar.opponentColor(scheme);
+    final viewModel = context.watch<BlunderStatsViewModel>();
+    final timeClass = viewModel.timeClass;
     final chart = AspectRatio(aspectRatio: 1.25, child: _Radar(profile: profile));
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,6 +171,17 @@ class _ProfileBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text('${l10n.profileGames(profile.games)} · ${l10n.profileTapHint}',
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        if (viewModel.levelCount case final count? when viewModel.level != null && timeClass != null)
+          Text(
+            l10n.profileLevelBase(
+              count.games,
+              viewModel.level!.min,
+              viewModel.level!.max - 1,
+              // En milieu de phrase : « en blitz ».
+              (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n)).toLowerCase(),
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
       ],
     );
   }
