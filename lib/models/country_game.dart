@@ -10,6 +10,15 @@ class CountryGame {
   final String? country;
   final String opponent;
 
+  /// Identifiant chess.com de l'adversaire (champ `uuid` du joueur dans la
+  /// partie) : contrairement au pseudo, il ne change jamais. null s'il est
+  /// absent.
+  final String? opponentId;
+
+  /// Clé de l'adversaire pour son pays (cache local, table partagée) : son
+  /// [opponentId], à défaut son pseudo en minuscules.
+  String get opponentKey => opponentId ?? opponent.toLowerCase();
+
   /// Cadence chess.com : 'bullet', 'blitz', 'rapid', 'daily'...
   final String timeClass;
 
@@ -75,6 +84,7 @@ class CountryGame {
   const CountryGame({
     this.country,
     required this.opponent,
+    this.opponentId,
     required this.timeClass,
     required this.result,
     required this.playerColor,
@@ -104,6 +114,7 @@ class CountryGame {
       CountryGame(
         country: country,
         opponent: opponent,
+        opponentId: opponentId,
         timeClass: timeClass,
         result: result,
         playerColor: playerColor,
@@ -126,6 +137,7 @@ class CountryGame {
     return {
       'country': country,
       'opponent': opponent,
+      'opponentId': opponentId,
       'timeClass': timeClass,
       'result': result,
       'playerColor': playerColor,
@@ -149,6 +161,7 @@ class CountryGame {
     return CountryGame(
       country: json['country'] as String?,
       opponent: json['opponent'] as String,
+      opponentId: json['opponentId'] as String?,
       timeClass: json['timeClass'] as String,
       result: json['result'] as String,
       playerColor: json['playerColor'] as String,

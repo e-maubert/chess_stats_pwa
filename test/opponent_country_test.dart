@@ -11,9 +11,10 @@ import 'package:chess_stats_pwa/viewmodels/player_games_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 
-CountryGame _game(String opponent, DateTime end, {String? country}) => CountryGame(
+CountryGame _game(String opponent, DateTime end, {String? country, String? opponentId}) => CountryGame(
       country: country,
       opponent: opponent,
+      opponentId: opponentId,
       timeClass: 'blitz',
       result: 'win',
       playerColor: 'white',
@@ -37,8 +38,8 @@ class _FakeCountries extends PlayerCountryService {
   _FakeCountries(this.known);
 
   @override
-  Future<Map<String, String>> countries(Iterable<String> usernames) async {
-    final wanted = usernames.toSet();
+  Future<Map<String, String>> countries(Map<String, String> opponents) async {
+    final wanted = opponents.keys.toSet();
     requests.add(wanted);
     if (fail) throw Exception('hors ligne');
     return {for (final name in wanted) name: known[name] ?? CountryStatsService.unknownCountry};
@@ -51,14 +52,31 @@ void main() {
   final older = DateTime.utc(2026, 9, 10);
 
   group('OpponentCountryService', () {
-    test('adversaires sans pays, en minuscules, sans doublon', () {
+    test('adversaires sans pays, sans doublon : clé (identifiant, sinon pseudo en minuscules) → pseudo', () {
       final games = [
         _game('Bob', recent),
         _game('bob', recent),
         _game('Carol', recent, country: 'DE'),
         _game('dave', recent),
+        _game('Erin', recent, opponentId: 'id-erin'),
+        _game('erin_renamed', recent, opponentId: 'id-erin'),
       ];
-      expect(OpponentCountryService.missingOpponents(games, {'dave': 'US'}), {'bob'});
+      final missing = OpponentCountryService.missingOpponents(games, {'dave': 'US'});
+      expect(missing.keys, unorderedEquals(['bob', 'id-erin']));
+    });
+
+    test('adversaire renommé : chess.com interrogé avec le pseudo de sa partie la plus récente', () {
+      final games = [
+        _game('erin_new', recent, opponentId: 'id-erin'),
+        _game('erin_old', older, opponentId: 'id-erin'),
+      ];
+      expect(OpponentCountryService.missingOpponents(games, const {}), {'id-erin': 'erin_new'});
+      expect(OpponentCountryService.missingOpponents(games.reversed, const {}), {'id-erin': 'erin_new'});
+    });
+
+    test('un adversaire qui a changé de pseudo garde son pays (même identifiant)', () {
+      final games = [_game('erin_renamed', recent, opponentId: 'id-erin')];
+      expect(OpponentCountryService.withCountries(games, {'id-erin': 'FR'})!.single.country, 'FR');
     });
 
     test('ajoute les pays connus, null s\'il en manque un', () {

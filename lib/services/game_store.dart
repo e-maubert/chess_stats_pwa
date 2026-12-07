@@ -41,7 +41,9 @@ class GameStore {
   /// 4 : premiers coups (`openingMoves`), pour « Comment battre ce joueur ».
   /// 5 : 24 premiers demi-coups (`openingMoves`), pour « Améliorer son
   ///     ouverture ».
-  static const int schemaVersion = 5;
+  /// 6 : identifiant chess.com de l'adversaire (`opponentId`), clé de son
+  ///     pays.
+  static const int schemaVersion = 6;
   static const String defaultName = 'chess_stats_games.db';
 
   final DatabaseFactory _factory;
@@ -57,9 +59,10 @@ class GameStore {
         name,
         version: schemaVersion,
         onVersionChanged: (db, oldVersion, newVersion) async {
+          // Seules les parties changent de forme : la liste des joueurs
+          // consultés (accueil) est gardée.
           if (oldVersion != 0 && oldVersion != newVersion) {
             await _months.drop(db);
-            await _players.drop(db);
           }
         },
       );

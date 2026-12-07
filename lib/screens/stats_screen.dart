@@ -5,8 +5,10 @@ import '../models/country_game.dart';
 import '../services/game_repository.dart';
 import '../services/improvement_scope_service.dart';
 import '../services/layout_service.dart';
+import '../services/player_country_service.dart';
 import '../services/player_link_service.dart';
 import '../services/position_evaluator.dart';
+import '../services/shared_country_store.dart';
 import '../viewmodels/opening_improvement_viewmodel.dart';
 import '../viewmodels/player_games_viewmodel.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
@@ -55,6 +57,7 @@ class StatsScreen extends StatelessWidget {
             username,
             initialGames: initialGames,
             upToDate: upToDate,
+            countryService: PlayerCountryService(shared: SharedCountryStore.fromConfig()),
           ),
         ),
         // Filtres de la page, propres à ce joueur : remis à leur valeur
