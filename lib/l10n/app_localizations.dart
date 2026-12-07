@@ -2152,6 +2152,12 @@ abstract class AppLocalizations {
   /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
   String get changelogV1150;
 
+  /// No description provided for @changelogV1170.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents\' countries and your game analysis load much faster\n\"Your profile\": a fairer blunder score, and a category without enough games is no longer scored 0\nYour strength in green, what to work on in red\n\"Improvement areas\": the filters show the games actually analysed\nComing soon: compare yourself with players at your level'**
+  String get changelogV1170;
+
   /// No description provided for @changelogV1160.
   ///
   /// In en, this message translates to:
