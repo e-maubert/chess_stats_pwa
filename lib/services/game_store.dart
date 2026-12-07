@@ -43,7 +43,9 @@ class GameStore {
   ///     ouverture ».
   /// 6 : identifiant chess.com de l'adversaire (`opponentId`), clé de son
   ///     pays.
-  static const int schemaVersion = 6;
+  /// 7 : identifiant du joueur (`playerId`) et classement de l'adversaire
+  ///     (`opponentRating`), pour les statistiques par niveau.
+  static const int schemaVersion = 7;
   static const String defaultName = 'chess_stats_games.db';
 
   final DatabaseFactory _factory;

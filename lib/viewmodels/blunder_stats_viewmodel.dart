@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/blunder.dart';
@@ -25,6 +27,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
   static const int gameCount = 30;
 
   final GameAnalysisRunner _runner;
+  final SharedEvalStore? _shared;
 
   /// Cadence analysée ; null sans partie classée sur la période.
   final String? timeClass;
@@ -44,7 +47,36 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Avancement de l'analyse en cours (0 à 1).
   final ValueNotifier<double> progress = ValueNotifier(0);
 
-  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets);
+  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared);
+
+  /// Largeur des tranches de classement de la base commune.
+  static const int levelWidth = 100;
+
+  /// Tranche de classement du joueur (classement de la partie visée la plus
+  /// récente) : de [min] (compris) à [max] (non compris) ; null sans
+  /// classement connu.
+  ({int min, int max})? get level {
+    final rating = targets.firstOrNull?.rating;
+    if (rating == null) return null;
+    final min = rating ~/ levelWidth * levelWidth;
+    return (min: min, max: min + levelWidth);
+  }
+
+  ({int games, int players})? _levelCount;
+
+  /// Parties classées de joueurs de ce [level] dans la cadence [timeClass]
+  /// déjà dans la base commune (futures comparaisons par niveau) ; null
+  /// tant qu'inconnu, ou sans base.
+  ({int games, int players})? get levelCount => _levelCount;
+
+  Future<void> _loadLevelCount() async {
+    final shared = _shared, level = this.level, timeClass = this.timeClass;
+    if (shared == null || level == null || timeClass == null || _levelCount != null) return;
+    final count = await shared.levelCount(timeClass, level.min, level.max);
+    if (count == null || _disposed) return;
+    _levelCount = count;
+    _notify();
+  }
 
   factory BlunderStatsViewModel(
     List<CountryGame> games, {
@@ -72,6 +104,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
       ),
       timeClass,
       targets,
+      shared,
     );
   }
 
@@ -156,6 +189,8 @@ class BlunderStatsViewModel extends ChangeNotifier {
       if (run == _run) {
         _running = false;
         _notify();
+        // Après l'analyse : les parties qu'elle vient d'envoyer comptent.
+        unawaited(_loadLevelCount());
       }
     }
   }

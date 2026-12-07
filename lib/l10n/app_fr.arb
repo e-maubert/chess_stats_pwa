@@ -810,6 +810,15 @@
   "profileGames": "{count, plural, =1{Sur 1 partie analysée} other{Sur {count} parties analysées}}",
   "profileHowAccuracy": "Chaque coup est évalué par Stockfish (ou la base d'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25.",
   "profileTapHint": "Touche une catégorie pour voir comment elle est calculée",
+  "profileLevelBase": "Comparaison avec les joueurs de ton niveau (bientôt) : {games, plural, =0{aucune partie} =1{1 partie} other{{games} parties}} de joueurs classés {min}–{max} en {timeClass} déjà réunies",
+  "@profileLevelBase": {
+    "placeholders": {
+      "games": {"type": "int"},
+      "min": {"type": "int"},
+      "max": {"type": "int"},
+      "timeClass": {"type": "String"}
+    }
+  },
   "profileAxisScores": "Toi : {player} · Adversaires : {opponents}",
   "profileAxisCases": "Calculé sur {player} situations pour toi et {opponents} pour tes adversaires",
   "profileHowOpening": "Moyenne de la précision de tes coups jusqu'à ce que les deux camps aient sorti cavaliers et fous et bougé leur roi. Les coups connus de la théorie comptent aussi.",

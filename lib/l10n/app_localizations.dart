@@ -2380,6 +2380,12 @@ abstract class AppLocalizations {
   /// **'Tap a category to see how it\'s calculated'**
   String get profileTapHint;
 
+  /// No description provided for @profileLevelBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison with players at your level (coming soon): {games, plural, =0{no games} =1{1 game} other{{games} games}} by {timeClass} players rated {min}–{max} collected so far'**
+  String profileLevelBase(int games, int min, int max, String timeClass);
+
   /// No description provided for @profileAxisScores.
   ///
   /// In en, this message translates to:
