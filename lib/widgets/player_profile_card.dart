@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../services/player_profile_service.dart';
+import '../theme/app_theme.dart';
 import '../viewmodels/blunder_stats_viewmodel.dart';
 import 'stats_filter_selectors.dart';
 
@@ -29,6 +32,11 @@ class PlayerProfileCard extends StatelessWidget {
         ProfileAxis.blunderFree => l10n.profileAxisBlunderFree,
         ProfileAxis.time => l10n.profileAxisTime,
       };
+
+  /// Nom de la branche dans « Point fort » / « À travailler » : « Gaffes »
+  /// y deviendrait ambigu (note inversée), d'où « Éviter les gaffes ».
+  static String axisGoal(ProfileAxis axis, AppLocalizations l10n) =>
+      axis == ProfileAxis.blunderFree ? l10n.profileAxisBlunderFreeGoal : axisLabel(axis, l10n);
 
   /// Branche notée d'après la précision des coups (les trois phases) ; les
   /// autres sont des moments décisifs.
@@ -102,11 +110,8 @@ class _ProfileBody extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final playerColor = scheme.primary;
-    final opponentColor = scheme.onSurfaceVariant;
-    final chart = AspectRatio(
-      aspectRatio: 1.25,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 44), child: _Radar(profile: profile)),
-    );
+    final opponentColor = _Radar.opponentColor(scheme);
+    final chart = AspectRatio(aspectRatio: 1.25, child: _Radar(profile: profile));
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -122,9 +127,18 @@ class _ProfileBody extends StatelessWidget {
         _ScoreTable(profile: profile),
         if (profile.strongest != null || profile.weakest != null) const SizedBox(height: 12),
         if (profile.strongest case final strong?)
-          Text(l10n.profileStrength(PlayerProfileCard.axisLabel(strong, l10n)), style: theme.textTheme.bodyLarge),
+          _Highlight(
+            icon: Icons.trending_up,
+            color: AppTheme.positiveText(context),
+            text: l10n.profileStrength(PlayerProfileCard.axisGoal(strong, l10n)),
+          ),
+        if (profile.strongest != null && profile.weakest != null) const SizedBox(height: 4),
         if (profile.weakest case final weak?)
-          Text(l10n.profileWeakness(PlayerProfileCard.axisLabel(weak, l10n)), style: theme.textTheme.bodyLarge),
+          _Highlight(
+            icon: Icons.trending_down,
+            color: AppTheme.negativeText(context),
+            text: l10n.profileWeakness(PlayerProfileCard.axisGoal(weak, l10n)),
+          ),
       ],
     );
     return Column(
@@ -165,15 +179,22 @@ class _Radar extends StatelessWidget {
 
   const _Radar({required this.profile});
 
+  /// Marges autour du diagramme, pour les titres des branches.
+  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 44, vertical: 14);
+
+  /// Trait des adversaires, un peu estompé pour laisser ressortir le joueur.
+  static Color opponentColor(ColorScheme scheme) => scheme.onSurfaceVariant.withValues(alpha: 0.8);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     const min = PlayerProfileCard.chartMin;
+    // Points dessinés à part (voir [dots]) : aucun sur une branche sans note.
     List<RadarEntry> entries(ProfileScores scores) => [
-          for (final axis in ProfileAxis.values)
-            RadarEntry(value: scores[axis] == null ? min : PlayerProfileService.chartValue(axis, scores[axis]!)),
+          for (final value in PlayerProfileService.chartPolygon([for (final axis in ProfileAxis.values) scores[axis]]))
+            RadarEntry(value: value),
         ];
     // Jeux invisibles qui fixent l'échelle de 0 (centre) à 100.
     RadarDataSet bound(double value) => RadarDataSet(
@@ -183,43 +204,160 @@ class _Radar extends StatelessWidget {
           borderWidth: 0,
           entryRadius: 0,
         );
+    final radar = RadarChart(
+      RadarChartData(
+        radarShape: RadarShape.polygon,
+        isMinValueAtCenter: true,
+        tickCount: 3,
+        ticksTextStyle: const TextStyle(color: Colors.transparent, fontSize: 1),
+        tickBorderData: BorderSide(color: scheme.outlineVariant),
+        gridBorderData: BorderSide(color: scheme.outlineVariant),
+        radarBorderData: BorderSide(color: scheme.outline),
+        radarTouchData: RadarTouchData(enabled: false),
+        dataSets: [
+          bound(min),
+          bound(100),
+          RadarDataSet(
+            dataEntries: entries(profile.opponents),
+            fillColor: Colors.transparent,
+            borderColor: opponentColor(scheme),
+            borderWidth: 1.5,
+            entryRadius: 0,
+          ),
+          RadarDataSet(
+            dataEntries: entries(profile.player),
+            fillColor: scheme.primary.withValues(alpha: 0.25),
+            borderColor: scheme.primary,
+            borderWidth: 2.5,
+            entryRadius: 0,
+          ),
+        ],
+      ),
+      // Sans animation, pour que le tracé reste aligné sur les points (voir dots).
+      duration: Duration.zero,
+    );
+    final number = NumberFormat('0', Localizations.localeOf(context).toString());
+    final tickStyle = theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
+    final titleStyle = theme.textTheme.labelLarge?.copyWith(color: scheme.onSurface);
+    final axisCount = ProfileAxis.values.length;
     return Semantics(
       label: l10n.profileChartLabel,
-      child: RadarChart(
-        RadarChartData(
-          radarShape: RadarShape.polygon,
-          isMinValueAtCenter: true,
-          tickCount: 3,
-          ticksTextStyle: const TextStyle(color: Colors.transparent, fontSize: 1),
-          tickBorderData: BorderSide(color: scheme.outlineVariant),
-          gridBorderData: BorderSide(color: scheme.outlineVariant),
-          radarBorderData: BorderSide(color: scheme.outline),
-          titlePositionPercentageOffset: 0.18,
-          titleTextStyle: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurface),
-          getTitle: (index, angle) => RadarChartTitle(text: PlayerProfileCard.axisLabel(ProfileAxis.values[index], l10n)),
-          radarTouchData: RadarTouchData(enabled: false),
-          dataSets: [
-            bound(min),
-            bound(100),
-            RadarDataSet(
-              dataEntries: entries(profile.opponents),
-              fillColor: scheme.onSurfaceVariant.withValues(alpha: 0.12),
-              borderColor: scheme.onSurfaceVariant,
-              borderWidth: 1.5,
-              entryRadius: 2,
-            ),
-            RadarDataSet(
-              dataEntries: entries(profile.player),
-              fillColor: scheme.primary.withValues(alpha: 0.25),
-              borderColor: scheme.primary,
-              borderWidth: 2.5,
-              entryRadius: 3,
-            ),
-          ],
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          final center = Offset(size.width / 2, size.height / 2);
+          // Même géométrie que fl_chart : 80 % de la plus petite demi-dimension.
+          final radius =
+              math.min(size.width - _padding.horizontal, size.height - _padding.vertical) / 2 * 0.8;
+          Offset at(double angle, double distance) =>
+              center + Offset(math.cos(angle), math.sin(angle)) * distance;
+          // Élément centré sur [point].
+          Widget place(Offset point, Widget child) => Positioned(
+                left: point.dx,
+                top: point.dy,
+                child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: child),
+              );
+          final step = 2 * math.pi / axisCount;
+          // Valeurs des cercles, au milieu du côté entre les deux premières branches.
+          final tickAngle = -math.pi / 2 + step / 2;
+          final ticks = [...PlayerProfileService.chartTicks, 100];
+          // Points des branches notées de [scores].
+          Iterable<Widget> dots(ProfileScores scores, Color color, double size) => [
+                for (final axis in ProfileAxis.values)
+                  if (scores[axis] != null)
+                    place(
+                      at(-math.pi / 2 + step * axis.index,
+                          radius * PlayerProfileService.chartValue(scores[axis]!) / 100),
+                      IgnorePointer(
+                        child: Container(
+                          width: size,
+                          height: size,
+                          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                        ),
+                      ),
+                    ),
+              ];
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: Padding(padding: _padding, child: radar)),
+              ...dots(profile.opponents, opponentColor(scheme), 4),
+              ...dots(profile.player, scheme.primary, 6),
+              for (final tick in ticks)
+                place(
+                  at(tickAngle, radius * PlayerProfileService.chartValue(tick.toDouble()) / 100 * math.cos(step / 2) - 9),
+                  ExcludeSemantics(child: Text(number.format(tick), style: tickStyle)),
+                ),
+              for (final axis in ProfileAxis.values)
+                place(
+                  at(-math.pi / 2 + step * axis.index, radius * 1.18 + 8),
+                  _AxisTitle(
+                    label: PlayerProfileCard.axisLabel(axis, l10n),
+                    // Estompé quand le joueur n'a pas de note sur cette branche.
+                    style: profile.player[axis] == null
+                        ? titleStyle?.copyWith(color: scheme.onSurfaceVariant)
+                        : titleStyle,
+                    onTap: () => showAxisExplanation(context, profile, axis),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
+}
+
+/// Titre d'une branche du diagramme : le toucher explique son calcul.
+class _AxisTitle extends StatelessWidget {
+  final String label;
+  final TextStyle? style;
+  final VoidCallback onTap;
+
+  const _AxisTitle({required this.label, required this.style, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: style),
+                const SizedBox(width: 3),
+                Icon(Icons.info_outline, size: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// Point fort ou point à travailler, en vert ou en rouge avec une icône.
+class _Highlight extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  const _Highlight({required this.icon, required this.color, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      );
 }
 
 class _Legend extends StatelessWidget {
@@ -309,6 +447,9 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
   final l10n = AppLocalizations.of(context)!;
   final number = NumberFormat('0', Localizations.localeOf(context).toString());
   String format(double? value) => value == null ? '—' : number.format(value);
+  String blunderRate(ProfileScores scores) => scores.blunders == 0
+      ? l10n.profileBlunderNone
+      : l10n.profileBlunderEvery(number.format(scores.playedMoves / scores.blunders));
   final minMoves = l10n.profileHowMinMoves(PlayerProfileService.minPhaseMoves);
   // Propre à la branche ; d'où viennent les chiffres et la comparaison avec
   // les adversaires, communs à plusieurs branches, suivent en italique.
@@ -349,7 +490,13 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                   l10n.profileAxisScores(format(profile.player[axis]), format(profile.opponents[axis])),
                   style: theme.textTheme.titleMedium,
                 ),
-                if (!PlayerProfileCard.isPhase(axis) && axis != ProfileAxis.time) ...[
+                if (axis == ProfileAxis.blunderFree) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.profileBlunderRates(blunderRate(profile.player), blunderRate(profile.opponents)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ] else if (!PlayerProfileCard.isPhase(axis) && axis != ProfileAxis.time) ...[
                   const SizedBox(height: 4),
                   Text(
                     l10n.profileAxisCases(profile.player.moves[axis] ?? 0, profile.opponents.moves[axis] ?? 0),
@@ -362,7 +509,7 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                 const Divider(height: 16),
                 for (final paragraph in [
                   source,
-                  PlayerProfileCard.isPhase(axis) ? l10n.profileScalePhases : l10n.profileScaleMoments,
+                  l10n.profileScale,
                   l10n.profileHowOpponents,
                 ])
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: common)),

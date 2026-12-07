@@ -2269,13 +2269,37 @@ abstract class AppLocalizations {
   /// No description provided for @profileAxisBlunderFree.
   ///
   /// In en, this message translates to:
-  /// **'Blunder-free'**
+  /// **'Blunders'**
   String get profileAxisBlunderFree;
+
+  /// No description provided for @profileAxisBlunderFreeGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Avoiding blunders'**
+  String get profileAxisBlunderFreeGoal;
+
+  /// No description provided for @profileBlunderEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'one blunder every {moves} moves'**
+  String profileBlunderEvery(String moves);
+
+  /// No description provided for @profileBlunderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'no blunders'**
+  String get profileBlunderNone;
+
+  /// No description provided for @profileBlunderRates.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {mine} · Opponents: {theirs}'**
+  String profileBlunderRates(String mine, String theirs);
 
   /// No description provided for @profileHowBlunderFree.
   ///
   /// In en, this message translates to:
-  /// **'The share of your games without a single blunder, that is without a move losing you at least 20 points of winning chances. The \"Your blunders\" card counts missed opportunities separately, so its figures may differ slightly. Needs at least {games} games.'**
+  /// **'A reversed blunder rate: the fewer blunders you make per move, the higher the score. A blunder is a move losing you at least 20 points of winning chances; missed opportunities are counted separately, as in \"Move quality\". 6 blunders per 100 moves score 50, and every time you halve your blunders you gain 20 points: 3 per 100 moves score 70, 1.5 per 100 moves score 90. Needs at least {games} games.'**
   String profileHowBlunderFree(int games);
 
   /// No description provided for @profileGroupAccuracy.
@@ -2314,17 +2338,11 @@ abstract class AppLocalizations {
   /// **'Winning chances (0 to 100%) come from Stockfish\'s evaluation of each position (or the Lichess opening database), using the Lichess formula.'**
   String get profileHowWinChances;
 
-  /// No description provided for @profileScalePhases.
+  /// No description provided for @profileScale.
   ///
   /// In en, this message translates to:
-  /// **'On the chart, the three phases use a logarithmic scale of errors: going from 90 to 95 counts as much as from 80 to 90, since both mean making half as many errors.'**
-  String get profileScalePhases;
-
-  /// No description provided for @profileScaleMoments.
-  ///
-  /// In en, this message translates to:
-  /// **'On the chart, this branch gives more room to scores above 50: the first circle stands for 50, the second for 75.'**
-  String get profileScaleMoments;
+  /// **'On the chart, every branch uses the same scale, which gives more room to high scores: each third of the radius covers 0 to 50, 50 to 75, then 75 to 100 (the circles stand for 50 and 75).'**
+  String get profileScale;
 
   /// No description provided for @profileChartLabel.
   ///
