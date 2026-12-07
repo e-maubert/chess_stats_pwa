@@ -2179,7 +2179,7 @@ abstract class AppLocalizations {
   /// No description provided for @improvementFiltersNote.
   ///
   /// In en, this message translates to:
-  /// **'These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than {count} times are greyed out.'**
+  /// **'These cards cover your rated games over the last 3 months. They analyse one time control at a time: by default, your most played one. Openings played fewer than {count} times are greyed out.'**
   String improvementFiltersNote(int count);
 
   /// No description provided for @improvementNoFilteredGames.

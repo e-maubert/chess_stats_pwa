@@ -29,7 +29,11 @@ class FilterLabels {
 /// Panneau des filtres, sous la période : parties classées
 /// seulement (par défaut) ou toutes les parties.
 class RatedSelector extends StatelessWidget {
-  const RatedSelector({super.key});
+  /// Affiche « parties classées » quel que soit le choix (onglet « Axes
+  /// d'amélioration », qui n'analyse que celles-là).
+  final bool fixedRated;
+
+  const RatedSelector({super.key, this.fixedRated = false});
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,7 @@ class RatedSelector extends StatelessWidget {
       container: true,
       child: OptionToggle<bool>(
         options: const [true, false],
-        selected: viewModel.ratedOnly,
+        selected: fixedRated || viewModel.ratedOnly,
         labelOf: (ratedOnly) => ratedOnly ? l10n.ratedFilterRated : l10n.ratedFilterAll,
         onChanged: viewModel.select,
         expanded: true,
@@ -52,15 +56,30 @@ class RatedSelector extends StatelessWidget {
 /// Panneau des filtres, sous les parties classées : choix de la cadence
 /// (Toutes / Bullet / Blitz / Rapide), commun à toutes les cartes.
 class TimeClassSelector extends StatelessWidget {
-  const TimeClassSelector({super.key});
+  /// Onglet « Axes d'amélioration » : parties qu'il analyse (voir
+  /// [ImprovementScopeService.periodGames]). La cadence affichée est alors
+  /// celle analysée (la plus jouée si aucune n'est choisie) et « Toutes »
+  /// est grisé. null sur l'onglet des stats.
+  final List<CountryGame>? improvementGames;
+
+  const TimeClassSelector({super.key, this.improvementGames});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _FilterRow(
-      semanticLabel: l10n.timeClassLabel,
-      viewModel: context.watch<TimeClassViewModel>(),
-      labelOf: (timeClass) => FilterLabels.timeClass(timeClass, l10n),
+    final viewModel = context.watch<TimeClassViewModel>();
+    final games = improvementGames;
+    return Semantics(
+      label: l10n.timeClassLabel,
+      container: true,
+      child: OptionToggle<String?>(
+        options: viewModel.options,
+        selected: games == null ? viewModel.timeClass : ImprovementScopeService.timeClass(games, viewModel.timeClass),
+        labelOf: (timeClass) => FilterLabels.timeClass(timeClass, l10n),
+        onChanged: viewModel.select,
+        isEnabled: games == null ? null : (timeClass) => timeClass != null,
+        expanded: true,
+      ),
     );
   }
 }

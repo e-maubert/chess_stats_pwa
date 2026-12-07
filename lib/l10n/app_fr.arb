@@ -769,7 +769,7 @@
   "changelogV1140": "Nouvelle carte « Jours de jeu » : tes parties jour par jour, façon calendrier\nDécouvre si tu joues mieux le week-end ou en semaine\n« Améliorer son ouverture » : rejoue les coups jusqu'à la position à corriger\nAnalyse de tes ouvertures bien plus rapide dès la deuxième visite",
   "tabStats": "Stats",
   "tabImprovement": "Axes d'amélioration",
-  "improvementFiltersNote": "Ces cartes portent sur tes parties classées des 3 derniers mois. Sur « Toutes » les cadences, ta cadence la plus jouée est utilisée. Les ouvertures jouées moins de {count} fois sont grisées.",
+  "improvementFiltersNote": "Ces cartes portent sur tes parties classées des 3 derniers mois. Elles analysent une cadence à la fois : par défaut, ta plus jouée. Les ouvertures jouées moins de {count} fois sont grisées.",
   "@improvementFiltersNote": {
     "placeholders": {
       "count": {

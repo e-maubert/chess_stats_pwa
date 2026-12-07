@@ -107,9 +107,15 @@ class StatsFilterPanel extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
-              fixed(_FilterSection(label: l10n.periodLabel, child: PeriodSelector(now: now))),
-              fixed(_FilterSection(label: l10n.ratedFilterLabel, child: const RatedSelector())),
-              _FilterSection(label: l10n.timeClassLabel, child: const TimeClassSelector()),
+              fixed(_FilterSection(
+                label: l10n.periodLabel,
+                child: PeriodSelector(now: now, fixedPeriod: improvement ? ImprovementScopeService.period : null),
+              )),
+              fixed(_FilterSection(label: l10n.ratedFilterLabel, child: RatedSelector(fixedRated: improvement))),
+              _FilterSection(
+                label: l10n.timeClassLabel,
+                child: TimeClassSelector(improvementGames: improvement ? games : null),
+              ),
               _FilterSection(label: l10n.colorFilterLabel, child: const PlayerColorSelector()),
               _FilterSection(
                 label: l10n.openingFilterLabel,
@@ -207,7 +213,11 @@ class StatsFilterButton extends StatelessWidget {
 class StatsFilterSummary extends StatelessWidget {
   static const double height = 36;
 
-  const StatsFilterSummary({super.key});
+  /// Parties du panneau des filtres (voir [StatsFilterPanel.games]) : sur
+  /// l'onglet « Axes d'amélioration », la cadence analysée s'en déduit.
+  final List<CountryGame> games;
+
+  const StatsFilterSummary({super.key, required this.games});
 
   @override
   Widget build(BuildContext context) {
@@ -215,11 +225,13 @@ class StatsFilterSummary extends StatelessWidget {
     final theme = Theme.of(context);
     final period = context.watch<StatsPeriodViewModel>().period;
     final ratedOnly = context.watch<RatedFilterViewModel>().ratedOnly;
-    final timeClass = context.watch<TimeClassViewModel>().timeClass;
+    final chosenTimeClass = context.watch<TimeClassViewModel>().timeClass;
     final color = context.watch<PlayerColorViewModel>().color;
     final opening = context.watch<OpeningFilterViewModel>().opening;
 
     final improvement = _improvementTab(context);
+    // Onglet « Axes d'amélioration » : la cadence analysée, même non choisie.
+    final timeClass = improvement ? ImprovementScopeService.timeClass(games, chosenTimeClass) : chosenTimeClass;
     final parts = [
       if (improvement) l10n.improvementFiltersSummary else PeriodSelector.labelOf(period, l10n),
       if (!improvement && !ratedOnly) l10n.ratedFilterAll,

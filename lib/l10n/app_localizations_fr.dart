@@ -1811,7 +1811,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String improvementFiltersNote(int count) {
-    return 'Ces cartes portent sur tes parties classées des 3 derniers mois. Sur « Toutes » les cadences, ta cadence la plus jouée est utilisée. Les ouvertures jouées moins de $count fois sont grisées.';
+    return 'Ces cartes portent sur tes parties classées des 3 derniers mois. Elles analysent une cadence à la fois : par défaut, ta plus jouée. Les ouvertures jouées moins de $count fois sont grisées.';
   }
 
   @override

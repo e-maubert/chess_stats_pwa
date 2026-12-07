@@ -1,4 +1,5 @@
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
+import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/viewmodels/stats_filter_viewmodel.dart';
 import 'package:chess_stats_pwa/widgets/stats_filter_selectors.dart';
 import 'package:flutter/material.dart';
@@ -60,6 +61,48 @@ void main() {
     await tester.tap(find.text('Toutes les parties'));
     await tester.pump();
     expect(rated.ratedOnly, isFalse);
+  });
+
+  testWidgets("axes d'amélioration : cadence analysée affichée, « Toutes » grisé", (tester) async {
+    final timeClass = TimeClassViewModel();
+    final games = [
+      for (var i = 0; i < 3; i++)
+        CountryGame(
+          opponent: 'x',
+          timeClass: i == 0 ? 'rapid' : 'blitz',
+          result: 'win',
+          playerColor: 'white',
+          opening: 'Sicilian',
+          rated: true,
+          endTime: DateTime.utc(2026, 11, 20 + i),
+        ),
+    ];
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: timeClass,
+      child: MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: TimeClassSelector(improvementGames: games)),
+      ),
+    ));
+    // Choix affiché comme sélectionné : texte sur la pastille (onSecondaryContainer).
+    bool selected(String label) =>
+        tester.widget<Text>(find.text(label)).style?.color ==
+        Theme.of(tester.element(find.text(label))).colorScheme.onSecondaryContainer;
+    // Aucune cadence choisie : la plus jouée (Blitz) est affichée, sans changer le filtre.
+    expect(selected('Blitz'), isTrue);
+    expect(selected('Toutes'), isFalse);
+    expect(timeClass.timeClass, isNull);
+
+    await tester.tap(find.text('Toutes'));
+    await tester.pump();
+    expect(timeClass.timeClass, isNull);
+
+    await tester.tap(find.text('Rapide'));
+    await tester.pump();
+    expect(timeClass.timeClass, 'rapid');
+    expect(selected('Rapide'), isTrue);
   });
 
   test('par défaut : toutes cadences, les deux couleurs, toutes ouvertures', () {

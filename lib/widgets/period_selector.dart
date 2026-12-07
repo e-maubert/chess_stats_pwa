@@ -13,7 +13,11 @@ class PeriodSelector extends StatelessWidget {
   /// Date de référence (fin de la période).
   final DateTime now;
 
-  const PeriodSelector({super.key, required this.now});
+  /// Période imposée, affichée à la place de celle choisie (onglet « Axes
+  /// d'amélioration », qui analyse toujours la même) ; null = celle choisie.
+  final StatsPeriod? fixedPeriod;
+
+  const PeriodSelector({super.key, required this.now, this.fixedPeriod});
 
   /// Libellé d'une période. Toute nouvelle période de [StatsPeriod] doit
   /// avoir le sien : elle apparaît alors automatiquement dans le sélecteur.
@@ -27,14 +31,15 @@ class PeriodSelector extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final viewModel = context.watch<StatsPeriodViewModel>();
     final dateFormat = DateFormat.Md(Localizations.localeOf(context).toString());
-    final start = StatsPeriodService.start(viewModel.period, now);
+    final period = fixedPeriod ?? viewModel.period;
+    final start = StatsPeriodService.start(period, now);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OptionToggle<StatsPeriod>(
           options: StatsPeriod.values,
-          selected: viewModel.period,
+          selected: period,
           labelOf: (period) => labelOf(period, l10n),
           onChanged: viewModel.select,
           expanded: true,

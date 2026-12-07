@@ -1229,7 +1229,7 @@
   "changelogV1140": "New “Playing days” card: your games day by day, calendar style\nFind out whether you play better at the weekend or on weekdays\n“Improve your opening”: replay the moves up to the position to fix\nMuch faster opening analysis from your second visit",
   "tabStats": "Stats",
   "tabImprovement": "Improvement areas",
-  "improvementFiltersNote": "These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than {count} times are greyed out.",
+  "improvementFiltersNote": "These cards cover your rated games over the last 3 months. They analyse one time control at a time: by default, your most played one. Openings played fewer than {count} times are greyed out.",
   "@improvementFiltersNote": {
     "placeholders": {
       "count": {

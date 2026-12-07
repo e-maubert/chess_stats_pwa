@@ -1814,7 +1814,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String improvementFiltersNote(int count) {
-    return 'These cards cover your rated games over the last 3 months. With “All” time controls, your most played one is used. Openings played fewer than $count times are greyed out.';
+    return 'These cards cover your rated games over the last 3 months. They analyse one time control at a time: by default, your most played one. Openings played fewer than $count times are greyed out.';
   }
 
   @override
