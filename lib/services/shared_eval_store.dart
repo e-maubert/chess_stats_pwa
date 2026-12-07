@@ -53,12 +53,16 @@ class SharedEvalStore {
   static List<List<Object?>> encode(List<PositionAnalysis> positions) => [
         for (final position in positions)
           [
-            position.cp,
+            _integer(position.cp),
             position.bestUci,
-            position.secondCp,
+            position.secondCp == null ? null : _integer(position.secondCp!),
             (position.book ? _bookFlag : 0) | (position.mate ? _mateFlag : 0),
           ]
       ];
+
+  /// Dans le navigateur, un entier est un nombre JavaScript : une éval
+  /// nulle vue des noirs (`-0`) s'écrirait `-0.0`, que la base refuse.
+  static int _integer(int value) => value == 0 ? 0 : value;
 
   /// Inverse de [encode] ; null si [json] n'en a pas la forme.
   static List<PositionAnalysis>? decode(Object? json) {

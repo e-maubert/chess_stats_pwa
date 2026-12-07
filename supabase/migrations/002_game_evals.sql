@@ -132,7 +132,9 @@ as $$
   where g.game_id = report_game_eval.game_id and g.engine = report_game_eval.engine and g.reports >= 2;
 $$;
 
-revoke all on function public.valid_game_positions(jsonb) from public;
+-- Supabase donne d'office le droit d'exécuter les nouvelles fonctions à anon
+-- et authenticated : celle-ci ne sert qu'aux fonctions ci-dessus.
+revoke all on function public.valid_game_positions(jsonb) from public, anon, authenticated;
 revoke all on function public.get_game_evals(text[], text) from public;
 revoke all on function public.save_game_eval(text, text, jsonb) from public;
 revoke all on function public.report_game_eval(text, text) from public;
