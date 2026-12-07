@@ -177,7 +177,8 @@ class _ProfileBody extends StatelessWidget {
               count.games,
               viewModel.level!.min,
               viewModel.level!.max - 1,
-              timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n),
+              // En milieu de phrase : « en blitz ».
+              (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n)).toLowerCase(),
             ),
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
