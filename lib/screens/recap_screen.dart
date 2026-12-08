@@ -234,6 +234,8 @@ class RecapScreen extends StatelessWidget {
         // Défilement régulier et plus lent : chaque palier reste visible.
         countDuration: StreakLadder.durationFor(count),
         countCurve: Curves.linear,
+        // Le nombre s'échauffe avec les paliers : orange puis or.
+        countStyle: (value) => AppTheme.streakTierStyle(StreakTiers.of(value.round())),
         valueExtra: StreakLadder(streak: count, duration: StreakLadder.durationFor(count)),
         caption: tierCaptions[StreakTiers.of(count)],
         highlight: Column(

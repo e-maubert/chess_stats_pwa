@@ -103,4 +103,12 @@ void main() {
       expect(AppTheme.mapCountryColor(0.5), AppTheme.logoBlue);
     });
   });
+
+  test('nombre de la série : couleur habituelle, puis orange, puis or', () {
+    expect(AppTheme.streakTierStyle(-1), isNull);
+    expect(AppTheme.streakTierStyle(1), isNull);
+    expect(AppTheme.streakTierStyle(2)!.color, const Color(0xFFFF9800));
+    expect(AppTheme.streakTierStyle(6)!.color, const Color(0xFFFFB300));
+    expect(AppTheme.streakTierStyle(6)!.shadows, hasLength(2));
+  });
 }
