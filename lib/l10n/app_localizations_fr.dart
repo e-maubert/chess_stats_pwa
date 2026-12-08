@@ -1932,7 +1932,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get changelogV1180 =>
-      'Bilan du mois entièrement repensé : plus visuel et plus animé\nTon activité en calendrier et tes heures de jeu sur un cadran\nTes séries de victoires montent en puissance, palier après palier\nFace-à-face avec ton adversaire le plus fréquent, et ta plus belle victoire à revoir\nLes pions des échiquiers retrouvent leur aspect habituel';
+      'Bilan du mois entièrement repensé : plus visuel et plus animé\nTon activité en calendrier et tes heures de jeu sur un cadran\nTes séries de victoires montent en puissance, palier après palier\nFace-à-face avec ton adversaire le plus fréquent, et ta plus belle victoire à revoir';
 
   @override
   String get changelogV1170 =>

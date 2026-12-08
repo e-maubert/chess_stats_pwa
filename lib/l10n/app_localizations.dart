@@ -2359,7 +2359,7 @@ abstract class AppLocalizations {
   /// No description provided for @changelogV1180.
   ///
   /// In en, this message translates to:
-  /// **'Monthly recap completely redesigned: more visual and more animated\nYour activity as a calendar and your playing hours on a clock face\nYour winning streaks build up, level after level\nHead-to-head with your most-faced opponent, and your best win to replay\nChessboard pawns look as they should again'**
+  /// **'Monthly recap completely redesigned: more visual and more animated\nYour activity as a calendar and your playing hours on a clock face\nYour winning streaks build up, level after level\nHead-to-head with your most-faced opponent, and your best win to replay'**
   String get changelogV1180;
 
   /// No description provided for @changelogV1170.

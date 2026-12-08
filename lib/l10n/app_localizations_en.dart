@@ -1934,7 +1934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changelogV1180 =>
-      'Monthly recap completely redesigned: more visual and more animated\nYour activity as a calendar and your playing hours on a clock face\nYour winning streaks build up, level after level\nHead-to-head with your most-faced opponent, and your best win to replay\nChessboard pawns look as they should again';
+      'Monthly recap completely redesigned: more visual and more animated\nYour activity as a calendar and your playing hours on a clock face\nYour winning streaks build up, level after level\nHead-to-head with your most-faced opponent, and your best win to replay';
 
   @override
   String get changelogV1170 =>
