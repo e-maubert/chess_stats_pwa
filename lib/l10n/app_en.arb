@@ -670,6 +670,32 @@
     }
   },
   "recapIntroHint": "Tap or swipe to continue",
+  "recapTileActiveDays": "{count, plural, =1{active day} other{active days}}",
+  "@recapTileActiveDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapTileActiveRun": "days in a row",
+  "recapTilePlayTime": "of play",
+  "recapTileHours": "≈ {hours} h",
+  "@recapTileHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "recapTileMinutes": "≈ {minutes} min",
+  "@recapTileMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "recapGamesLabel": "Games played",
   "recapWins": "{count, plural, one{{count} win} other{{count} wins}}",
   "@recapWins": {

@@ -88,8 +88,10 @@ class RecapViewModel extends ChangeNotifier {
   PlayerRecap? get recap {
     if (!identical(_recapSource, _games)) {
       _recapSource = _games;
+      final now = _repository.now;
       _recap = RecapService.build(
-        StatsPeriodService.preferRated(StatsPeriodService.filter(_games, period, _repository.now)),
+        StatsPeriodService.preferRated(StatsPeriodService.filter(_games, period, now)),
+        today: now.toLocal(),
       );
     }
     return _recap;

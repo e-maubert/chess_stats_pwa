@@ -14,12 +14,14 @@ import '../services/recap_service.dart';
 import '../viewmodels/recap_viewmodel.dart';
 import '../services/player_link_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/activity_calendar.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/opening_line_board.dart';
 import '../widgets/player_app_bar_title.dart';
 import '../widgets/rating_curve.dart';
 import '../widgets/result_badges.dart';
 import '../widgets/share_player.dart';
+import '../widgets/stat_tiles.dart';
 import '../widgets/stats_filter_selectors.dart';
 import '../widgets/story_slides.dart';
 import '../widgets/streak_ladder.dart';
@@ -179,7 +181,17 @@ class RecapScreen extends StatelessWidget {
         value: '${recap.games}',
         countTo: recap.games.toDouble(),
         countFormat: _whole,
-        details: [_volumePhrase(l10n, recap.games)],
+        // Calendrier des 30 jours qui s'allume avec le compteur.
+        valueExtra: recap.lastDay == null || recap.dailyGames.isEmpty
+            ? null
+            : ActivityCalendar(
+                dailyGames: recap.dailyGames,
+                lastDay: recap.lastDay!,
+                duration: StorySlides.countDuration,
+              ),
+        caption: _volumePhrase(l10n, recap.games),
+        // Jours actifs, plus longue suite de jours joués, temps de jeu.
+        highlight: _activityTiles(l10n, recap),
       ),
       // 2. Résultats.
       StorySlide(
@@ -452,6 +464,35 @@ class RecapScreen extends StatelessWidget {
 
   /// Nombre entier en cours de défilement (effet compteur).
   static String _whole(double value) => '${value.round()}';
+
+  /// Tuiles de l'activité : jours actifs sur 30, plus longue suite de
+  /// jours joués (à partir de 3), temps de jeu arrondi à l'heure (en
+  /// minutes sous une heure, absent s'il est inconnu). null sans tuile.
+  static Widget? _activityTiles(AppLocalizations l10n, PlayerRecap recap) {
+    final minutes = recap.playTime.inMinutes;
+    final hours = (minutes / 60).round();
+    final tiles = <StatTile>[
+      if (recap.dailyGames.isNotEmpty)
+        (
+          icon: Icons.calendar_month,
+          value: '${recap.activeDays}/${recap.dailyGames.length}',
+          label: l10n.recapTileActiveDays(recap.activeDays),
+        ),
+      if (recap.longestActiveRun >= 3)
+        (
+          icon: Icons.local_fire_department,
+          value: '${recap.longestActiveRun}',
+          label: l10n.recapTileActiveRun,
+        ),
+      if (minutes >= 1)
+        (
+          icon: Icons.timer_outlined,
+          value: hours >= 1 ? l10n.recapTileHours(hours) : l10n.recapTileMinutes(minutes),
+          label: l10n.recapTilePlayTime,
+        ),
+    ];
+    return tiles.isEmpty ? null : StatTiles(tiles);
+  }
 
   /// Émojis tracés invisibles dès la 1re diapositive (sur le web, leur
   /// police se charge avant qu'on arrive à leur diapositive) : paliers de
