@@ -8,6 +8,7 @@ import '../services/game_repository.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/opening_name_service.dart';
 import '../services/player_avatar_service.dart';
+import '../services/external_link_service.dart';
 import '../services/recap_service.dart';
 import '../viewmodels/recap_viewmodel.dart';
 import '../services/player_link_service.dart';
@@ -20,6 +21,7 @@ import '../widgets/result_badges.dart';
 import '../widgets/share_player.dart';
 import '../widgets/stats_filter_selectors.dart';
 import '../widgets/story_slides.dart';
+import '../widgets/streak_ladder.dart';
 import '../widgets/theme_toggle_button.dart';
 import '../widgets/time_class_roulette.dart';
 import 'stats_screen.dart';
@@ -77,9 +79,27 @@ class RecapScreen extends StatelessWidget {
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: StorySlides(
-                  slides: _slides(context, l10n, viewModel.recap, viewModel.avatarUrl, openStats),
-                  onFinished: openStats,
+                child: Stack(
+                  children: [
+                    // Émojis de la série tracés invisibles dès la 1re diapo :
+                    // sur le web, leur police se charge avant qu'on y arrive.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: ExcludeSemantics(
+                        child: IgnorePointer(
+                          child: Opacity(opacity: 0, child: Text(StreakLadder.emojis.join())),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: StorySlides(
+                        slides: _slides(context, l10n, viewModel.recap, viewModel.avatarUrl,
+                            viewModel.opponentAvatarUrl, openStats),
+                        onFinished: openStats,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -114,6 +134,7 @@ class RecapScreen extends StatelessWidget {
     AppLocalizations l10n,
     PlayerRecap? recap,
     String? avatarUrl,
+    String? Function(String opponent) opponentAvatar,
     VoidCallback openStats,
   ) {
     final locale = Localizations.localeOf(context).toString();
@@ -177,15 +198,63 @@ class RecapScreen extends StatelessWidget {
       slides.add(_timeClassSlide(l10n, recap));
     }
 
-    // 4. Série de victoires.
-    if (recap.longestWinStreak >= 2) {
+    // 4. Meilleurs moments : la plus longue série de victoires (pastilles,
+    // dates, points gagnés) et la plus belle victoire ; la diapositive
+    // existe dès qu'il y a une victoire, avec ce qui a du sens.
+    final bestWin = recap.bestWin;
+    final bestWinCard = bestWin == null
+        ? null
+        : _BestWinCard(
+            win: bestWin,
+            avatarUrl: opponentAvatar(bestWin.opponent),
+            showTitle: recap.longestWinStreak >= 2,
+          );
+    final streak = recap.winStreak;
+    if (recap.longestWinStreak >= 2 && streak != null) {
+      String day(DateTime date) => DateFormat.MMMMd(locale).format(date);
+      final gain = streak.ratingGain;
+      final count = recap.longestWinStreak;
+      final tierCaptions = [
+        l10n.recapStreakTier0,
+        l10n.recapStreakTier1,
+        l10n.recapStreakTier2,
+        l10n.recapStreakTier3,
+        l10n.recapStreakTier4,
+        l10n.recapStreakTier5,
+        l10n.recapStreakTier6,
+      ];
+      final next = StreakTiers.nextWithinReach(count);
       slides.add(StorySlide(
         label: l10n.recapStreakLabel,
         value: '${recap.longestWinStreak}',
         countTo: recap.longestWinStreak.toDouble(),
         countFormat: _whole,
-        details: [recap.longestWinStreak >= 5 ? l10n.recapStreakCaptionHot : l10n.recapStreakCaption],
+        // Défilement régulier et plus lent : chaque palier reste visible.
+        countDuration: StreakLadder.durationFor(count),
+        countCurve: Curves.linear,
+        valueExtra: StreakLadder(streak: count, duration: StreakLadder.durationFor(count)),
+        caption: tierCaptions[StreakTiers.of(count)],
+        highlight: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (gain != null && gain > 0) ...[
+              ResultBadge(l10n.recapStreakGain('+$gain'), AppTheme.winBadge),
+              const SizedBox(height: 16),
+            ],
+            if (bestWinCard != null) bestWinCard,
+          ],
+        ),
+        details: [
+          if (streak.start != null && streak.end != null)
+            streak.start == streak.end
+                ? l10n.recapStreakDay(day(streak.start!))
+                : l10n.recapStreakDays(day(streak.start!), day(streak.end!)),
+          if (streak.ongoing) l10n.recapStreakOngoing,
+          if (next != null) l10n.recapStreakNextTier(StreakLadder.emojis[next], StreakTiers.thresholds[next]),
+        ],
       ));
+    } else if (bestWinCard != null) {
+      slides.add(StorySlide(label: l10n.recapBestWinLabel, highlight: bestWinCard));
     }
 
     // 5. Ouvertures : la fétiche de chaque couleur assez jouée (une colonne
@@ -409,9 +478,9 @@ class _PlayerAvatar extends StatelessWidget {
   final String username;
   final String? url;
 
-  static const double size = 96;
+  final double size;
 
-  const _PlayerAvatar({required this.username, this.url});
+  const _PlayerAvatar({required this.username, this.url, this.size = 96});
 
   @override
   Widget build(BuildContext context) {
@@ -423,7 +492,7 @@ class _PlayerAvatar extends StatelessWidget {
       color: color.withValues(alpha: 0.18),
       child: Text(
         username.isEmpty ? '?' : username.characters.first.toUpperCase(),
-        style: Theme.of(context).textTheme.displaySmall?.copyWith(color: color, fontWeight: FontWeight.w900),
+        style: TextStyle(color: color, fontSize: size * 0.4, fontWeight: FontWeight.w900),
       ),
     );
     final url = this.url;
@@ -483,6 +552,108 @@ class _GamesAndRate extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Carte de la plus belle victoire : photo de l'adversaire, son pseudo, son
+/// classement et la cadence, et l'écart avec le joueur s'il était mieux
+/// classé. Fond translucide de la couleur du texte de la diapositive.
+class _BestWinCard extends StatelessWidget {
+  final BestWin win;
+  final String? avatarUrl;
+
+  /// Titre « Adversaire le plus fort vaincu » dans la carte (inutile quand c'est
+  /// déjà le titre de la diapositive).
+  final bool showTitle;
+
+  const _BestWinCard({required this.win, this.avatarUrl, this.showTitle = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    final timeClass = RecapScreen._timeClassName(l10n, win.timeClass);
+    final url = win.url;
+    final radius = BorderRadius.circular(20);
+    final card = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _bestWinContent(l10n, text, color, timeClass),
+          // Indique que toute la carte ouvre la partie.
+          if (url != null)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Icon(Icons.open_in_new, color: color, size: 20),
+            ),
+        ],
+      ),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Material(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: url == null
+            ? card
+            : Tooltip(
+                message: l10n.recapBestWinOpenGame,
+                child: InkWell(
+                  onTap: () => openExternalLink(url),
+                  child: card,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _bestWinContent(AppLocalizations l10n, TextTheme text, Color color, String timeClass) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showTitle) ...[
+              Text(
+                l10n.recapBestWinLabel,
+                style: text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
+              children: [
+                _PlayerAvatar(username: win.opponent, url: avatarUrl, size: 64),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        win.opponent,
+                        style: text.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w900),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        l10n.recapBestWinRating(win.opponentRating, timeClass),
+                        style: text.bodyLarge?.copyWith(color: color),
+                      ),
+                      if (win.gap != null) ...[
+                        const SizedBox(height: 6),
+                        ResultBadge(l10n.recapBestWinGap(win.gap!), AppTheme.winBadge),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
 }
 
 /// Une colonne de « Tes ouvertures fétiches » : pion de la couleur, nom de

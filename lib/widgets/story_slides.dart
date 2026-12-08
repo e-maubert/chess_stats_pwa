@@ -30,11 +30,21 @@ class StorySlide {
   final double? countTo;
   final String Function(double value)? countFormat;
 
+  /// Durée et courbe du compte (par défaut [StorySlides.countDuration],
+  /// rapide au début puis ralenti).
+  final Duration? countDuration;
+  final Curve countCurve;
+
   /// Élément animé affiché à la place de [value] (qui reste son texte pour
   /// les lecteurs d'écran et la taille), ex. une roulette ; le reste de la
   /// diapositive apparaît après [revealAfter].
   final Widget? valueWidget;
   final Duration? revealAfter;
+
+  /// Élément affiché juste sous la valeur, en même temps qu'elle (pas
+  /// caché pendant le compte), ex. des pastilles qui se remplissent avec
+  /// le compteur.
+  final Widget? valueExtra;
 
   const StorySlide({
     this.illustration,
@@ -48,8 +58,11 @@ class StorySlide {
     this.smallValue = false,
     this.countTo,
     this.countFormat,
+    this.countDuration,
+    this.countCurve = Curves.easeOutCubic,
     this.valueWidget,
     this.revealAfter,
+    this.valueExtra,
   }) : assert((countTo == null) == (countFormat == null) && (countTo == null || value != null));
 
   bool get counts => countTo != null;
@@ -74,6 +87,9 @@ class StorySlides extends StatefulWidget {
   /// Largeur maximale : sur ordinateur, les diapositives gardent un format
   /// de téléphone au centre de l'écran.
   static const double maxWidth = 520;
+
+  /// Durée de l'effet compteur ([StorySlide.countTo]).
+  static const Duration countDuration = Duration(milliseconds: 1200);
 
   const StorySlides({super.key, required this.slides, this.onFinished, this.onPageChanged});
 
@@ -252,7 +268,7 @@ class _SlideContent extends StatelessWidget {
   const _SlideContent({required this.slide, required this.color});
 
   /// Effet compteur : défilement du nombre, puis apparition du reste.
-  static const Duration countDuration = Duration(milliseconds: 1200);
+  static const Duration countDuration = StorySlides.countDuration;
   static const Duration revealDuration = Duration(milliseconds: 400);
 
   @override
@@ -273,7 +289,7 @@ class _SlideContent extends StatelessWidget {
     final revealAfter = !animate
         ? null
         : counts
-            ? countDuration
+            ? slide.countDuration ?? countDuration
             : slide.revealAfter;
 
     Widget content(double count, double reveal) {
@@ -343,6 +359,14 @@ class _SlideContent extends StatelessWidget {
           ],
           // Le reste garde sa place pendant le compte (pas de saut) et
           // apparaît en remontant légèrement.
+          if (slide.valueExtra != null) ...[
+            const SizedBox(height: 12),
+            DefaultTextStyle.merge(
+              style: TextStyle(color: color),
+              child: IconTheme.merge(data: IconThemeData(color: color), child: slide.valueExtra!),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (rest.isNotEmpty)
             Opacity(
               opacity: reveal,
@@ -372,7 +396,7 @@ class _SlideContent extends StatelessWidget {
                     tween: Tween(begin: 0, end: 1),
                     duration: total,
                     builder: (context, t, _) => content(
-                      Curves.easeOutCubic.transform((t / countShare).clamp(0.0, 1.0)),
+                      (counts ? slide.countCurve : Curves.easeOutCubic).transform((t / countShare).clamp(0.0, 1.0)),
                       Curves.easeOut.transform(((t - countShare) / (1 - countShare)).clamp(0.0, 1.0)),
                     ),
                   )

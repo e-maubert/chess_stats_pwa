@@ -51,6 +51,31 @@ class RecapOpening {
   bool get white => color == 'white';
 }
 
+/// La plus longue série de victoires : premier et dernier jour, toujours en
+/// cours (la dernière partie en fait partie), points gagnés pendant la
+/// série (null si inconnus).
+class WinStreak {
+  final DateTime? start;
+  final DateTime? end;
+  final bool ongoing;
+  final int? ratingGain;
+
+  const WinStreak({this.start, this.end, this.ongoing = false, this.ratingGain});
+}
+
+/// Plus belle victoire : l'adversaire battu, son classement, la cadence et
+/// l'écart avec le joueur (null s'il n'était pas mieux classé), et
+/// l'adresse de la partie sur chess.com (null si absente ou d'un autre site).
+class BestWin {
+  final String opponent;
+  final int opponentRating;
+  final String timeClass;
+  final int? gap;
+  final String? url;
+
+  const BestWin({required this.opponent, required this.opponentRating, required this.timeClass, this.gap, this.url});
+}
+
 /// Classement en fin de journée.
 typedef RatingPoint = ({DateTime day, int rating});
 
@@ -77,6 +102,12 @@ class PlayerRecap {
 
   /// Plus longue série de victoires consécutives.
   final int longestWinStreak;
+
+  /// Détails de cette série ; null sans victoire.
+  final WinStreak? winStreak;
+
+  /// Plus belle victoire de la période ; null sans victoire.
+  final BestWin? bestWin;
 
   /// Classement de la cadence la plus jouée : variation (dernier − premier
   /// classement connu) et plus haut atteint ; null sans parties classées.
@@ -123,6 +154,8 @@ class PlayerRecap {
     this.favoriteBlack,
     this.bestOpening,
     this.longestWinStreak = 0,
+    this.winStreak,
+    this.bestWin,
     this.ratingChange,
     this.peakRating,
     this.ratingCurve = const [],
@@ -368,12 +401,28 @@ class RecapService {
     final chronological = games.where((g) => g.endTime != null).toList()
       ..sort((a, b) => a.endTime!.compareTo(b.endTime!));
 
+    // Plus longue série de victoires (à égalité, la plus récente) : ses
+    // parties, de [streakFrom] à [streakTo] inclus.
     var streak = 0;
     var longest = 0;
-    for (final game in chronological) {
+    var streakTo = -1;
+    for (final (i, game) in chronological.indexed) {
       streak = game.result == 'win' ? streak + 1 : 0;
-      if (streak > longest) longest = streak;
+      if (streak > 0 && streak >= longest) {
+        longest = streak;
+        streakTo = i;
+      }
     }
+    final streakGames =
+        longest == 0 ? const <CountryGame>[] : chronological.sublist(streakTo - longest + 1, streakTo + 1);
+    final streakInfo = streakGames.isEmpty
+        ? null
+        : WinStreak(
+            start: (dayOf ?? localDay)(streakGames.first),
+            end: (dayOf ?? localDay)(streakGames.last),
+            ongoing: streakTo == chronological.length - 1,
+            ratingGain: _streakGain(chronological, streakTo - longest + 1, streakGames),
+          );
 
     // Parties classées de la cadence la plus jouée.
     bool counts(CountryGame g) => g.timeClass == favoriteTimeClass && g.rated && g.rating != null;
@@ -448,6 +497,8 @@ class RecapService {
       favoriteBlack: favoriteBlack,
       bestOpening: showBest ? opening(best.stats, best.color) : null,
       longestWinStreak: longest,
+      winStreak: streakInfo,
+      bestWin: _bestWin(games),
       ratingChange: ratings.isEmpty ? null : ratings.last - ratings.first,
       peakRating: ratings.isEmpty ? null : ratings.reduce((a, b) => a > b ? a : b),
       ratingCurve: ratingCurve,
@@ -461,6 +512,67 @@ class RecapService {
       weakOpening: showWeak ? opening(weak.stats, weak.color) : null,
     );
   }
+
+  /// Points gagnés pendant la série ([streak], commençant à [from] dans
+  /// [chronological]) : dernier classement de la série moins le classement
+  /// de la partie précédente dans la même cadence. null si la série mêle
+  /// plusieurs cadences, contient une partie non classée, ou s'il n'y a
+  /// pas de partie avant elle.
+  static int? _streakGain(List<CountryGame> chronological, int from, List<CountryGame> streak) {
+    final timeClass = streak.first.timeClass;
+    if (streak.any((g) => g.timeClass != timeClass || !g.rated || g.rating == null)) return null;
+    for (var i = from - 1; i >= 0; i--) {
+      final game = chronological[i];
+      if (game.timeClass == timeClass && game.rated && game.rating != null) {
+        return streak.last.rating! - game.rating!;
+      }
+    }
+    return null;
+  }
+
+  /// Plus belle victoire : celle contre l'adversaire le plus au-dessus du
+  /// joueur (écart de classement dans la même partie, comparable d'une
+  /// cadence à l'autre) ; sans victoire contre plus fort, celle contre
+  /// l'adversaire le mieux classé. À égalité, la plus récente. null sans
+  /// victoire au classement connu.
+  static BestWin? _bestWin(List<CountryGame> games) {
+    CountryGame? best;
+    int score(CountryGame g) => g.opponentRating! - (g.rating ?? g.opponentRating!);
+    for (final game in games) {
+      if (game.result != 'win' || game.opponentRating == null) continue;
+      if (best == null) {
+        best = game;
+        continue;
+      }
+      final byGap = score(game).compareTo(score(best));
+      final aboveOnly = score(game) > 0 || score(best) > 0;
+      final better = aboveOnly
+          ? byGap > 0 || (byGap == 0 && _isAfter(game, best))
+          : game.opponentRating! > best.opponentRating! ||
+              (game.opponentRating == best.opponentRating && _isAfter(game, best));
+      if (better) best = game;
+    }
+    if (best == null) return null;
+    final gap = best.rating == null ? null : best.opponentRating! - best.rating!;
+    return BestWin(
+      opponent: best.opponent,
+      opponentRating: best.opponentRating!,
+      timeClass: best.timeClass,
+      gap: gap != null && gap > 0 ? gap : null,
+      url: _chessComUrl(best.url),
+    );
+  }
+
+  /// [url] seulement si c'est une page https de chess.com (lien ouvert
+  /// tel quel dans un nouvel onglet).
+  static String? _chessComUrl(String? url) {
+    final uri = url == null ? null : Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https') return null;
+    return uri.host == 'chess.com' || uri.host.endsWith('.chess.com') ? url : null;
+  }
+
+  static bool _isAfter(CountryGame a, CountryGame b) =>
+      a.endTime != null && (b.endTime == null || a.endTime!.isAfter(b.endTime!));
 
   static Map<String, int> _countBy(List<CountryGame> games, String Function(CountryGame) key) {
     final counts = <String, int>{};
@@ -482,5 +594,33 @@ class RecapService {
       }
     }
     return best;
+  }
+}
+
+/// Paliers de la série de victoires (échelle d'émojis du bilan).
+abstract final class StreakTiers {
+  /// Nombre de victoires d'affilée qui ouvre chaque palier, du plus bas au
+  /// plus haut.
+  static const List<int> thresholds = [2, 3, 5, 7, 10, 15, 20];
+
+  /// Écart jusqu'au palier suivant au-delà duquel on ne le mentionne pas
+  /// (un objectif trop lointain décourage plus qu'il ne motive).
+  static const int goalReach = 3;
+
+  /// Palier atteint (index dans [thresholds]) ; -1 sous le premier.
+  static int of(int streak) {
+    var tier = -1;
+    for (var i = 0; i < thresholds.length; i++) {
+      if (streak >= thresholds[i]) tier = i;
+    }
+    return tier;
+  }
+
+  /// Palier suivant s'il est à portée ([goalReach] victoires au plus) ;
+  /// null au dernier palier ou s'il est trop loin.
+  static int? nextWithinReach(int streak) {
+    final next = of(streak) + 1;
+    if (next >= thresholds.length) return null;
+    return thresholds[next] - streak <= goalReach ? next : null;
   }
 }

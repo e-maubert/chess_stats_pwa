@@ -15,6 +15,7 @@ CountryGame g(
   bool rated = true,
   String color = 'white',
   List<String>? moves,
+  String? url,
 }) =>
     CountryGame(
       opponent: opponent,
@@ -23,6 +24,7 @@ CountryGame g(
       playerColor: color,
       opening: opening,
       openingMoves: moves,
+      url: url,
       lossCause: result == 'loss' ? (lossCause ?? 'resigned') : null,
       rating: rating,
       opponentRating: opponentRating,
@@ -273,5 +275,70 @@ void main() {
     expect(recap.strongestOpponent, 1301);
     expect(recap.hasRatingCurve, isFalse);
     expect(build([g('win')])!.opponentAverage, isNull);
+  });
+
+  test('série de victoires : dates, en cours, points gagnés dans une seule cadence', () {
+    final recap = build([
+      g('loss', day: 1, rating: 1500),
+      g('win', day: 2, rating: 1508),
+      g('win', day: 2, hour: 15, rating: 1516),
+      g('win', day: 4, rating: 1523),
+    ])!;
+    expect(recap.longestWinStreak, 3);
+    expect(recap.winStreak!.start, DateTime.utc(2026, 11, 2));
+    expect(recap.winStreak!.end, DateTime.utc(2026, 11, 4));
+    expect(recap.winStreak!.ongoing, isTrue);
+    expect(recap.winStreak!.ratingGain, 23);
+
+    // Série terminée, mêlant deux cadences : pas de points gagnés.
+    final mixed = build([
+      g('win', day: 1, rating: 1500),
+      g('win', day: 2, timeClass: 'bullet', rating: 1400),
+      g('loss', day: 3, rating: 1490),
+    ])!;
+    expect(mixed.winStreak!.ongoing, isFalse);
+    expect(mixed.winStreak!.ratingGain, isNull);
+    expect(build([g('loss')])!.winStreak, isNull);
+  });
+
+  test('plus belle victoire : le plus grand écart au-dessus du joueur', () {
+    final recap = build([
+      g('win', day: 1, rating: 1500, opponentRating: 1650, opponent: 'Fort'),
+      // Mieux classé mais dans une cadence où le joueur l'est aussi : écart moindre.
+      g('win', day: 2, timeClass: 'bullet', rating: 1900, opponentRating: 1950, opponent: 'Bullet'),
+      g('loss', day: 3, rating: 1500, opponentRating: 2200, opponent: 'Perdu'),
+    ])!;
+    expect(recap.bestWin!.opponent, 'Fort');
+    expect(recap.bestWin!.gap, 150);
+    expect(recap.bestWin!.timeClass, 'blitz');
+
+    // Aucune victoire contre plus fort : l'adversaire le mieux classé, sans écart.
+    final below = build([
+      g('win', day: 1, rating: 1500, opponentRating: 1300, opponent: 'A'),
+      g('win', day: 2, rating: 1500, opponentRating: 1450, opponent: 'B'),
+    ])!;
+    expect(below.bestWin!.opponent, 'B');
+    expect(below.bestWin!.gap, isNull);
+    expect(build([g('loss', opponentRating: 1500)])!.bestWin, isNull);
+  });
+
+  test('plus belle victoire : lien vers la partie seulement sur chess.com', () {
+    String? urlOf(String? url) => build([g('win', opponentRating: 1500, url: url)])!.bestWin!.url;
+    expect(urlOf('https://www.chess.com/game/live/123'), 'https://www.chess.com/game/live/123');
+    expect(urlOf('https://evil.example/chess.com'), isNull);
+    expect(urlOf('javascript:alert(1)'), isNull);
+    expect(urlOf(null), isNull);
+  });
+
+  test('paliers de série : palier atteint et palier suivant à portée', () {
+    expect(StreakTiers.of(1), -1);
+    expect(StreakTiers.of(2), 0);
+    expect(StreakTiers.of(4), 1);
+    expect(StreakTiers.of(13), 4);
+    expect(StreakTiers.of(31), StreakTiers.thresholds.length - 1);
+    // 13 → 15 : à 2 victoires, mentionné ; 10 → 15 : trop loin.
+    expect(StreakTiers.nextWithinReach(13), 5);
+    expect(StreakTiers.nextWithinReach(10), isNull);
+    expect(StreakTiers.nextWithinReach(25), isNull);
   });
 }
