@@ -187,6 +187,20 @@ void main() {
     expect(build([g('win', opponent: 'a'), g('win', opponent: 'b')])!.topOpponent, isNull);
   });
 
+  test('adversaire le plus fréquent : score et verdict, même sur 2 parties', () {
+    const twoWins = OpponentRecord(name: 'a', wins: 2);
+    expect((twoWins.points, twoWins.opponentPoints), (2.0, 0.0));
+    expect(twoWins.verdict, RivalVerdict.dominating);
+    expect(const OpponentRecord(name: 'a', wins: 1, losses: 1).verdict, RivalVerdict.even);
+    expect(const OpponentRecord(name: 'a', draws: 2).verdict, RivalVerdict.even);
+    expect(const OpponentRecord(name: 'a', draws: 1, losses: 1).verdict, RivalVerdict.nemesis);
+    expect(const OpponentRecord(name: 'a', wins: 6, draws: 1, losses: 4).verdict, RivalVerdict.ahead);
+    expect(const OpponentRecord(name: 'a', wins: 2, losses: 3).verdict, RivalVerdict.behind);
+    expect(OpponentRecord.formatPoints(6.5), '6½');
+    expect(OpponentRecord.formatPoints(0.5), '½');
+    expect(OpponentRecord.formatPoints(0), '0');
+  });
+
   test('point faible : ouverture assez jouée la moins réussie', () {
     final recap = build([
       for (var i = 0; i < 8; i++) g(i < 6 ? 'win' : 'loss', opening: 'Sicilian-Defense'),
