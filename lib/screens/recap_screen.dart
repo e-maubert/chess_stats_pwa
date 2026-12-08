@@ -5,10 +5,15 @@ import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 
 import '../models/country_game.dart';
 import '../services/game_repository.dart';
+import '../services/opening_improvement_service.dart';
 import '../services/opening_name_service.dart';
+import '../services/player_avatar_service.dart';
 import '../services/recap_service.dart';
 import '../viewmodels/recap_viewmodel.dart';
 import '../services/player_link_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/form_piece.dart';
+import '../widgets/opening_line_board.dart';
 import '../widgets/player_app_bar_title.dart';
 import '../widgets/result_badges.dart';
 import '../widgets/share_player.dart';
@@ -30,13 +35,20 @@ class RecapScreen extends StatelessWidget {
   /// Bilan revu depuis la page des stats : en sortir y ramène.
   final bool replay;
 
+  /// Lecture de la photo de profil (par défaut sur chess.com, gardée le
+  /// temps de la session).
+  final Future<String?> Function(String username)? loadAvatar;
+
   const RecapScreen({
     super.key,
     required this.username,
     required this.games,
     this.upToDate = false,
     this.replay = false,
+    this.loadAvatar,
   });
+
+  static final PlayerAvatarService _avatars = PlayerAvatarService();
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +58,7 @@ class RecapScreen extends StatelessWidget {
         username,
         games: games,
         upToDate: upToDate,
+        loadAvatar: loadAvatar ?? _avatars.avatarUrl,
       ),
       child: Consumer<RecapViewModel>(
         builder: (context, viewModel, _) {
@@ -63,7 +76,7 @@ class RecapScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: StorySlides(
-                  slides: _slides(context, l10n, viewModel.recap, openStats),
+                  slides: _slides(context, l10n, viewModel.recap, viewModel.avatarUrl, openStats),
                   onFinished: openStats,
                 ),
               ),
@@ -94,7 +107,13 @@ class RecapScreen extends StatelessWidget {
     );
   }
 
-  List<StorySlide> _slides(BuildContext context, AppLocalizations l10n, PlayerRecap? recap, VoidCallback openStats) {
+  List<StorySlide> _slides(
+    BuildContext context,
+    AppLocalizations l10n,
+    PlayerRecap? recap,
+    String? avatarUrl,
+    VoidCallback openStats,
+  ) {
     final locale = Localizations.localeOf(context).toString();
     final percentFormat = NumberFormat.percentPattern(locale);
     String percent(double value) => percentFormat.format(value);
@@ -124,6 +143,7 @@ class RecapScreen extends StatelessWidget {
 
     final slides = <StorySlide>[
       StorySlide(
+        illustration: _PlayerAvatar(username: username, url: avatarUrl),
         label: l10n.recapIntroLabel,
         value: l10n.recapIntroTitle(username),
         details: [l10n.recapIntroHint],
@@ -169,20 +189,37 @@ class RecapScreen extends StatelessWidget {
       ));
     }
 
-    // 5. Ouvertures.
-    if (recap.favoriteOpening != null) {
+    // 5. Ouvertures : la fétiche de chaque couleur assez jouée (une colonne
+    // par couleur), puis l'arme secrète.
+    final favorites = [recap.favoriteWhite, recap.favoriteBlack].nonNulls.toList();
+    if (favorites.isNotEmpty) {
       slides.add(StorySlide(
         label: l10n.recapOpeningLabel,
-        value: opening(recap.favoriteOpening!),
-        details: [l10n.recapOpeningCaption(recap.favoriteOpeningGames, percent(recap.favoriteOpeningWinRate))],
+        highlight: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (i, favorite) in favorites.indexed) ...[
+              if (i > 0) const SizedBox(width: 16),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: _OpeningColumn(
+                    opening: favorite,
+                    name: opening(favorite.family),
+                    percent: percent(favorite.winRate),
+                    badgeColor: _toneColor(RecapService.winRateTone(favorite.winRate)),
+                    showPawn: true,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ));
     }
     if (recap.bestOpening != null) {
-      slides.add(StorySlide(
-        label: l10n.recapBestOpeningLabel,
-        value: opening(recap.bestOpening!),
-        details: [l10n.recapOpeningCaption(recap.bestOpeningGames, percent(recap.bestOpeningWinRate))],
-      ));
+      slides.add(_openingSlide(l10n, l10n.recapBestOpeningLabel, recap.bestOpening!, opening, percent, AppTheme.winBadge));
     }
 
     // 6. Habitudes de jeu.
@@ -211,15 +248,48 @@ class RecapScreen extends StatelessWidget {
 
     // 8. Point faible : l'ouverture assez jouée la moins réussie.
     if (recap.weakOpening != null) {
-      slides.add(StorySlide(
-        label: l10n.recapWeakOpeningLabel,
-        value: opening(recap.weakOpening!),
-        details: [l10n.recapOpeningCaption(recap.weakOpeningGames, percent(recap.weakOpeningWinRate))],
-      ));
+      slides.add(_openingSlide(l10n, l10n.recapWeakOpeningLabel, recap.weakOpening!, opening, percent, AppTheme.lossBadge));
     }
 
     return slides..add(outro);
   }
+
+  /// Diapositive d'une ouverture (arme secrète, point faible) : son nom, sa
+  /// couleur, l'échiquier qui en joue les premiers coups, le nombre de
+  /// parties et la part de victoires dans une pastille [badgeColor].
+  static StorySlide _openingSlide(
+    AppLocalizations l10n,
+    String label,
+    RecapOpening recapOpening,
+    String Function(String) opening,
+    String Function(double) percent,
+    Color badgeColor,
+  ) =>
+      StorySlide(
+        label: label,
+        value: opening(recapOpening.family),
+        caption: recapOpening.white ? l10n.withWhite : l10n.withBlack,
+        highlight: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (recapOpening.line.isNotEmpty) ...[
+                _OpeningBoard(opening: recapOpening),
+                const SizedBox(height: 12),
+              ],
+              _GamesAndRate(games: recapOpening.games, percent: percent(recapOpening.winRate), badgeColor: badgeColor),
+            ],
+          ),
+        ),
+      );
+
+  /// Couleur de pastille d'une teinte de [RecapService.winRateTone].
+  static Color _toneColor(RateTone tone) => switch (tone) {
+        RateTone.good => AppTheme.winBadge,
+        RateTone.neutral => AppTheme.drawBadge,
+        RateTone.bad => AppTheme.lossBadge,
+      };
 
   // Une phrase par ambiance (voir RecapService) : chaque ambiance pourra
   // aussi avoir sa propre illustration.
@@ -251,4 +321,167 @@ class RecapScreen extends StatelessWidget {
         HourMood.evening => l10n.recapHourEvening,
         HourMood.nightOwl => l10n.recapHourNightOwl,
       };
+}
+
+/// Photo de profil du joueur, ou l'initiale de son pseudo s'il n'en a pas
+/// (ou tant qu'elle n'est pas chargée). Couleur : celle du texte de la
+/// diapositive.
+class _PlayerAvatar extends StatelessWidget {
+  final String username;
+  final String? url;
+
+  static const double size = 96;
+
+  const _PlayerAvatar({required this.username, this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    final initial = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      color: color.withValues(alpha: 0.18),
+      child: Text(
+        username.isEmpty ? '?' : username.characters.first.toUpperCase(),
+        style: Theme.of(context).textTheme.displaySmall?.copyWith(color: color, fontWeight: FontWeight.w900),
+      ),
+    );
+    final url = this.url;
+    return Semantics(
+      label: AppLocalizations.of(context)!.recapAvatar(username),
+      image: true,
+      child: ExcludeSemantics(
+        child: Container(
+          // Ombre portée plutôt qu'un contour : la photo se détache du fond.
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 6))],
+          ),
+          child: ClipOval(
+            child: url == null
+                ? initial
+                : Image.network(
+                    url,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    // Image d'un autre site : balise <img> si le navigateur
+                    // refuse de la lire directement.
+                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                    errorBuilder: (_, __, ___) => initial,
+                    frameBuilder: (_, child, frame, synchronous) =>
+                        synchronous || frame != null ? child : initial,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Nombre de parties, puis part de victoires dans une pastille colorée.
+class _GamesAndRate extends StatelessWidget {
+  final int games;
+  final String percent;
+  final Color badgeColor;
+
+  const _GamesAndRate({required this.games, required this.percent, required this.badgeColor});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.recapGamesCount(games),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        ResultBadge(l10n.recapWinRateBadge(percent), badgeColor),
+      ],
+    );
+  }
+}
+
+/// Une colonne de « Tes ouvertures fétiches » : pion de la couleur, nom de
+/// l'ouverture, chiffres et échiquier.
+class _OpeningColumn extends StatelessWidget {
+  final RecapOpening opening;
+  final String name;
+  final String percent;
+  final Color badgeColor;
+  final bool showPawn;
+
+  const _OpeningColumn({
+    required this.opening,
+    required this.name,
+    required this.percent,
+    required this.badgeColor,
+    this.showPawn = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showPawn) ...[
+          ColorPawn(white: opening.white, size: 64, semanticLabel: opening.white ? l10n.withWhite : l10n.withBlack),
+          const SizedBox(height: 10),
+        ],
+        Text(
+          name,
+          style: text.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w900),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        _GamesAndRate(games: opening.games, percent: percent, badgeColor: badgeColor),
+        if (opening.line.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _OpeningBoard(opening: opening),
+        ],
+      ],
+    );
+  }
+}
+
+/// Échiquier qui rejoue la suite la plus jouée de [opening], vu du côté du
+/// joueur, avec cette suite écrite dessous.
+class _OpeningBoard extends StatelessWidget {
+  final RecapOpening opening;
+
+  const _OpeningBoard({required this.opening});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final moves = OpeningImprovementService.formatLine(opening.line, letters: l10n.sanPieceLetters);
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: OpeningLineBoard(
+            line: opening.line,
+            flipped: !opening.white,
+            semanticLabel: l10n.recapOpeningMoves(moves),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          moves,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color?.withValues(alpha: 0.85)),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
 }

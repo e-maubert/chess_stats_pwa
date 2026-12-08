@@ -15,6 +15,9 @@ class FormPiece extends StatelessWidget {
 
   const FormPiece({super.key, required this.level, this.size = 120});
 
+  /// Disque clair sous la pièce.
+  static const Color disc = Color(0xFFF7F4EC);
+
   @override
   Widget build(BuildContext context) {
     final color = AppTheme.formColor(level.index);
@@ -23,7 +26,7 @@ class FormPiece extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFFF7F4EC),
+        color: disc,
         border: Border.all(color: color, width: size / 24),
         boxShadow: level == FormLevel.legendary
             ? [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: size / 5, spreadRadius: size / 30)]
@@ -35,6 +38,57 @@ class FormPiece extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pion blanc ou noir, dessiné comme les pièces de [FormPiece] sur le même
+/// disque clair : repère d'une couleur (colonnes « Blancs » / « Noirs » du
+/// bilan).
+class ColorPawn extends StatelessWidget {
+  final bool white;
+  final double size;
+  final String? semanticLabel;
+
+  const ColorPawn({super.key, required this.white, this.size = 64, this.semanticLabel});
+
+  /// Remplissage des pions blanc et noir.
+  static const Color whiteFill = Color(0xFFFAFAFA);
+  static const Color blackFill = Color(0xFF2B2B2B);
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: FormPiece.disc,
+          border: Border.all(color: AppTheme.logoBlue, width: size / 24),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.14),
+          child: CustomPaint(painter: _PawnPainter(white ? whiteFill : blackFill)),
+        ),
+      ),
+    );
+  }
+}
+
+class _PawnPainter extends CustomPainter {
+  final Color fill;
+
+  _PawnPainter(this.fill);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 100, size.height / 100);
+    _PiecePainter.drawShapes(canvas, _PiecePainter._pawn, const [], fill);
+  }
+
+  @override
+  bool shouldRepaint(_PawnPainter oldDelegate) => oldDelegate.fill != fill;
 }
 
 class _PiecePainter extends CustomPainter {
@@ -116,7 +170,10 @@ class _PiecePainter extends CustomPainter {
     }
   }
 
-  void _draw(Canvas canvas, List<Path> shapes, List<Path> lines) {
+  void _draw(Canvas canvas, List<Path> shapes, List<Path> lines) => drawShapes(canvas, shapes, lines, fill);
+
+  /// Formes remplies de [fill] et bordées du trait du logo, puis traits.
+  static void drawShapes(Canvas canvas, List<Path> shapes, List<Path> lines, Color fill) {
     final fillPaint = Paint()..color = fill;
     final stroke = Paint()
       ..color = _outline

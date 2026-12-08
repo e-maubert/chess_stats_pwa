@@ -20,11 +20,30 @@ class RecapViewModel extends ChangeNotifier {
   bool _upToDate;
   bool _disposed = false;
 
-  RecapViewModel(this._repository, this.username, {required List<CountryGame> games, bool upToDate = false})
-      : _games = games,
+  RecapViewModel(
+    this._repository,
+    this.username, {
+    required List<CountryGame> games,
+    bool upToDate = false,
+    Future<String?> Function(String username)? loadAvatar,
+  })  : _games = games,
         _upToDate = upToDate {
     _repository.markViewed(username);
     if (!upToDate) _update();
+    if (loadAvatar != null) _loadAvatar(loadAvatar);
+  }
+
+  String? _avatarUrl;
+
+  /// Photo de profil du joueur, null tant qu'elle n'est pas connue (ou s'il
+  /// n'en a pas).
+  String? get avatarUrl => _avatarUrl;
+
+  Future<void> _loadAvatar(Future<String?> Function(String) load) async {
+    final url = await load(username);
+    if (url == null || _disposed) return;
+    _avatarUrl = url;
+    notifyListeners();
   }
 
   /// Toutes les parties du joueur (transmises ensuite à la page des stats).

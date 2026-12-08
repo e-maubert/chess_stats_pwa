@@ -29,6 +29,19 @@ class ResultBadges extends StatelessWidget {
   }
 }
 
+/// Une pastille seule (ex. part de victoires d'une ouverture), avec les
+/// couleurs des résultats : [AppTheme.winBadge], [AppTheme.drawBadge] ou
+/// [AppTheme.lossBadge].
+class ResultBadge extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const ResultBadge(this.text, this.color, {super.key});
+
+  @override
+  Widget build(BuildContext context) => _Badge(text, color);
+}
+
 class _Badge extends StatelessWidget {
   final String text;
   final Color color;

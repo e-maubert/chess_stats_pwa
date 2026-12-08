@@ -10,7 +10,9 @@ import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 class StorySlide {
   final Widget? illustration;
   final String? label;
-  final String value;
+
+  /// null : pas de grande valeur (ex. diapositive faite d'un [highlight]).
+  final String? value;
   final String? caption;
   final Widget? highlight;
   final List<String> details;
@@ -24,7 +26,7 @@ class StorySlide {
   const StorySlide({
     this.illustration,
     this.label,
-    required this.value,
+    this.value,
     this.caption,
     this.highlight,
     this.details = const [],
@@ -247,7 +249,10 @@ class _SlideContent extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (slide.illustration != null) ...[
-                  slide.illustration!,
+                  DefaultTextStyle.merge(
+                    style: TextStyle(color: color),
+                    child: IconTheme.merge(data: IconThemeData(color: color), child: slide.illustration!),
+                  ),
                   const SizedBox(height: 20),
                 ],
                 if (slide.label != null)
@@ -256,17 +261,19 @@ class _SlideContent extends StatelessWidget {
                     style: text.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
-                const SizedBox(height: 16),
-                Text(
-                  slide.value,
-                  style: (slide.smallValue
-                          ? text.titleMedium
-                          : slide.value.length <= 6
-                              ? text.displayLarge
-                              : text.displaySmall)
-                      ?.copyWith(color: color, fontWeight: FontWeight.w900),
-                  textAlign: TextAlign.center,
-                ),
+                if (slide.value != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    slide.value!,
+                    style: (slide.smallValue
+                            ? text.titleMedium
+                            : slide.value!.length <= 6
+                                ? text.displayLarge
+                                : text.displaySmall)
+                        ?.copyWith(color: color, fontWeight: FontWeight.w900),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 if (slide.caption != null)
                   Text(
                     slide.caption!,

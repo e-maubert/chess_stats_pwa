@@ -12,13 +12,16 @@ CountryGame g(
   String? lossCause,
   int? rating,
   bool rated = true,
+  String color = 'white',
+  List<String>? moves,
 }) =>
     CountryGame(
       opponent: opponent,
       timeClass: timeClass,
       result: result,
-      playerColor: 'white',
+      playerColor: color,
       opening: opening,
+      openingMoves: moves,
       lossCause: result == 'loss' ? (lossCause ?? 'resigned') : null,
       rating: rating,
       rated: rated,
@@ -82,16 +85,75 @@ void main() {
       for (var i = 0; i < 2; i++) g('win', opening: 'French-Defense'),
       for (var i = 0; i < 9; i++) g('loss', opening: 'Unknown-Opening'),
     ])!;
-    expect(recap.favoriteOpening, 'Sicilian-Defense');
-    expect(recap.favoriteOpeningGames, 6);
-    expect(recap.favoriteOpeningWinRate, 0.5);
-    expect(recap.bestOpening, 'Italian-Game');
-    expect(recap.bestOpeningWinRate, 0.8);
+    expect(recap.favoriteWhite!.family, 'Sicilian-Defense');
+    expect(recap.favoriteWhite!.games, 6);
+    expect(recap.favoriteWhite!.winRate, 0.5);
+    expect(recap.bestOpening!.family, 'Italian-Game');
+    expect(recap.bestOpening!.color, 'white');
+    expect(recap.bestOpening!.winRate, 0.8);
+  });
+
+  test('ouverture fétiche par couleur ; couleur peu jouée : pas d\'ouverture', () {
+    final recap = build([
+      for (var i = 0; i < 4; i++) g('win', opening: 'Italian-Game'),
+      for (var i = 0; i < 3; i++) g('loss', opening: 'Sicilian-Defense', color: 'black'),
+      g('win', opening: 'French-Defense', color: 'black'),
+    ])!;
+    expect(recap.favoriteWhite!.family, 'Italian-Game');
+    expect(recap.favoriteBlack!.family, 'Sicilian-Defense');
+    expect(recap.favoriteBlack!.color, 'black');
+    expect(recap.favoriteBlack!.winRate, 0);
+
+    // Moins de RecapService.minFavoriteGames parties avec une couleur.
+    final few = build([
+      for (var i = 0; i < 4; i++) g('win', opening: 'Italian-Game'),
+      for (var i = 0; i < 2; i++) g('win', opening: 'Sicilian-Defense', color: 'black'),
+    ])!;
+    expect(few.favoriteWhite, isNotNull);
+    expect(few.favoriteBlack, isNull);
+    expect(build([g('win'), g('win', color: 'black')])!.favoriteWhite, isNull);
+  });
+
+  test('même famille, deux couleurs : chiffres séparés', () {
+    final recap = build([
+      for (var i = 0; i < 5; i++) g('win', opening: 'Sicilian-Defense'),
+      for (var i = 0; i < 5; i++) g('loss', opening: 'Sicilian-Defense', color: 'black'),
+    ])!;
+    expect(recap.favoriteWhite!.winRate, 1);
+    expect(recap.favoriteBlack!.winRate, 0);
+    // Les deux couples sont les fétiches de leur couleur : pas d'arme
+    // secrète ; le point faible est la Sicilienne avec les noirs.
+    expect(recap.bestOpening, isNull);
+    expect(recap.weakOpening!.family, 'Sicilian-Defense');
+    expect(recap.weakOpening!.color, 'black');
+  });
+
+  test('suite la plus jouée, montrée sur l\'échiquier', () {
+    final recap = build([
+      g('win', moves: ['e4', 'c5', 'Nf3', 'd6', 'd4']),
+      g('win', moves: ['e4', 'c5', 'Nf3', 'd6', 'd4']),
+      g('win', moves: ['e4', 'c5', 'Nf3', 'Nc6', 'd4']),
+      g('win', moves: ['e4', 'c5', 'Nc3']),
+      g('win'),
+    ])!;
+    // 1.e4 c5 : 4 parties sur 4 ; 2.Cf3 : 3 sur 4 ; 2…d6 : 2 sur 4 (la
+    // moitié, gardé) ; 3.d4 : 2 sur 4.
+    expect(recap.favoriteWhite!.line, ['e4', 'c5', 'Nf3', 'd6', 'd4']);
+    expect(RecapService.commonLine([g('win', moves: ['d4']), g('win', moves: ['e4'])]), isEmpty);
+    // Suivie par 2 parties sur 8 (un quart) : gardée ; 2 sur 9 : non.
+    final spread = [
+      for (final reply in ['e5', 'e5', 'c5', 'Nf6', 'e6', 'g6', 'c6', 'f5']) g('win', moves: ['c4', reply]),
+    ];
+    expect(RecapService.commonLine(spread), ['c4', 'e5']);
+    expect(RecapService.commonLine([...spread, g('win', moves: ['c4', 'b6'])]), ['c4']);
+    expect(RecapService.commonLine([g('win')]), isEmpty);
+    expect(RecapService.commonLine([for (var i = 0; i < 3; i++) g('win', moves: List.filled(20, 'x'))], maxPlies: 4),
+        hasLength(4));
   });
 
   test('pas d\'ouverture « la plus réussie » si c\'est la favorite', () {
     final recap = build([for (var i = 0; i < 6; i++) g('win', opening: 'Italian-Game')])!;
-    expect(recap.favoriteOpening, 'Italian-Game');
+    expect(recap.favoriteWhite!.family, 'Italian-Game');
     expect(recap.bestOpening, isNull);
   });
 
@@ -129,9 +191,9 @@ void main() {
       // Pire encore, mais pas assez jouée.
       for (var i = 0; i < 3; i++) g('loss', opening: 'Scandinavian-Defense'),
     ])!;
-    expect(recap.weakOpening, 'French-Defense');
-    expect(recap.weakOpeningGames, 5);
-    expect(recap.weakOpeningWinRate, 0.2);
+    expect(recap.weakOpening!.family, 'French-Defense');
+    expect(recap.weakOpening!.games, 5);
+    expect(recap.weakOpening!.winRate, 0.2);
   });
 
   test('pas de point faible avec moins de deux ouvertures assez jouées', () {
@@ -169,5 +231,13 @@ void main() {
     expect(RecapService.scoreMood(0.5), ScoreMood.balanced);
     expect(RecapService.scoreMood(0.44), ScoreMood.tough);
     expect(RecapService.scoreMood(0.2), ScoreMood.learning);
+  });
+
+  test('pastille de la part de victoires : verte, grise ou rouge', () {
+    expect(RecapService.winRateTone(0.8), RateTone.good);
+    expect(RecapService.winRateTone(0.546), RateTone.good); // affiché 55 %
+    expect(RecapService.winRateTone(0.5), RateTone.neutral);
+    expect(RecapService.winRateTone(0.45), RateTone.neutral);
+    expect(RecapService.winRateTone(0.44), RateTone.bad);
   });
 }

@@ -51,6 +51,10 @@ class ChessBoardView extends StatelessWidget {
   /// Surlignage (translucide) des cases du dernier coup.
   static const Color lastMove = Color(0xA6F2C94C);
 
+  /// Pièces blanches (bordées de [blackPiece]) et pièces noires.
+  static const Color whitePiece = Color(0xFFFAFAFA);
+  static const Color blackPiece = Color(0xFF1A1A1A);
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -203,11 +207,11 @@ class _BoardPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = square * 0.05
           ..strokeJoin = StrokeJoin.round
-          ..color = const Color(0xFF1A1A1A),
+          ..color = ChessBoardView.blackPiece,
       ),
       center,
     );
-    _centered(canvas, glyph, style.copyWith(color: white ? const Color(0xFFFAFAFA) : const Color(0xFF1A1A1A)), center);
+    _centered(canvas, glyph, style.copyWith(color: white ? ChessBoardView.whitePiece : ChessBoardView.blackPiece), center);
   }
 
   void _paintArrow(Canvas canvas, double square, BoardArrow arrow) {
