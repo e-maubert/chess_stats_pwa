@@ -30,6 +30,12 @@ class StorySlide {
   final double? countTo;
   final String Function(double value)? countFormat;
 
+  /// Élément animé affiché à la place de [value] (qui reste son texte pour
+  /// les lecteurs d'écran et la taille), ex. une roulette ; le reste de la
+  /// diapositive apparaît après [revealAfter].
+  final Widget? valueWidget;
+  final Duration? revealAfter;
+
   const StorySlide({
     this.illustration,
     this.label,
@@ -42,6 +48,8 @@ class StorySlide {
     this.smallValue = false,
     this.countTo,
     this.countFormat,
+    this.valueWidget,
+    this.revealAfter,
   }) : assert((countTo == null) == (countFormat == null) && (countTo == null || value != null));
 
   bool get counts => countTo != null;
@@ -258,8 +266,15 @@ class _SlideContent extends StatelessWidget {
                     ? text.displayLarge
                     : text.displaySmall)
             ?.copyWith(color: color, fontWeight: FontWeight.w900);
-    // Réglage « réduire les animations » : valeur affichée d'emblée.
-    final counts = slide.counts && !MediaQuery.of(context).disableAnimations;
+    // Réglage « réduire les animations » : tout affiché d'emblée.
+    final animate = !MediaQuery.of(context).disableAnimations;
+    final counts = slide.counts && animate;
+    // Délai avant l'apparition du reste : le compte, ou l'élément animé.
+    final revealAfter = !animate
+        ? null
+        : counts
+            ? countDuration
+            : slide.revealAfter;
 
     Widget content(double count, double reveal) {
       final rest = <Widget>[
@@ -315,12 +330,14 @@ class _SlideContent extends StatelessWidget {
               // Lecteurs d'écran : la valeur finale, pas le défilement.
               label: slide.value,
               child: ExcludeSemantics(
-                excluding: counts,
-                child: Text(
-                  counts && count < 1 ? slide.countFormat!(slide.countTo! * count) : slide.value!,
-                  style: valueStyle,
-                  textAlign: TextAlign.center,
-                ),
+                excluding: counts || slide.valueWidget != null,
+                child: slide.valueWidget != null
+                    ? DefaultTextStyle.merge(style: valueStyle, textAlign: TextAlign.center, child: slide.valueWidget!)
+                    : Text(
+                        counts && count < 1 ? slide.countFormat!(slide.countTo! * count) : slide.value!,
+                        style: valueStyle,
+                        textAlign: TextAlign.center,
+                      ),
               ),
             ),
           ],
@@ -338,8 +355,8 @@ class _SlideContent extends StatelessWidget {
       );
     }
 
-    final total = countDuration + revealDuration;
-    final countShare = countDuration.inMilliseconds / total.inMilliseconds;
+    final total = (revealAfter ?? Duration.zero) + revealDuration;
+    final countShare = (revealAfter ?? Duration.zero).inMilliseconds / total.inMilliseconds;
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 48, 28, 64),
       // Entrée de la valeur en grossissant, à chaque diapositive.
@@ -350,7 +367,7 @@ class _SlideContent extends StatelessWidget {
         builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
         child: Center(
           child: SingleChildScrollView(
-            child: counts
+            child: revealAfter != null
                 ? TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
                     duration: total,

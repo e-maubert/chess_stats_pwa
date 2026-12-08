@@ -15,11 +15,13 @@ import '../theme/app_theme.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/opening_line_board.dart';
 import '../widgets/player_app_bar_title.dart';
+import '../widgets/rating_curve.dart';
 import '../widgets/result_badges.dart';
 import '../widgets/share_player.dart';
 import '../widgets/stats_filter_selectors.dart';
 import '../widgets/story_slides.dart';
 import '../widgets/theme_toggle_button.dart';
+import '../widgets/time_class_roulette.dart';
 import 'stats_screen.dart';
 
 /// Bilan du dernier mois, en diapositives, entre la recherche et la page
@@ -169,19 +171,10 @@ class RecapScreen extends StatelessWidget {
     ];
 
     // 3. Cadence et classement.
+    // Roulette des cadences qui s'arrête sur la plus jouée, puis la courbe
+    // du classement (ou, sans courbe, le niveau des adversaires).
     if (recap.favoriteTimeClass != null) {
-      final change = recap.ratingChange;
-      slides.add(StorySlide(
-        label: l10n.recapTimeClassLabel,
-        value: recap.favoriteTimeClass == 'daily'
-            ? l10n.recapTimeClassDaily
-            : FilterLabels.timeClass(recap.favoriteTimeClass, l10n),
-        details: [
-          l10n.recapGamesCount(recap.favoriteTimeClassGames),
-          if (change != null) l10n.recapRatingChange(change > 0 ? '+$change' : '$change'),
-          if (recap.peakRating != null) l10n.recapPeakRating(recap.peakRating!),
-        ],
-      ));
+      slides.add(_timeClassSlide(l10n, recap));
     }
 
     // 4. Série de victoires.
@@ -225,7 +218,8 @@ class RecapScreen extends StatelessWidget {
       ));
     }
     if (recap.bestOpening != null) {
-      slides.add(_openingSlide(l10n, l10n.recapBestOpeningLabel, recap.bestOpening!, opening, percent, AppTheme.winBadge));
+      slides.add(
+          _openingSlide(l10n, l10n.recapBestOpeningLabel, recap.bestOpening!, opening, percent, AppTheme.winBadge));
     }
 
     // 6. Habitudes de jeu.
@@ -257,7 +251,8 @@ class RecapScreen extends StatelessWidget {
 
     // 8. Point faible : l'ouverture assez jouée la moins réussie.
     if (recap.weakOpening != null) {
-      slides.add(_openingSlide(l10n, l10n.recapWeakOpeningLabel, recap.weakOpening!, opening, percent, AppTheme.lossBadge));
+      slides.add(
+          _openingSlide(l10n, l10n.recapWeakOpeningLabel, recap.weakOpening!, opening, percent, AppTheme.lossBadge));
     }
 
     return slides..add(outro);
@@ -292,6 +287,78 @@ class RecapScreen extends StatelessWidget {
           ),
         ),
       );
+
+  /// Cadences de la roulette, dans l'ordre du rouleau.
+  static const List<String> _rouletteTimeClasses = ['bullet', 'blitz', 'rapid', 'daily'];
+
+  static String _timeClassName(AppLocalizations l10n, String timeClass) =>
+      timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n);
+
+  /// « Ta cadence préférée » : roulette, puis courbe du classement en fin
+  /// de journée et variation en pastille ; sans courbe (parties non
+  /// classées, une seule journée), les chiffres en texte ou le niveau des
+  /// adversaires.
+  static StorySlide _timeClassSlide(AppLocalizations l10n, PlayerRecap recap) {
+    final timeClass = recap.favoriteTimeClass!;
+    final selected = _rouletteTimeClasses.indexOf(timeClass);
+    final change = recap.ratingChange;
+    final curve = recap.ratingCurve;
+    final changeText = change == null ? null : l10n.recapRatingChange(change > 0 ? '+$change' : '$change');
+    return StorySlide(
+      label: l10n.recapTimeClassLabel,
+      value: _timeClassName(l10n, timeClass),
+      valueWidget: selected < 0
+          ? null
+          : TimeClassRoulette(
+              options: [for (final t in _rouletteTimeClasses) _timeClassName(l10n, t)],
+              selected: selected,
+            ),
+      revealAfter: selected < 0 ? null : TimeClassRoulette.duration,
+      highlight: !recap.hasRatingCurve
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...[
+                  RatingCurve(
+                    ratings: [for (final point in curve) point.rating],
+                    // Tracée une fois la roulette arrêtée et la diapositive
+                    // apparue.
+                    delay: TimeClassRoulette.duration + const Duration(milliseconds: 300),
+                    semanticLabel: l10n.recapRatingCurve(
+                      curve.first.rating,
+                      curve.last.rating,
+                      curve.map((p) => p.rating).reduce((a, b) => a < b ? a : b),
+                      recap.peakRating!,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (change != null)
+                    ResultBadge(
+                      changeText!,
+                      change > 0
+                          ? AppTheme.winBadge
+                          : change < 0
+                              ? AppTheme.lossBadge
+                              : AppTheme.drawBadge,
+                    ),
+                ],
+              ],
+            ),
+      details: [
+        l10n.recapGamesCount(recap.favoriteTimeClassGames),
+        if (!recap.hasRatingCurve) ...[
+          if (changeText != null) changeText,
+          if (recap.peakRating != null) l10n.recapPeakRating(recap.peakRating!),
+          if (change == null && recap.opponentAverage != null) ...[
+            l10n.recapOpponentLevel(recap.opponentAverage!),
+            if (recap.strongestOpponent! > recap.opponentAverage!)
+              l10n.recapStrongestOpponent(recap.strongestOpponent!),
+          ],
+        ],
+      ],
+    );
+  }
 
   /// Nombre entier en cours de défilement (effet compteur).
   static String _whole(double value) => '${value.round()}';
@@ -382,8 +449,7 @@ class _PlayerAvatar extends StatelessWidget {
                     // refuse de la lire directement.
                     webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                     errorBuilder: (_, __, ___) => initial,
-                    frameBuilder: (_, child, frame, synchronous) =>
-                        synchronous || frame != null ? child : initial,
+                    frameBuilder: (_, child, frame, synchronous) => synchronous || frame != null ? child : initial,
                   ),
           ),
         ),

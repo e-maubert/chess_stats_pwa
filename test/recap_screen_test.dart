@@ -5,7 +5,9 @@ import 'package:chess_stats_pwa/screens/recap_screen.dart';
 import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
+import 'package:chess_stats_pwa/widgets/rating_curve.dart';
 import 'package:chess_stats_pwa/widgets/story_slides.dart';
+import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -20,7 +22,15 @@ class _EmptySource implements MonthlyGamesSource {
 
 final _now = DateTime.utc(2026, 11, 19, 12);
 
-CountryGame _game(String result, int daysAgo, {String opponent = 'x', bool rated = true, String color = 'white'}) =>
+CountryGame _game(
+  String result,
+  int daysAgo, {
+  String opponent = 'x',
+  bool rated = true,
+  String color = 'white',
+  int rating = 1500,
+  int? opponentRating,
+}) =>
     CountryGame(
       opponent: opponent,
       timeClass: 'blitz',
@@ -28,7 +38,8 @@ CountryGame _game(String result, int daysAgo, {String opponent = 'x', bool rated
       playerColor: color,
       opening: 'Italian-Game',
       lossCause: result == 'loss' ? 'timeout' : null,
-      rating: 1500,
+      rating: rating,
+      opponentRating: opponentRating,
       rated: rated,
       endTime: _now.subtract(Duration(days: daysAgo)),
     );
@@ -168,5 +179,35 @@ void main() {
     await _pump(tester, [_game('win', 1), _game('win', 2, color: 'black')]);
     final slides = tester.widget<StorySlides>(find.byType(StorySlides)).slides;
     expect(slides.map((s) => s.label), isNot(contains('Tes ouvertures fétiches')));
+  });
+
+  testWidgets('cadence : roulette arrêtée sur la plus jouée, courbe et variation', (tester) async {
+    await _pump(tester, [
+      _game('win', 3, rating: 1500),
+      _game('win', 2, rating: 1520),
+      _game('win', 1, rating: 1545),
+    ]);
+    for (var i = 0; i < 3; i++) {
+      await _next(tester);
+    }
+    expect(find.text('Ta cadence préférée'), findsOneWidget);
+    expect(find.byType(TimeClassRoulette), findsOneWidget);
+    expect(find.byType(RatingCurve), findsOneWidget);
+    expect(find.text('Classement : +45 sur le mois'), findsOneWidget);
+    expect(find.text('1545'), findsOneWidget);
+  });
+
+  testWidgets('cadence sans parties classées : niveau des adversaires', (tester) async {
+    await _pump(tester, [
+      _game('win', 2, rated: false, opponentRating: 1180),
+      _game('loss', 1, rated: false, opponentRating: 1320),
+    ]);
+    final slide = tester
+        .widget<StorySlides>(find.byType(StorySlides))
+        .slides
+        .firstWhere((s) => s.label == 'Ta cadence préférée');
+    expect(slide.highlight, isNull);
+    expect(slide.details, contains('Tu affrontes des joueurs autour de 1250'));
+    expect(slide.details, contains('Ton adversaire le plus fort : 1320'));
   });
 }

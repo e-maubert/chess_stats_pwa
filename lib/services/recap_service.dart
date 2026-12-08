@@ -51,6 +51,9 @@ class RecapOpening {
   bool get white => color == 'white';
 }
 
+/// Classement en fin de journée.
+typedef RatingPoint = ({DateTime day, int rating});
+
 class PlayerRecap {
   final int games;
   final int wins;
@@ -80,6 +83,20 @@ class PlayerRecap {
   final int? ratingChange;
   final int? peakRating;
 
+  /// Classement de la cadence la plus jouée en fin de chaque journée jouée
+  /// (parties classées), du plus ancien au plus récent : la courbe du
+  /// bilan. Vide sans parties classées.
+  final List<RatingPoint> ratingCurve;
+
+  /// Classement moyen (arrondi) et plus haut des adversaires dans la
+  /// cadence la plus jouée ; null si inconnus. Montrés quand il n'y a pas
+  /// de courbe (parties non classées).
+  final int? opponentAverage;
+  final int? strongestOpponent;
+
+  /// Assez de journées pour tracer une courbe.
+  bool get hasRatingCurve => ratingCurve.length >= 2;
+
   /// Heure de début (0 à 23) la plus fréquente.
   final int? favoriteHour;
 
@@ -108,6 +125,9 @@ class PlayerRecap {
     this.longestWinStreak = 0,
     this.ratingChange,
     this.peakRating,
+    this.ratingCurve = const [],
+    this.opponentAverage,
+    this.strongestOpponent,
     this.favoriteHour,
     this.busiestDay,
     this.busiestDayGames = 0,
@@ -296,7 +316,8 @@ class RecapService {
     double scoreOf(OpeningFamilyStats o) => (o.wins + o.draws / 2) / o.totalGames;
     final byColor = {
       for (final color in const ['white', 'black'])
-        color: OpeningStatsService.aggregate(games, playerColor: color).where((o) => o.name != _unknownOpening).toList(),
+        color:
+            OpeningStatsService.aggregate(games, playerColor: color).where((o) => o.name != _unknownOpening).toList(),
     };
     RecapOpening opening(OpeningFamilyStats o, String color) => RecapOpening(
           family: o.name,
@@ -338,6 +359,11 @@ class RecapService {
           });
     final showWeak = weak != null && scoreOf(weak.stats) < scoreOf(best!.stats);
 
+    DateTime? localDay(CountryGame g) {
+      final end = g.endTime?.toLocal();
+      return end == null ? null : DateTime(end.year, end.month, end.day);
+    }
+
     // Ordre chronologique pour la série et le classement.
     final chronological = games.where((g) => g.endTime != null).toList()
       ..sort((a, b) => a.endTime!.compareTo(b.endTime!));
@@ -349,23 +375,37 @@ class RecapService {
       if (streak > longest) longest = streak;
     }
 
+    // Parties classées de la cadence la plus jouée.
+    bool counts(CountryGame g) => g.timeClass == favoriteTimeClass && g.rated && g.rating != null;
     final ratings = [
       for (final game in chronological)
-        if (game.timeClass == favoriteTimeClass && game.rated && game.rating != null) game.rating!,
+        if (counts(game)) game.rating!,
+    ];
+
+    // Courbe : dernier classement de chaque journée (parties dans l'ordre
+    // chronologique, la dernière du jour l'emporte).
+    final ratingByDay = <DateTime, int>{};
+    for (final game in chronological) {
+      if (!counts(game)) continue;
+      final day = (dayOf ?? localDay)(game);
+      if (day != null) ratingByDay[day] = game.rating!;
+    }
+    final ratingCurve = [
+      for (final entry in ratingByDay.entries) (day: entry.key, rating: entry.value),
+    ]..sort((a, b) => a.day.compareTo(b.day));
+
+    // Niveau des adversaires dans la cadence la plus jouée.
+    final opponentRatings = [
+      for (final game in games)
+        if (game.timeClass == favoriteTimeClass && game.opponentRating != null) game.opponentRating!,
     ];
 
     // Heure favorite.
     final hours = PlayingHoursService.aggregate(games, hourOf: hourOf);
-    final favoriteHour = hours.every((h) => h.games == 0)
-        ? null
-        : hours.reduce((a, b) => b.games > a.games ? b : a).hour;
+    final favoriteHour =
+        hours.every((h) => h.games == 0) ? null : hours.reduce((a, b) => b.games > a.games ? b : a).hour;
 
     // Jour le plus chargé.
-    DateTime? localDay(CountryGame g) {
-      final end = g.endTime?.toLocal();
-      return end == null ? null : DateTime(end.year, end.month, end.day);
-    }
-
     final byDay = <DateTime, int>{};
     for (final game in games) {
       final day = (dayOf ?? localDay)(game);
@@ -391,7 +431,8 @@ class RecapService {
       if (record.games < 2) continue;
       if (topOpponent == null ||
           record.games > topOpponent.games ||
-          (record.games == topOpponent.games && record.name.toLowerCase().compareTo(topOpponent.name.toLowerCase()) < 0)) {
+          (record.games == topOpponent.games &&
+              record.name.toLowerCase().compareTo(topOpponent.name.toLowerCase()) < 0)) {
         topOpponent = record;
       }
     }
@@ -409,6 +450,10 @@ class RecapService {
       longestWinStreak: longest,
       ratingChange: ratings.isEmpty ? null : ratings.last - ratings.first,
       peakRating: ratings.isEmpty ? null : ratings.reduce((a, b) => a > b ? a : b),
+      ratingCurve: ratingCurve,
+      opponentAverage:
+          opponentRatings.isEmpty ? null : (opponentRatings.reduce((a, b) => a + b) / opponentRatings.length).round(),
+      strongestOpponent: opponentRatings.isEmpty ? null : opponentRatings.reduce((a, b) => a > b ? a : b),
       favoriteHour: favoriteHour,
       busiestDay: busiestDay,
       busiestDayGames: busiestDay == null ? 0 : byDay[busiestDay]!,
