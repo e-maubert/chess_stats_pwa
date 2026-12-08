@@ -385,4 +385,40 @@ void main() {
     ])!;
     expect(recap.playTime, const Duration(minutes: 15));
   });
+
+  test('heures : meilleure heure et heure à éviter, seulement si assez de parties', () {
+    final recap = build([
+      for (var i = 0; i < 5; i++) g('win', day: i + 1, hour: 18),
+      for (var i = 0; i < 4; i++) g('loss', day: i + 1, hour: 2),
+      g('win', day: 6, hour: 2),
+      // Trop peu de parties à 10 h pour juger.
+      g('loss', day: 7, hour: 10),
+    ])!;
+    expect(recap.hours, hasLength(24));
+    expect(recap.hours[18].games, 5);
+    expect(recap.bestHour!.hour, 18);
+    expect(recap.worstHour!.hour, 2);
+
+    // Une seule heure assez jouée : pas d'heure à éviter.
+    final single = build([for (var i = 0; i < 5; i++) g('win', day: i + 1, hour: 18)])!;
+    expect(single.bestHour!.hour, 18);
+    expect(single.worstHour, isNull);
+
+    // Toutes les heures sous 50 % : pas de « meilleure heure ».
+    final losing = build([for (var i = 0; i < 5; i++) g('loss', day: i + 1, hour: 9)])!;
+    expect(losing.bestHour, isNull);
+
+    // Une heure à 5 parties sur 200 (moins de 3 %) n'est pas jugée.
+    final busy = build([
+      for (var i = 0; i < 195; i++) g(i.isEven ? 'win' : 'loss', day: i % 28 + 1, hour: 20),
+      for (var i = 0; i < 5; i++) g('win', day: i + 1, hour: 3),
+    ])!;
+    expect(busy.bestHour!.hour, 20);
+  });
+
+  test('jour de la semaine préféré', () {
+    // 2, 9 et 16 novembre 2026 : des lundis ; le 3 : un mardi.
+    final recap = build([g('win', day: 2), g('win', day: 9), g('win', day: 16), g('win', day: 3)])!;
+    expect(recap.favoriteWeekday, DateTime.monday);
+  });
 }

@@ -882,14 +882,28 @@
       }
     }
   },
-  "recapBusiestDay": "Busiest day: {date}, {count, plural, one{{count} game} other{{count} games}}",
-  "@recapBusiestDay": {
+  "recapTileBestHour": "best hour · {score}",
+  "@recapTileBestHour": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTileWorstHour": "hour to avoid · {score}",
+  "@recapTileWorstHour": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTileFavoriteWeekday": "your favourite day",
+  "recapTileBusiestDay": "games on {date}",
+  "@recapTileBusiestDay": {
     "placeholders": {
       "date": {
         "type": "String"
-      },
-      "count": {
-        "type": "num"
       }
     }
   },

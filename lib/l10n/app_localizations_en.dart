@@ -1331,14 +1331,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recapBusiestDay(String date, num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count games',
-      one: '$count game',
-    );
-    return 'Busiest day: $date, $_temp0';
+  String recapTileBestHour(String score) {
+    return 'best hour · $score';
+  }
+
+  @override
+  String recapTileWorstHour(String score) {
+    return 'hour to avoid · $score';
+  }
+
+  @override
+  String get recapTileFavoriteWeekday => 'your favourite day';
+
+  @override
+  String recapTileBusiestDay(String date) {
+    return 'games on $date';
   }
 
   @override

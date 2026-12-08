@@ -8,6 +8,7 @@ import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/rating_curve.dart';
 import 'package:chess_stats_pwa/widgets/story_slides.dart';
 import 'package:chess_stats_pwa/widgets/activity_calendar.dart';
+import 'package:chess_stats_pwa/widgets/hour_dial.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/stat_tiles.dart';
 import 'package:chess_stats_pwa/widgets/streak_ladder.dart';
@@ -266,5 +267,21 @@ void main() {
     expect(slide.valueExtra, isA<ActivityCalendar>());
     final tiles = (slide.highlight! as StatTiles).tiles;
     expect(tiles.map((t) => (t.value, t.label)), [('4/30', 'jours actifs'), ('3', "jours d'affilée")]);
+  });
+
+  testWidgets('heure préférée : cadran et tuiles', (tester) async {
+    await _pump(tester, [for (var i = 1; i <= 6; i++) _game('win', i)]);
+    final slide = tester
+        .widget<StorySlides>(find.byType(StorySlides))
+        .slides
+        .firstWhere((s) => s.label == 'Ton heure préférée pour jouer');
+    expect(slide.valueExtra, isA<HourDial>());
+    final tiles = (slide.highlight! as StatTiles).tiles;
+    expect(tiles.first.label, startsWith('meilleure heure'));
+    expect(tiles.first.accent, isNotNull);
+    // 6 parties, une par jour : pas de journée record, le jour préféré
+    // complète.
+    expect(tiles, hasLength(2));
+    expect(tiles.last.label, 'ton jour préféré');
   });
 }

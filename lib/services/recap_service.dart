@@ -159,6 +159,23 @@ class PlayerRecap {
 
   /// Jour le plus chargé et son nombre de parties.
   final DateTime? busiestDay;
+
+  /// Parties et résultats de chacune des 24 heures (vide sans heure connue).
+  final List<HourStats> hours;
+
+  /// Heure assez jouée où le joueur réussit le mieux (au moins 50 %), et
+  /// celle où il réussit le moins (moins de 50 %) ; null sinon.
+  final HourStats? bestHour;
+  final HourStats? worstHour;
+
+  /// Jour de la semaine le plus joué (1 = lundi … 7 = dimanche), null sans
+  /// date.
+  final int? favoriteWeekday;
+
+  /// Part minimale des parties pour juger une heure (en plus de
+  /// [PlayingHoursService.minGames]) : une heure à 5 parties sur 600 ne
+  /// dit rien.
+  static const double judgedHourShare = 0.03;
   final int busiestDayGames;
 
   /// Parties par jour sur les [activityDays] derniers jours, du plus ancien
@@ -206,6 +223,10 @@ class PlayerRecap {
     this.strongestOpponent,
     this.favoriteHour,
     this.busiestDay,
+    this.hours = const [],
+    this.bestHour,
+    this.worstHour,
+    this.favoriteWeekday,
     this.busiestDayGames = 0,
     this.dailyGames = const [],
     this.lastDay,
@@ -500,8 +521,19 @@ class RecapService {
 
     // Heure favorite.
     final hours = PlayingHoursService.aggregate(games, hourOf: hourOf);
-    final favoriteHour =
-        hours.every((h) => h.games == 0) ? null : hours.reduce((a, b) => b.games > a.games ? b : a).hour;
+    final noHour = hours.every((h) => h.games == 0);
+    final favoriteHour = noHour ? null : hours.reduce((a, b) => b.games > a.games ? b : a).hour;
+    // Meilleure heure et heure à éviter, seulement si elles disent vraiment
+    // quelque chose (au-dessus / en dessous de 50 %).
+    final total = hours.fold(0, (sum, h) => sum + h.games);
+    final minGames = (total * PlayerRecap.judgedHourShare).ceil();
+    final extremes = PlayingHoursService.bestAndWorst([
+      for (final h in hours)
+        if (h.games >= minGames) h,
+    ]);
+    final bestHour = extremes != null && extremes.best.score >= 0.5 ? extremes.best : null;
+    final worst = extremes?.worst;
+    final worstHour = worst != null && worst.score < 0.5 && worst.hour != extremes!.best.hour ? worst : null;
 
     // Jour le plus chargé.
     final byDay = <DateTime, int>{};
@@ -571,6 +603,10 @@ class RecapService {
       strongestOpponent: opponentRatings.isEmpty ? null : opponentRatings.reduce((a, b) => a > b ? a : b),
       favoriteHour: favoriteHour,
       busiestDay: busiestDay,
+      hours: noHour ? const [] : hours,
+      bestHour: bestHour,
+      worstHour: worstHour,
+      favoriteWeekday: _favoriteWeekday(byDay),
       busiestDayGames: busiestDay == null ? 0 : byDay[busiestDay]!,
       dailyGames: daily,
       lastDay: lastDay,
@@ -638,6 +674,21 @@ class RecapService {
     final uri = url == null ? null : Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https') return null;
     return uri.host == 'chess.com' || uri.host.endsWith('.chess.com') ? url : null;
+  }
+
+  /// Jour de la semaine qui totalise le plus de parties (à égalité, le
+  /// premier de la semaine).
+  static int? _favoriteWeekday(Map<DateTime, int> byDay) {
+    if (byDay.isEmpty) return null;
+    final byWeekday = List.filled(8, 0);
+    for (final MapEntry(key: day, value: count) in byDay.entries) {
+      byWeekday[day.weekday] += count;
+    }
+    var best = 1;
+    for (var weekday = 2; weekday <= 7; weekday++) {
+      if (byWeekday[weekday] > byWeekday[best]) best = weekday;
+    }
+    return best;
   }
 
   /// Plus longue suite de jours consécutifs avec au moins une partie.
