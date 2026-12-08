@@ -758,8 +758,73 @@
     }
   },
   "recapStreakLabel": "Longest winning streak",
-  "recapStreakCaption": "wins in a row",
-  "recapStreakCaptionHot": "wins in a row. Unstoppable!",
+  "recapStreakTier0": "wins in a row. Double!",
+  "recapStreakTier1": "wins in a row. Bullseye!",
+  "recapStreakTier2": "wins in a row. Heating up!",
+  "recapStreakTier3": "wins in a row. Lift-off!",
+  "recapStreakTier4": "wins in a row. Unstoppable!",
+  "recapStreakTier5": "wins in a row. Eruption!",
+  "recapStreakTier6": "wins in a row. King of the board!",
+  "recapStreakNextTier": "Next level: {emoji} at {wins} wins in a row",
+  "@recapStreakNextTier": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "recapStreakDays": "From {start} to {end}",
+  "@recapStreakDays": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "recapStreakDay": "On {date}",
+  "@recapStreakDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recapStreakOngoing": "And the streak goes on!",
+  "recapStreakGain": "{gain} rating points",
+  "@recapStreakGain": {
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBestWinLabel": "Strongest opponent beaten",
+  "recapBestWinOpenGame": "View the game on chess.com",
+  "recapBestWinRating": "{rating} in {timeClass}",
+  "@recapBestWinRating": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      },
+      "timeClass": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBestWinGap": "{gap} points above you",
+  "@recapBestWinGap": {
+    "placeholders": {
+      "gap": {
+        "type": "int"
+      }
+    }
+  },
   "recapOpeningLabel": "Your go-to openings",
   "recapOpeningMoves": "First moves: {moves}",
   "@recapOpeningMoves": {

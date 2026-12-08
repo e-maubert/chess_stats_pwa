@@ -1342,17 +1342,101 @@ abstract class AppLocalizations {
   /// **'Longest winning streak'**
   String get recapStreakLabel;
 
-  /// No description provided for @recapStreakCaption.
+  /// No description provided for @recapStreakTier0.
   ///
   /// In en, this message translates to:
-  /// **'wins in a row'**
-  String get recapStreakCaption;
+  /// **'wins in a row. Double!'**
+  String get recapStreakTier0;
 
-  /// No description provided for @recapStreakCaptionHot.
+  /// No description provided for @recapStreakTier1.
+  ///
+  /// In en, this message translates to:
+  /// **'wins in a row. Bullseye!'**
+  String get recapStreakTier1;
+
+  /// No description provided for @recapStreakTier2.
+  ///
+  /// In en, this message translates to:
+  /// **'wins in a row. Heating up!'**
+  String get recapStreakTier2;
+
+  /// No description provided for @recapStreakTier3.
+  ///
+  /// In en, this message translates to:
+  /// **'wins in a row. Lift-off!'**
+  String get recapStreakTier3;
+
+  /// No description provided for @recapStreakTier4.
   ///
   /// In en, this message translates to:
   /// **'wins in a row. Unstoppable!'**
-  String get recapStreakCaptionHot;
+  String get recapStreakTier4;
+
+  /// No description provided for @recapStreakTier5.
+  ///
+  /// In en, this message translates to:
+  /// **'wins in a row. Eruption!'**
+  String get recapStreakTier5;
+
+  /// No description provided for @recapStreakTier6.
+  ///
+  /// In en, this message translates to:
+  /// **'wins in a row. King of the board!'**
+  String get recapStreakTier6;
+
+  /// No description provided for @recapStreakNextTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Next level: {emoji} at {wins} wins in a row'**
+  String recapStreakNextTier(String emoji, int wins);
+
+  /// No description provided for @recapStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'From {start} to {end}'**
+  String recapStreakDays(String start, String end);
+
+  /// No description provided for @recapStreakDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On {date}'**
+  String recapStreakDay(String date);
+
+  /// No description provided for @recapStreakOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'And the streak goes on!'**
+  String get recapStreakOngoing;
+
+  /// No description provided for @recapStreakGain.
+  ///
+  /// In en, this message translates to:
+  /// **'{gain} rating points'**
+  String recapStreakGain(String gain);
+
+  /// No description provided for @recapBestWinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Strongest opponent beaten'**
+  String get recapBestWinLabel;
+
+  /// No description provided for @recapBestWinOpenGame.
+  ///
+  /// In en, this message translates to:
+  /// **'View the game on chess.com'**
+  String get recapBestWinOpenGame;
+
+  /// No description provided for @recapBestWinRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} in {timeClass}'**
+  String recapBestWinRating(int rating, String timeClass);
+
+  /// No description provided for @recapBestWinGap.
+  ///
+  /// In en, this message translates to:
+  /// **'{gap} points above you'**
+  String recapBestWinGap(int gap);
 
   /// No description provided for @recapOpeningLabel.
   ///

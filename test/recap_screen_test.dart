@@ -7,6 +7,7 @@ import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/rating_curve.dart';
 import 'package:chess_stats_pwa/widgets/story_slides.dart';
+import 'package:chess_stats_pwa/widgets/streak_ladder.dart';
 import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,7 @@ CountryGame _game(
   String color = 'white',
   int rating = 1500,
   int? opponentRating,
+  String? url,
 }) =>
     CountryGame(
       opponent: opponent,
@@ -41,6 +43,7 @@ CountryGame _game(
       rating: rating,
       opponentRating: opponentRating,
       rated: rated,
+      url: url,
       endTime: _now.subtract(Duration(days: daysAgo)),
     );
 
@@ -209,5 +212,31 @@ void main() {
     expect(slide.highlight, isNull);
     expect(slide.details, contains('Tu affrontes des joueurs autour de 1250'));
     expect(slide.details, contains('Ton adversaire le plus fort : 1320'));
+  });
+
+  testWidgets('série de victoires : paliers, dates et plus belle victoire', (tester) async {
+    await _pump(tester, [
+      _game('win', 3, opponent: 'Alice', opponentRating: 1700, url: 'https://www.chess.com/game/live/1'),
+      _game('win', 2, opponent: 'Bob', opponentRating: 1400),
+      _game('win', 1, opponent: 'Carl', opponentRating: 1450),
+    ]);
+    final slide = tester
+        .widget<StorySlides>(find.byType(StorySlides))
+        .slides
+        .firstWhere((s) => s.label == 'Plus longue série de victoires');
+    expect(slide.valueExtra, isA<StreakLadder>());
+    // 3 victoires : palier 🎯, et 🔥 (5) à portée.
+    expect(slide.caption, "victoires d'affilée. Dans le mille !");
+    expect(slide.details, contains("Palier suivant : 🔥 à 5 victoires d'affilée"));
+    expect(slide.details, contains('Et la série continue !'));
+    expect(slide.details.first, startsWith('Du '));
+    expect(slide.highlight, isNotNull);
+  });
+
+  testWidgets('une seule victoire : diapositive de la plus belle victoire', (tester) async {
+    await _pump(tester, [_game('win', 2, opponent: 'Alice', opponentRating: 1700), _game('loss', 1)]);
+    final labels = tester.widget<StorySlides>(find.byType(StorySlides)).slides.map((s) => s.label);
+    expect(labels, contains('Adversaire le plus fort vaincu'));
+    expect(labels, isNot(contains('Plus longue série de victoires')));
   });
 }

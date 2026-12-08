@@ -1215,10 +1215,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recapStreakLabel => 'Longest winning streak';
 
   @override
-  String get recapStreakCaption => 'wins in a row';
+  String get recapStreakTier0 => 'wins in a row. Double!';
 
   @override
-  String get recapStreakCaptionHot => 'wins in a row. Unstoppable!';
+  String get recapStreakTier1 => 'wins in a row. Bullseye!';
+
+  @override
+  String get recapStreakTier2 => 'wins in a row. Heating up!';
+
+  @override
+  String get recapStreakTier3 => 'wins in a row. Lift-off!';
+
+  @override
+  String get recapStreakTier4 => 'wins in a row. Unstoppable!';
+
+  @override
+  String get recapStreakTier5 => 'wins in a row. Eruption!';
+
+  @override
+  String get recapStreakTier6 => 'wins in a row. King of the board!';
+
+  @override
+  String recapStreakNextTier(String emoji, int wins) {
+    return 'Next level: $emoji at $wins wins in a row';
+  }
+
+  @override
+  String recapStreakDays(String start, String end) {
+    return 'From $start to $end';
+  }
+
+  @override
+  String recapStreakDay(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String get recapStreakOngoing => 'And the streak goes on!';
+
+  @override
+  String recapStreakGain(String gain) {
+    return '$gain rating points';
+  }
+
+  @override
+  String get recapBestWinLabel => 'Strongest opponent beaten';
+
+  @override
+  String get recapBestWinOpenGame => 'View the game on chess.com';
+
+  @override
+  String recapBestWinRating(int rating, String timeClass) {
+    return '$rating in $timeClass';
+  }
+
+  @override
+  String recapBestWinGap(int gap) {
+    return '$gap points above you';
+  }
 
   @override
   String get recapOpeningLabel => 'Your go-to openings';

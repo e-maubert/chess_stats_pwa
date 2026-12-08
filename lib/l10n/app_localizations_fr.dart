@@ -1213,10 +1213,65 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recapStreakLabel => 'Plus longue série de victoires';
 
   @override
-  String get recapStreakCaption => 'victoires d\'affilée';
+  String get recapStreakTier0 => 'victoires d\'affilée. Doublé !';
 
   @override
-  String get recapStreakCaptionHot => 'victoires d\'affilée. Inarrêtable !';
+  String get recapStreakTier1 => 'victoires d\'affilée. Dans le mille !';
+
+  @override
+  String get recapStreakTier2 => 'victoires d\'affilée. Tu chauffes !';
+
+  @override
+  String get recapStreakTier3 => 'victoires d\'affilée. Décollage !';
+
+  @override
+  String get recapStreakTier4 => 'victoires d\'affilée. Inarrêtable !';
+
+  @override
+  String get recapStreakTier5 => 'victoires d\'affilée. En éruption !';
+
+  @override
+  String get recapStreakTier6 =>
+      'victoires d\'affilée. Le roi de l\'échiquier !';
+
+  @override
+  String recapStreakNextTier(String emoji, int wins) {
+    return 'Palier suivant : $emoji à $wins victoires d\'affilée';
+  }
+
+  @override
+  String recapStreakDays(String start, String end) {
+    return 'Du $start au $end';
+  }
+
+  @override
+  String recapStreakDay(String date) {
+    return 'Le $date';
+  }
+
+  @override
+  String get recapStreakOngoing => 'Et la série continue !';
+
+  @override
+  String recapStreakGain(String gain) {
+    return '$gain points de classement';
+  }
+
+  @override
+  String get recapBestWinLabel => 'Adversaire le plus fort vaincu';
+
+  @override
+  String get recapBestWinOpenGame => 'Voir la partie sur chess.com';
+
+  @override
+  String recapBestWinRating(int rating, String timeClass) {
+    return '$rating en $timeClass';
+  }
+
+  @override
+  String recapBestWinGap(int gap) {
+    return '$gap points de plus que toi';
+  }
 
   @override
   String get recapOpeningLabel => 'Tes ouvertures fétiches';

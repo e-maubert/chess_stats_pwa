@@ -27,10 +27,33 @@ class RecapViewModel extends ChangeNotifier {
     bool upToDate = false,
     Future<String?> Function(String username)? loadAvatar,
   })  : _games = games,
-        _upToDate = upToDate {
+        _upToDate = upToDate,
+        _loadAvatarOf = loadAvatar {
     _repository.markViewed(username);
     if (!upToDate) _update();
     if (loadAvatar != null) _loadAvatar(loadAvatar);
+  }
+
+  final Future<String?> Function(String username)? _loadAvatarOf;
+
+  /// Photos des adversaires déjà demandées (pseudo en minuscules → photo).
+  final Map<String, String?> _opponentAvatars = {};
+
+  /// Photo de profil de l'adversaire [opponent] (ex. la plus belle
+  /// victoire) : null tant qu'elle n'est pas connue ; la demande est lancée
+  /// au premier appel.
+  String? opponentAvatarUrl(String opponent) {
+    final key = opponent.toLowerCase();
+    final load = _loadAvatarOf;
+    if (load != null && !_opponentAvatars.containsKey(key)) {
+      _opponentAvatars[key] = null;
+      load(opponent).then((url) {
+        if (url == null || _disposed) return;
+        _opponentAvatars[key] = url;
+        notifyListeners();
+      });
+    }
+    return _opponentAvatars[key];
   }
 
   String? _avatarUrl;
