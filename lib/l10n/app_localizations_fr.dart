@@ -1204,17 +1204,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recapStreakCaptionHot => 'victoires d\'affilée. Inarrêtable !';
 
   @override
-  String get recapOpeningLabel => 'Ton ouverture fétiche';
+  String get recapOpeningLabel => 'Tes ouvertures fétiches';
 
   @override
-  String recapOpeningCaption(num count, String percent) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count parties',
-      one: '$count partie',
-    );
-    return '$_temp0 · $percent de victoires';
+  String recapOpeningMoves(String moves) {
+    return 'Premiers coups : $moves';
+  }
+
+  @override
+  String recapAvatar(String username) {
+    return 'Photo de profil de $username';
+  }
+
+  @override
+  String recapWinRateBadge(String percent) {
+    return '$percent de victoires';
   }
 
   @override

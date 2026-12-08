@@ -1,4 +1,5 @@
 import '../models/country_game.dart';
+import '../models/opening_family.dart';
 import '../models/opening_family_stats.dart';
 import 'opening_stats_service.dart';
 import 'playing_hours_service.dart';
@@ -25,6 +26,31 @@ class OpponentRecord {
 /// Faits marquants d'un joueur sur une période, façon « bilan de l'année » :
 /// quelques chiffres simples, chacun null quand il n'y a pas de quoi le
 /// calculer.
+/// Une ouverture du bilan : famille jouée avec une couleur, ses chiffres et
+/// la suite de coups que le joueur y joue le plus souvent.
+class RecapOpening {
+  final String family;
+
+  /// 'white' ou 'black'.
+  final String color;
+  final int games;
+  final double winRate;
+
+  /// Premiers demi-coups (SAN) communs à la plupart de ces parties, pour
+  /// montrer l'ouverture sur un échiquier ; vide si inconnus.
+  final List<String> line;
+
+  const RecapOpening({
+    required this.family,
+    required this.color,
+    required this.games,
+    required this.winRate,
+    this.line = const [],
+  });
+
+  bool get white => color == 'white';
+}
+
 class PlayerRecap {
   final int games;
   final int wins;
@@ -35,17 +61,16 @@ class PlayerRecap {
   final String? favoriteTimeClass;
   final int favoriteTimeClassGames;
 
-  /// Famille d'ouvertures la plus jouée (ouvertures inconnues écartées).
-  final String? favoriteOpening;
-  final int favoriteOpeningGames;
-  final double favoriteOpeningWinRate;
+  /// Famille d'ouvertures la plus jouée avec les blancs et avec les noirs
+  /// (ouvertures inconnues écartées) ; null pour une couleur dont aucune
+  /// ouverture n'a été jouée [RecapService.minFavoriteGames] fois.
+  final RecapOpening? favoriteWhite;
+  final RecapOpening? favoriteBlack;
 
-  /// Famille la plus réussie parmi celles assez jouées
-  /// ([RecapService.minOpeningGames]), si elle diffère de la plus jouée et
-  /// rapporte au moins la moitié des points.
-  final String? bestOpening;
-  final int bestOpeningGames;
-  final double bestOpeningWinRate;
+  /// Couple (famille, couleur) le plus réussi parmi ceux assez joués
+  /// ([RecapService.minOpeningGames]), s'il n'est pas déjà l'ouverture
+  /// fétiche de sa couleur et rapporte au moins la moitié des points.
+  final RecapOpening? bestOpening;
 
   /// Plus longue série de victoires consécutives.
   final int longestWinStreak;
@@ -65,11 +90,10 @@ class PlayerRecap {
   /// Adversaire le plus affronté (au moins deux parties).
   final OpponentRecord? topOpponent;
 
-  /// Point faible : famille la moins réussie parmi celles assez jouées
-  /// ([RecapService.minOpeningGames]) ; null s'il y en a moins de deux.
-  final String? weakOpening;
-  final int weakOpeningGames;
-  final double weakOpeningWinRate;
+  /// Point faible : couple (famille, couleur) le moins réussi parmi ceux
+  /// assez joués ([RecapService.minOpeningGames]) ; null s'il y en a moins
+  /// de deux.
+  final RecapOpening? weakOpening;
 
   const PlayerRecap({
     required this.games,
@@ -78,12 +102,9 @@ class PlayerRecap {
     required this.losses,
     this.favoriteTimeClass,
     this.favoriteTimeClassGames = 0,
-    this.favoriteOpening,
-    this.favoriteOpeningGames = 0,
-    this.favoriteOpeningWinRate = 0,
+    this.favoriteWhite,
+    this.favoriteBlack,
     this.bestOpening,
-    this.bestOpeningGames = 0,
-    this.bestOpeningWinRate = 0,
     this.longestWinStreak = 0,
     this.ratingChange,
     this.peakRating,
@@ -92,8 +113,6 @@ class PlayerRecap {
     this.busiestDayGames = 0,
     this.topOpponent,
     this.weakOpening,
-    this.weakOpeningGames = 0,
-    this.weakOpeningWinRate = 0,
   });
 
   /// Score comme en tournoi : (victoires + ½ nulles) / parties.
@@ -143,6 +162,9 @@ enum VolumeMood {
   nonStop,
 }
 
+/// Teinte d'une pastille de résultat : verte, grise ou rouge.
+enum RateTone { good, neutral, bad }
+
 /// Ambiance du score (victoires + ½ nulles).
 enum ScoreMood {
   /// 70 % et plus.
@@ -167,6 +189,44 @@ class RecapService {
   /// Parties minimum pour qu'une ouverture soit « la plus réussie ».
   static const int minOpeningGames = 5;
 
+  /// Parties minimum pour qu'une couleur ait son « ouverture fétiche ».
+  static const int minFavoriteGames = 3;
+
+  /// Longueur maximale (demi-coups) de la suite montrée sur l'échiquier.
+  static const int maxLinePlies = 10;
+
+  /// Suite de coups la plus jouée dans [games] : à chaque demi-coup, le
+  /// coup le plus fréquent parmi les parties qui suivent encore la suite
+  /// (à égalité, ordre alphabétique) ; s'arrête dès que moins d'un quart
+  /// des parties aux coups connus (ou moins de deux) la suivraient, ou à
+  /// [maxPlies]. Un quart plutôt que la moitié : les réponses de
+  /// l'adversaire varient beaucoup (après 1.c4, aucune n'est majoritaire).
+  static List<String> commonLine(List<CountryGame> games, {int maxPlies = maxLinePlies}) {
+    final known = [
+      for (final g in games)
+        if (g.openingMoves != null && g.openingMoves!.isNotEmpty) g.openingMoves!,
+    ];
+    final line = <String>[];
+    var following = known;
+    while (line.length < maxPlies) {
+      final ply = line.length;
+      final counts = <String, int>{};
+      for (final moves in following) {
+        if (moves.length > ply) counts[moves[ply]] = (counts[moves[ply]] ?? 0) + 1;
+      }
+      final move = _maxKey(counts);
+      if (move == null) break;
+      final next = [
+        for (final moves in following)
+          if (moves.length > ply && moves[ply] == move) moves,
+      ];
+      if (next.length < 2 || next.length * 4 < known.length) break;
+      line.add(move);
+      following = next;
+    }
+    return line;
+  }
+
   /// Ambiance d'une heure de début (0 à 23).
   static HourMood hourMood(int hour) {
     if (hour >= 5 && hour < 9) return HourMood.earlyBird;
@@ -188,6 +248,15 @@ class RecapService {
 
   /// Ambiance d'un score entre 0 et 1, d'après le pourcentage arrondi
   /// affiché : la phrase ne contredit jamais le chiffre lu.
+  /// Teinte de la pastille d'une part de victoires : verte à partir de
+  /// 55 %, grise de 45 à 54 %, rouge en dessous (mêmes seuils que
+  /// [scoreMood], sur le pourcentage arrondi affiché).
+  static RateTone winRateTone(double winRate) => switch (scoreMood(winRate)) {
+        ScoreMood.dominant || ScoreMood.winning => RateTone.good,
+        ScoreMood.balanced => RateTone.neutral,
+        ScoreMood.tough || ScoreMood.learning => RateTone.bad,
+      };
+
   static ScoreMood scoreMood(double score) {
     final percent = (score * 100).round();
     if (percent >= 70) return ScoreMood.dominant;
@@ -219,30 +288,55 @@ class RecapService {
     final byTimeClass = _countBy(games, (g) => g.timeClass);
     final favoriteTimeClass = _maxKey(byTimeClass);
 
-    // Ouvertures : la plus jouée, puis la plus réussie.
-    final openings = OpeningStatsService.aggregate(games).where((o) => o.name != _unknownOpening).toList();
-    // Classement des ouvertures au score (une nulle compte pour moitié),
-    // affichage en part de victoires, plus parlante.
+    // Ouvertures, par couleur (une Sicilienne avec les blancs n'est pas
+    // celle des noirs) : la plus jouée de chaque couleur, puis la plus et la
+    // moins réussie de tous les couples (famille, couleur) assez joués.
+    // Classement au score (une nulle compte pour moitié), affichage en part
+    // de victoires, plus parlante.
     double scoreOf(OpeningFamilyStats o) => (o.wins + o.draws / 2) / o.totalGames;
-    double winRateOf(OpeningFamilyStats o) => o.wins / o.totalGames;
-    final favorite = openings.isEmpty ? null : openings.first;
-    final candidates = openings.where((o) => o.totalGames >= minOpeningGames).toList()
-      ..sort((a, b) {
-        final byScore = scoreOf(b).compareTo(scoreOf(a));
-        return byScore != 0 ? byScore : b.totalGames.compareTo(a.totalGames);
+    final byColor = {
+      for (final color in const ['white', 'black'])
+        color: OpeningStatsService.aggregate(games, playerColor: color).where((o) => o.name != _unknownOpening).toList(),
+    };
+    RecapOpening opening(OpeningFamilyStats o, String color) => RecapOpening(
+          family: o.name,
+          color: color,
+          games: o.totalGames,
+          winRate: o.wins / o.totalGames,
+          line: commonLine([
+            for (final g in games)
+              if (g.playerColor == color && OpeningFamily.getFamilyName(g.opening) == o.name) g,
+          ]),
+        );
+    RecapOpening? favoriteOf(String color) {
+      final list = byColor[color]!;
+      return list.isEmpty || list.first.totalGames < minFavoriteGames ? null : opening(list.first, color);
+    }
+
+    final favoriteWhite = favoriteOf('white');
+    final favoriteBlack = favoriteOf('black');
+    final candidates = [
+      for (final entry in byColor.entries)
+        for (final o in entry.value)
+          if (o.totalGames >= minOpeningGames) (stats: o, color: entry.key),
+    ]..sort((a, b) {
+        final byScore = scoreOf(b.stats).compareTo(scoreOf(a.stats));
+        return byScore != 0 ? byScore : b.stats.totalGames.compareTo(a.stats.totalGames);
       });
+    bool isFavorite(({OpeningFamilyStats stats, String color}) c) =>
+        (c.color == 'white' ? favoriteWhite : favoriteBlack)?.family == c.stats.name;
     final best = candidates.isEmpty ? null : candidates.first;
-    final showBest = best != null && best.name != favorite?.name && scoreOf(best) >= 0.5;
+    final showBest = best != null && !isFavorite(best) && scoreOf(best.stats) >= 0.5;
     // La moins réussie : dernière du classement (à score égal, la plus
     // jouée), à condition d'en avoir au moins deux à comparer.
     final weak = candidates.length < 2
         ? null
         : candidates.reduce((a, b) {
-            final byScore = scoreOf(a).compareTo(scoreOf(b));
+            final byScore = scoreOf(a.stats).compareTo(scoreOf(b.stats));
             if (byScore != 0) return byScore < 0 ? a : b;
-            return a.totalGames >= b.totalGames ? a : b;
+            return a.stats.totalGames >= b.stats.totalGames ? a : b;
           });
-    final showWeak = weak != null && scoreOf(weak) < scoreOf(best!);
+    final showWeak = weak != null && scoreOf(weak.stats) < scoreOf(best!.stats);
 
     // Ordre chronologique pour la série et le classement.
     final chronological = games.where((g) => g.endTime != null).toList()
@@ -309,12 +403,9 @@ class RecapService {
       losses: count('loss'),
       favoriteTimeClass: favoriteTimeClass,
       favoriteTimeClassGames: favoriteTimeClass == null ? 0 : byTimeClass[favoriteTimeClass]!,
-      favoriteOpening: favorite?.name,
-      favoriteOpeningGames: favorite?.totalGames ?? 0,
-      favoriteOpeningWinRate: favorite == null ? 0 : winRateOf(favorite),
-      bestOpening: showBest ? best.name : null,
-      bestOpeningGames: showBest ? best.totalGames : 0,
-      bestOpeningWinRate: showBest ? winRateOf(best) : 0,
+      favoriteWhite: favoriteWhite,
+      favoriteBlack: favoriteBlack,
+      bestOpening: showBest ? opening(best.stats, best.color) : null,
       longestWinStreak: longest,
       ratingChange: ratings.isEmpty ? null : ratings.last - ratings.first,
       peakRating: ratings.isEmpty ? null : ratings.reduce((a, b) => a > b ? a : b),
@@ -322,9 +413,7 @@ class RecapService {
       busiestDay: busiestDay,
       busiestDayGames: busiestDay == null ? 0 : byDay[busiestDay]!,
       topOpponent: topOpponent,
-      weakOpening: showWeak ? weak.name : null,
-      weakOpeningGames: showWeak ? weak.totalGames : 0,
-      weakOpeningWinRate: showWeak ? winRateOf(weak) : 0,
+      weakOpening: showWeak ? opening(weak.stats, weak.color) : null,
     );
   }
 

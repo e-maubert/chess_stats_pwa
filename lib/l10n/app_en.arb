@@ -727,13 +727,22 @@
   "recapStreakLabel": "Longest winning streak",
   "recapStreakCaption": "wins in a row",
   "recapStreakCaptionHot": "wins in a row. Unstoppable!",
-  "recapOpeningLabel": "Your go-to opening",
-  "recapOpeningCaption": "{count, plural, one{{count} game} other{{count} games}} · {percent} won",
-  "@recapOpeningCaption": {
+  "recapOpeningLabel": "Your go-to openings",
+  "recapOpeningMoves": "First moves: {moves}",
+  "@recapOpeningMoves": {
     "placeholders": {
-      "count": {
-        "type": "num"
-      },
+      "moves": {"type": "String"}
+    }
+  },
+  "recapAvatar": "{username}'s profile picture",
+  "@recapAvatar": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "recapWinRateBadge": "{percent} won",
+  "@recapWinRateBadge": {
+    "placeholders": {
       "percent": {
         "type": "String"
       }

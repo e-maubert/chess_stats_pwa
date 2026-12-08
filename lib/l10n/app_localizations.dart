@@ -1339,14 +1339,26 @@ abstract class AppLocalizations {
   /// No description provided for @recapOpeningLabel.
   ///
   /// In en, this message translates to:
-  /// **'Your go-to opening'**
+  /// **'Your go-to openings'**
   String get recapOpeningLabel;
 
-  /// No description provided for @recapOpeningCaption.
+  /// No description provided for @recapOpeningMoves.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} game} other{{count} games}} · {percent} won'**
-  String recapOpeningCaption(num count, String percent);
+  /// **'First moves: {moves}'**
+  String recapOpeningMoves(String moves);
+
+  /// No description provided for @recapAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'{username}\'s profile picture'**
+  String recapAvatar(String username);
+
+  /// No description provided for @recapWinRateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} won'**
+  String recapWinRateBadge(String percent);
 
   /// No description provided for @recapBestOpeningLabel.
   ///

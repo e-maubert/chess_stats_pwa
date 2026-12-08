@@ -20,11 +20,12 @@ class _EmptySource implements MonthlyGamesSource {
 
 final _now = DateTime.utc(2026, 11, 19, 12);
 
-CountryGame _game(String result, int daysAgo, {String opponent = 'x', bool rated = true}) => CountryGame(
+CountryGame _game(String result, int daysAgo, {String opponent = 'x', bool rated = true, String color = 'white'}) =>
+    CountryGame(
       opponent: opponent,
       timeClass: 'blitz',
       result: result,
-      playerColor: 'white',
+      playerColor: color,
       opening: 'Italian-Game',
       lossCause: result == 'loss' ? 'timeout' : null,
       rating: 1500,
@@ -44,7 +45,7 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games, {Widget? home})
       locale: const Locale('fr'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: home ?? RecapScreen(username: 'hikaru', games: games, upToDate: true),
+      home: home ?? RecapScreen(username: 'hikaru', games: games, upToDate: true, loadAvatar: (_) async => null),
     ),
   ));
   await tester.pumpAndSettle();
@@ -145,5 +146,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RecapScreen), findsNothing);
     expect(find.text('page des stats'), findsOneWidget);
+  });
+
+  testWidgets('photo absente : initiale du pseudo sur la 1re diapositive', (tester) async {
+    await _pump(tester, [_game('win', 1)]);
+    expect(find.text('H'), findsOneWidget);
+    expect(find.bySemanticsLabel('Photo de profil de hikaru'), findsOneWidget);
+  });
+
+  testWidgets('ouvertures fétiches : seulement les couleurs assez jouées', (tester) async {
+    List<StorySlide> slidesOf(WidgetTester tester) => tester.widget<StorySlides>(find.byType(StorySlides)).slides;
+
+    // Assez de parties avec les blancs seulement : une colonne.
+    await _pump(tester, [for (var i = 1; i <= 3; i++) _game('win', i), _game('win', 4, color: 'black')]);
+    final slide = slidesOf(tester).firstWhere((s) => s.label == 'Tes ouvertures fétiches');
+    expect((slide.highlight! as Row).children.whereType<Flexible>(), hasLength(1));
+    expect(slide.value, isNull);
+  });
+
+  testWidgets('ouvertures fétiches : aucune couleur assez jouée, pas de diapositive', (tester) async {
+    await _pump(tester, [_game('win', 1), _game('win', 2, color: 'black')]);
+    final slides = tester.widget<StorySlides>(find.byType(StorySlides)).slides;
+    expect(slides.map((s) => s.label), isNot(contains('Tes ouvertures fétiches')));
   });
 }
