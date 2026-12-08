@@ -45,7 +45,9 @@ class GameStore {
   ///     pays.
   /// 7 : identifiant du joueur (`playerId`) et classement de l'adversaire
   ///     (`opponentRating`), pour les statistiques par niveau.
-  static const int schemaVersion = 7;
+  /// 8 : variantes (Chess960…) écartées au téléchargement ; celles déjà
+  ///     stockées doivent disparaître.
+  static const int schemaVersion = 8;
   static const String defaultName = 'chess_stats_games.db';
 
   final DatabaseFactory _factory;
