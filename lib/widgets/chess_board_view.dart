@@ -86,6 +86,17 @@ class _BoardPainter extends CustomPainter {
   /// Décalage vertical des pièces vers le bas, en fraction de case.
   static const double _glyphDrop = 0.11;
 
+  /// Police de secours de Flutter web qui contient les pièces (♚…♟),
+  /// découpée en morceaux par le moteur (« Noto Sans Symbols 2 0 » à « 5 »).
+  static const List<String> _symbolsFonts = [
+    'Noto Sans Symbols 2 0',
+    'Noto Sans Symbols 2 1',
+    'Noto Sans Symbols 2 2',
+    'Noto Sans Symbols 2 3',
+    'Noto Sans Symbols 2 4',
+    'Noto Sans Symbols 2 5',
+  ];
+
   /// Symboles pleins (♚…♟) pour les deux camps, suivis du sélecteur
   /// « texte » pour éviter un rendu en émoji.
   static const Map<String, String> _glyphs = {
@@ -196,7 +207,11 @@ class _BoardPainter extends CustomPainter {
     // texte : on les descend pour les centrer dans la case (mesuré avec la
     // police de secours de Flutter web, Noto Sans Symbols 2).
     final center = origin + Offset(square / 2, square * (0.5 + _glyphDrop));
-    final style = TextStyle(fontSize: square * 0.78, height: 1);
+    // Police de symboles d'abord : Flutter web place la police d'émojis en
+    // tête des polices de secours dès qu'elle est chargée (drapeaux, émojis
+    // du bilan), et le pion ♟, seule pièce qui existe aussi en émoji,
+    // s'afficherait alors en émoji gris pour les deux camps.
+    final style = TextStyle(fontFamilyFallback: _symbolsFonts, fontSize: square * 0.78, height: 1);
     // Contour, puis remplissage : pièces blanches claires bordées de noir,
     // pièces noires pleines.
     _centered(
