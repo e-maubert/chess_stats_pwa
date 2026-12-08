@@ -1510,11 +1510,29 @@ abstract class AppLocalizations {
   /// **'{hour}:00'**
   String recapHourValue(int hour);
 
-  /// No description provided for @recapBusiestDay.
+  /// No description provided for @recapTileBestHour.
   ///
   /// In en, this message translates to:
-  /// **'Busiest day: {date}, {count, plural, one{{count} game} other{{count} games}}'**
-  String recapBusiestDay(String date, num count);
+  /// **'best hour · {score}'**
+  String recapTileBestHour(String score);
+
+  /// No description provided for @recapTileWorstHour.
+  ///
+  /// In en, this message translates to:
+  /// **'hour to avoid · {score}'**
+  String recapTileWorstHour(String score);
+
+  /// No description provided for @recapTileFavoriteWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'your favourite day'**
+  String get recapTileFavoriteWeekday;
+
+  /// No description provided for @recapTileBusiestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'games on {date}'**
+  String recapTileBusiestDay(String date);
 
   /// No description provided for @recapOpponentLabel.
   ///

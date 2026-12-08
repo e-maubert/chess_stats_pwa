@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Une tuile de [StatTiles] : icône, chiffre et libellé court.
-typedef StatTile = ({IconData icon, String value, String label});
+/// Une tuile de [StatTiles] : icône, chiffre et libellé court. Avec
+/// [accent] (ex. [AppTheme.winBadge]), l'icône est blanche sur une pastille
+/// de cette couleur.
+typedef StatTile = ({IconData icon, String value, String label, Color? accent});
 
 /// Quelques chiffres clés en tuiles côte à côte (icône, chiffre en gros,
 /// libellé dessous), sur un fond translucide de la couleur du texte :
@@ -33,7 +35,14 @@ class StatTiles extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(tile.icon, color: color, size: 22),
+                if (tile.accent case final accent?)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                    child: Icon(tile.icon, color: Colors.white, size: 18),
+                  )
+                else
+                  Icon(tile.icon, color: color, size: 22),
                 const SizedBox(height: 6),
                 Text(
                   tile.value,

@@ -16,6 +16,7 @@ import '../services/player_link_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/activity_calendar.dart';
 import '../widgets/form_piece.dart';
+import '../widgets/hour_dial.dart';
 import '../widgets/opening_line_board.dart';
 import '../widgets/player_app_bar_title.dart';
 import '../widgets/rating_curve.dart';
@@ -316,11 +317,18 @@ class RecapScreen extends StatelessWidget {
         // L'horloge tourne de 0 h jusqu'à l'heure préférée.
         countTo: hour.toDouble(),
         countFormat: (value) => l10n.recapHourValue(value.round()),
-        details: [
-          _hourPhrase(l10n, hour),
-          if (recap.busiestDay != null && recap.busiestDayGames >= 2)
-            l10n.recapBusiestDay(DateFormat.MMMMEEEEd(locale).format(recap.busiestDay!), recap.busiestDayGames),
-        ],
+        // Cadran des 24 heures : l'aiguille tourne avec le compteur.
+        valueExtra: recap.hours.isEmpty
+            ? null
+            : HourDial(
+                games: [for (final h in recap.hours) h.games],
+                favorite: hour,
+                duration: StorySlides.countDuration,
+                hourLabel: l10n.recapHourValue,
+              ),
+        caption: _hourPhrase(l10n, hour),
+        // Meilleure heure, heure à éviter, journée record.
+        highlight: _hourTiles(l10n, recap, locale, percent),
       ));
     }
 
@@ -465,6 +473,50 @@ class RecapScreen extends StatelessWidget {
   /// Nombre entier en cours de défilement (effet compteur).
   static String _whole(double value) => '${value.round()}';
 
+  /// Tuiles de l'heure : meilleure heure (vert) et heure à éviter (rouge),
+  /// avec leur score, et journée record (à partir de 2 parties). null sans
+  /// tuile.
+  static Widget? _hourTiles(AppLocalizations l10n, PlayerRecap recap, String locale, String Function(double) percent) {
+    final best = recap.bestHour;
+    final worst = recap.worstHour;
+    final day = recap.busiestDay;
+    final tiles = <StatTile>[
+      if (best != null)
+        (
+          icon: Icons.trending_up,
+          value: l10n.recapHourValue(best.hour),
+          label: l10n.recapTileBestHour(percent(best.score)),
+          accent: AppTheme.winBadge,
+        ),
+      if (worst != null)
+        (
+          icon: Icons.trending_down,
+          value: l10n.recapHourValue(worst.hour),
+          label: l10n.recapTileWorstHour(percent(worst.score)),
+          accent: AppTheme.lossBadge,
+        ),
+      if (day != null && recap.busiestDayGames >= 2)
+        (
+          icon: Icons.emoji_events_outlined,
+          value: '${recap.busiestDayGames}',
+          label: l10n.recapTileBusiestDay(DateFormat.MMMEd(locale).format(day)),
+          accent: null,
+        ),
+    ];
+    // Moins de 3 tuiles : le jour de la semaine préféré complète.
+    final weekday = recap.favoriteWeekday;
+    if (tiles.length < 3 && weekday != null) {
+      tiles.add((
+        icon: Icons.event_available,
+        // 5 janvier 2026 = lundi : jour [weekday] de cette semaine-là.
+        value: DateFormat.E(locale).format(DateTime(2026, 1, 4 + weekday)),
+        label: l10n.recapTileFavoriteWeekday,
+        accent: null,
+      ));
+    }
+    return tiles.isEmpty ? null : StatTiles(tiles);
+  }
+
   /// Tuiles de l'activité : jours actifs sur 30, plus longue suite de
   /// jours joués (à partir de 3), temps de jeu arrondi à l'heure (en
   /// minutes sous une heure, absent s'il est inconnu). null sans tuile.
@@ -475,18 +527,21 @@ class RecapScreen extends StatelessWidget {
       if (recap.dailyGames.isNotEmpty)
         (
           icon: Icons.calendar_month,
+          accent: null,
           value: '${recap.activeDays}/${recap.dailyGames.length}',
           label: l10n.recapTileActiveDays(recap.activeDays),
         ),
       if (recap.longestActiveRun >= 3)
         (
           icon: Icons.local_fire_department,
+          accent: null,
           value: '${recap.longestActiveRun}',
           label: l10n.recapTileActiveRun,
         ),
       if (minutes >= 1)
         (
           icon: Icons.timer_outlined,
+          accent: null,
           value: hours >= 1 ? l10n.recapTileHours(hours) : l10n.recapTileMinutes(minutes),
           label: l10n.recapTilePlayTime,
         ),
