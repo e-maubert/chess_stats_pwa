@@ -7,7 +7,9 @@ import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/rating_curve.dart';
 import 'package:chess_stats_pwa/widgets/story_slides.dart';
+import 'package:chess_stats_pwa/widgets/activity_calendar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
+import 'package:chess_stats_pwa/widgets/stat_tiles.dart';
 import 'package:chess_stats_pwa/widgets/streak_ladder.dart';
 import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
@@ -88,7 +90,8 @@ void main() {
     expect(find.text('hikaru, voici tes 30 derniers jours'), findsOneWidget);
     await _next(tester);
     expect(find.text('Parties jouées'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    // Le compteur, et la tuile des jours d'affilée (4 jours de suite).
+    expect(find.text('4'), findsNWidgets(2));
     expect(find.text('Tranquille : une partie de temps en temps.'), findsOneWidget);
     await _next(tester);
     expect(find.text('Tes résultats'), findsOneWidget);
@@ -252,5 +255,16 @@ void main() {
     expect(slide.caption, 'Duel au coude-à-coude');
     expect(slide.details, ['2 parties ensemble']);
     expect(slide.highlight, isA<ResultBadges>());
+  });
+
+  testWidgets('parties jouées : calendrier et jours actifs', (tester) async {
+    await _pump(tester, [_game('win', 1), _game('loss', 2), _game('win', 3), _game('win', 10)]);
+    final slide = tester
+        .widget<StorySlides>(find.byType(StorySlides))
+        .slides
+        .firstWhere((s) => s.label == 'Parties jouées');
+    expect(slide.valueExtra, isA<ActivityCalendar>());
+    final tiles = (slide.highlight! as StatTiles).tiles;
+    expect(tiles.map((t) => (t.value, t.label)), [('4/30', 'jours actifs'), ('3', "jours d'affilée")]);
   });
 }

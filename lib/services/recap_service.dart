@@ -161,6 +161,23 @@ class PlayerRecap {
   final DateTime? busiestDay;
   final int busiestDayGames;
 
+  /// Parties par jour sur les [activityDays] derniers jours, du plus ancien
+  /// (vide si le premier jour est inconnu) au plus récent ([lastDay]).
+  final List<int> dailyGames;
+  final DateTime? lastDay;
+
+  /// Jours avec au moins une partie, et plus longue suite de jours
+  /// consécutifs joués, sur ces [activityDays] jours.
+  final int activeDays;
+  final int longestActiveRun;
+
+  /// Temps passé à jouer : durée des parties en direct (hors
+  /// correspondance), d'après leurs heures de début et de fin.
+  final Duration playTime;
+
+  /// Nombre de jours du calendrier d'activité (le bilan porte sur 30 jours).
+  static const int activityDays = 30;
+
   /// Adversaire le plus affronté (au moins deux parties).
   final OpponentRecord? topOpponent;
 
@@ -190,6 +207,11 @@ class PlayerRecap {
     this.favoriteHour,
     this.busiestDay,
     this.busiestDayGames = 0,
+    this.dailyGames = const [],
+    this.lastDay,
+    this.activeDays = 0,
+    this.longestActiveRun = 0,
+    this.playTime = Duration.zero,
     this.topOpponent,
     this.weakOpening,
   });
@@ -358,6 +380,7 @@ class RecapService {
     List<CountryGame> games, {
     int? Function(CountryGame)? hourOf,
     DateTime? Function(CountryGame)? dayOf,
+    DateTime? today,
   }) {
     if (games.isEmpty) return null;
 
@@ -486,6 +509,21 @@ class RecapService {
       final day = (dayOf ?? localDay)(game);
       if (day != null) byDay[day] = (byDay[day] ?? 0) + 1;
     }
+    // Calendrier d'activité : les 30 derniers jours jusqu'à aujourd'hui
+    // (ou, sans date du jour, jusqu'au jour de la dernière partie).
+    final lastDay = today == null
+        ? (byDay.isEmpty ? null : byDay.keys.reduce((a, b) => a.isAfter(b) ? a : b))
+        : DateTime(today.year, today.month, today.day);
+    // Jours comparés par année / mois / jour (local ou UTC selon [dayOf]).
+    final byDate = {for (final e in byDay.entries) (e.key.year, e.key.month, e.key.day): e.value};
+    int gamesOn(DateTime day) => byDate[(day.year, day.month, day.day)] ?? 0;
+    final daily = lastDay == null
+        ? <int>[]
+        : [
+            for (var i = PlayerRecap.activityDays - 1; i >= 0; i--)
+              gamesOn(DateTime(lastDay.year, lastDay.month, lastDay.day - i)),
+          ];
+
     DateTime? busiestDay;
     for (final entry in byDay.entries) {
       final current = busiestDay == null ? 0 : byDay[busiestDay]!;
@@ -534,6 +572,11 @@ class RecapService {
       favoriteHour: favoriteHour,
       busiestDay: busiestDay,
       busiestDayGames: busiestDay == null ? 0 : byDay[busiestDay]!,
+      dailyGames: daily,
+      lastDay: lastDay,
+      activeDays: daily.where((count) => count > 0).length,
+      longestActiveRun: _longestRun(daily),
+      playTime: _playTime(games),
       topOpponent: topOpponent,
       weakOpening: showWeak ? opening(weak.stats, weak.color) : null,
     );
@@ -595,6 +638,32 @@ class RecapService {
     final uri = url == null ? null : Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https') return null;
     return uri.host == 'chess.com' || uri.host.endsWith('.chess.com') ? url : null;
+  }
+
+  /// Plus longue suite de jours consécutifs avec au moins une partie.
+  static int _longestRun(List<int> daily) {
+    var longest = 0;
+    var current = 0;
+    for (final count in daily) {
+      current = count > 0 ? current + 1 : 0;
+      if (current > longest) longest = current;
+    }
+    return longest;
+  }
+
+  /// Durée cumulée des parties en direct ; les parties par correspondance
+  /// et les durées aberrantes (heures manquantes, plus de 4 h) sont
+  /// écartées.
+  static Duration _playTime(List<CountryGame> games) {
+    var total = Duration.zero;
+    for (final game in games) {
+      final start = game.startTime;
+      final end = game.endTime;
+      if (game.timeClass == 'daily' || start == null || end == null) continue;
+      final length = end.difference(start);
+      if (length > Duration.zero && length <= const Duration(hours: 4)) total += length;
+    }
+    return total;
   }
 
   static bool _isAfter(CountryGame a, CountryGame b) =>

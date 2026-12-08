@@ -1123,6 +1123,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recapIntroHint => 'Touche ou fais glisser pour continuer';
 
   @override
+  String recapTileActiveDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'jours actifs',
+      one: 'jour actif',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recapTileActiveRun => 'jours d\'affilée';
+
+  @override
+  String get recapTilePlayTime => 'de jeu';
+
+  @override
+  String recapTileHours(int hours) {
+    return '≈ $hours h';
+  }
+
+  @override
+  String recapTileMinutes(int minutes) {
+    return '≈ $minutes min';
+  }
+
+  @override
   String get recapGamesLabel => 'Parties jouées';
 
   @override

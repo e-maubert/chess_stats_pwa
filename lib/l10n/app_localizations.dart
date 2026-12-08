@@ -1246,6 +1246,36 @@ abstract class AppLocalizations {
   /// **'Tap or swipe to continue'**
   String get recapIntroHint;
 
+  /// No description provided for @recapTileActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{active day} other{active days}}'**
+  String recapTileActiveDays(int count);
+
+  /// No description provided for @recapTileActiveRun.
+  ///
+  /// In en, this message translates to:
+  /// **'days in a row'**
+  String get recapTileActiveRun;
+
+  /// No description provided for @recapTilePlayTime.
+  ///
+  /// In en, this message translates to:
+  /// **'of play'**
+  String get recapTilePlayTime;
+
+  /// No description provided for @recapTileHours.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {hours} h'**
+  String recapTileHours(int hours);
+
+  /// No description provided for @recapTileMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {minutes} min'**
+  String recapTileMinutes(int minutes);
+
   /// No description provided for @recapGamesLabel.
   ///
   /// In en, this message translates to:

@@ -16,6 +16,7 @@ CountryGame g(
   String color = 'white',
   List<String>? moves,
   String? url,
+  Duration? length,
 }) =>
     CountryGame(
       opponent: opponent,
@@ -30,6 +31,7 @@ CountryGame g(
       opponentRating: opponentRating,
       rated: rated,
       endTime: DateTime.utc(2026, 11, day, hour),
+      startTime: length == null ? null : DateTime.utc(2026, 11, day, hour).subtract(length),
     );
 
 int? utcHour(CountryGame game) => game.endTime?.toUtc().hour;
@@ -354,5 +356,33 @@ void main() {
     expect(StreakTiers.nextWithinReach(13), 5);
     expect(StreakTiers.nextWithinReach(10), isNull);
     expect(StreakTiers.nextWithinReach(25), isNull);
+  });
+
+  test('activité : calendrier des 30 jours, jours actifs, plus longue suite', () {
+    final recap = RecapService.build([
+      g('win', day: 28),
+      g('win', day: 28),
+      g('loss', day: 27),
+      g('win', day: 26),
+      g('win', day: 20),
+    ], hourOf: utcHour, dayOf: utcDay, today: DateTime(2026, 11, 29))!;
+    expect(recap.dailyGames, hasLength(30));
+    // Du plus ancien (31 octobre) au 29 novembre.
+    expect(recap.dailyGames.sublist(25), [0, 1, 1, 2, 0]);
+    expect(recap.dailyGames[20], 1);
+    expect(recap.activeDays, 4);
+    expect(recap.longestActiveRun, 3);
+    expect(recap.lastDay, DateTime(2026, 11, 29));
+  });
+
+  test('temps de jeu : parties en direct seulement, durées aberrantes écartées', () {
+    final recap = build([
+      g('win', length: const Duration(minutes: 10)),
+      g('win', length: const Duration(minutes: 5)),
+      g('win', timeClass: 'daily', length: const Duration(days: 2)),
+      g('win', length: const Duration(hours: 9)),
+      g('win'),
+    ])!;
+    expect(recap.playTime, const Duration(minutes: 15));
   });
 }
