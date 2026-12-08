@@ -152,12 +152,16 @@ class RecapScreen extends StatelessWidget {
       StorySlide(
         label: l10n.recapGamesLabel,
         value: '${recap.games}',
+        countTo: recap.games.toDouble(),
+        countFormat: _whole,
         details: [_volumePhrase(l10n, recap.games)],
       ),
       // 2. Résultats.
       StorySlide(
         label: l10n.recapScoreLabel,
         value: percent(recap.winRate),
+        countTo: recap.winRate,
+        countFormat: percent,
         caption: l10n.recapScoreCaption,
         highlight: ResultBadges(wins: recap.wins, draws: recap.draws, losses: recap.losses),
         details: [_scorePhrase(l10n, recap.score)],
@@ -185,6 +189,8 @@ class RecapScreen extends StatelessWidget {
       slides.add(StorySlide(
         label: l10n.recapStreakLabel,
         value: '${recap.longestWinStreak}',
+        countTo: recap.longestWinStreak.toDouble(),
+        countFormat: _whole,
         details: [recap.longestWinStreak >= 5 ? l10n.recapStreakCaptionHot : l10n.recapStreakCaption],
       ));
     }
@@ -228,6 +234,9 @@ class RecapScreen extends StatelessWidget {
       slides.add(StorySlide(
         label: l10n.recapHourLabel,
         value: l10n.recapHourValue(hour),
+        // L'horloge tourne de 0 h jusqu'à l'heure préférée.
+        countTo: hour.toDouble(),
+        countFormat: (value) => l10n.recapHourValue(value.round()),
         details: [
           _hourPhrase(l10n, hour),
           if (recap.busiestDay != null && recap.busiestDayGames >= 2)
@@ -283,6 +292,9 @@ class RecapScreen extends StatelessWidget {
           ),
         ),
       );
+
+  /// Nombre entier en cours de défilement (effet compteur).
+  static String _whole(double value) => '${value.round()}';
 
   /// Couleur de pastille d'une teinte de [RecapService.winRateTone].
   static Color _toneColor(RateTone tone) => switch (tone) {

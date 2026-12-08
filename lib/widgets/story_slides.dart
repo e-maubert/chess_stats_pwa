@@ -23,6 +23,13 @@ class StorySlide {
   /// celui-ci plutôt qu'un chiffre phare.
   final bool smallValue;
 
+  /// Effet compteur : la valeur défile de 0 à [countTo], affichée par
+  /// [countFormat] (qui doit donner [value] pour [countTo]) ; le reste de
+  /// la diapositive apparaît une fois le compte atteint. null : valeur
+  /// affichée d'emblée.
+  final double? countTo;
+  final String Function(double value)? countFormat;
+
   const StorySlide({
     this.illustration,
     this.label,
@@ -33,7 +40,11 @@ class StorySlide {
     this.tip,
     this.action,
     this.smallValue = false,
-  });
+    this.countTo,
+    this.countFormat,
+  }) : assert((countTo == null) == (countFormat == null) && (countTo == null || value != null));
+
+  bool get counts => countTo != null;
 }
 
 /// Diapositives plein écran façon « bilan de l'année » : barre
@@ -232,9 +243,103 @@ class _SlideContent extends StatelessWidget {
 
   const _SlideContent({required this.slide, required this.color});
 
+  /// Effet compteur : défilement du nombre, puis apparition du reste.
+  static const Duration countDuration = Duration(milliseconds: 1200);
+  static const Duration revealDuration = Duration(milliseconds: 400);
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final valueStyle = slide.value == null
+        ? null
+        : (slide.smallValue
+                ? text.titleMedium
+                : slide.value!.length <= 6
+                    ? text.displayLarge
+                    : text.displaySmall)
+            ?.copyWith(color: color, fontWeight: FontWeight.w900);
+    // Réglage « réduire les animations » : valeur affichée d'emblée.
+    final counts = slide.counts && !MediaQuery.of(context).disableAnimations;
+
+    Widget content(double count, double reveal) {
+      final rest = <Widget>[
+        if (slide.caption != null)
+          Text(
+            slide.caption!,
+            style: text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+            textAlign: TextAlign.center,
+          ),
+        if (slide.highlight != null) ...[
+          const SizedBox(height: 16),
+          DefaultTextStyle.merge(
+            style: TextStyle(color: color),
+            child: IconTheme.merge(data: IconThemeData(color: color), child: slide.highlight!),
+          ),
+        ],
+        for (final detail in slide.details) ...[
+          const SizedBox(height: 12),
+          Text(
+            detail,
+            style: text.titleMedium?.copyWith(color: color),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (slide.tip != null) ...[
+          const SizedBox(height: 20),
+          _Tip(text: slide.tip!, color: color),
+        ],
+        if (slide.action != null) ...[
+          const SizedBox(height: 32),
+          slide.action!,
+        ],
+      ];
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (slide.illustration != null) ...[
+            DefaultTextStyle.merge(
+              style: TextStyle(color: color),
+              child: IconTheme.merge(data: IconThemeData(color: color), child: slide.illustration!),
+            ),
+            const SizedBox(height: 20),
+          ],
+          if (slide.label != null)
+            Text(
+              slide.label!,
+              style: text.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
+              textAlign: TextAlign.center,
+            ),
+          if (slide.value != null) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              // Lecteurs d'écran : la valeur finale, pas le défilement.
+              label: slide.value,
+              child: ExcludeSemantics(
+                excluding: counts,
+                child: Text(
+                  counts && count < 1 ? slide.countFormat!(slide.countTo! * count) : slide.value!,
+                  style: valueStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+          // Le reste garde sa place pendant le compte (pas de saut) et
+          // apparaît en remontant légèrement.
+          if (rest.isNotEmpty)
+            Opacity(
+              opacity: reveal,
+              child: Transform.translate(
+                offset: Offset(0, 12 * (1 - reveal)),
+                child: Column(mainAxisSize: MainAxisSize.min, children: rest),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final total = countDuration + revealDuration;
+    final countShare = countDuration.inMilliseconds / total.inMilliseconds;
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 48, 28, 64),
       // Entrée de la valeur en grossissant, à chaque diapositive.
@@ -245,66 +350,16 @@ class _SlideContent extends StatelessWidget {
         builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
         child: Center(
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (slide.illustration != null) ...[
-                  DefaultTextStyle.merge(
-                    style: TextStyle(color: color),
-                    child: IconTheme.merge(data: IconThemeData(color: color), child: slide.illustration!),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                if (slide.label != null)
-                  Text(
-                    slide.label!,
-                    style: text.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
-                    textAlign: TextAlign.center,
-                  ),
-                if (slide.value != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    slide.value!,
-                    style: (slide.smallValue
-                            ? text.titleMedium
-                            : slide.value!.length <= 6
-                                ? text.displayLarge
-                                : text.displaySmall)
-                        ?.copyWith(color: color, fontWeight: FontWeight.w900),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                if (slide.caption != null)
-                  Text(
-                    slide.caption!,
-                    style: text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
-                    textAlign: TextAlign.center,
-                  ),
-                if (slide.highlight != null) ...[
-                  const SizedBox(height: 16),
-                  DefaultTextStyle.merge(
-                    style: TextStyle(color: color),
-                    child: IconTheme.merge(data: IconThemeData(color: color), child: slide.highlight!),
-                  ),
-                ],
-                for (final detail in slide.details) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    detail,
-                    style: text.titleMedium?.copyWith(color: color),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                if (slide.tip != null) ...[
-                  const SizedBox(height: 20),
-                  _Tip(text: slide.tip!, color: color),
-                ],
-                if (slide.action != null) ...[
-                  const SizedBox(height: 32),
-                  slide.action!,
-                ],
-              ],
-            ),
+            child: counts
+                ? TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: total,
+                    builder: (context, t, _) => content(
+                      Curves.easeOutCubic.transform((t / countShare).clamp(0.0, 1.0)),
+                      Curves.easeOut.transform(((t - countShare) / (1 - countShare)).clamp(0.0, 1.0)),
+                    ),
+                  )
+                : content(1, 1),
           ),
         ),
       ),
