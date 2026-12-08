@@ -25,9 +25,19 @@ class ChessApiService implements MonthlyGamesSource {
     final archives = await Future.wait([for (final month in months) _fetchArchive(player, month)]);
     return {
       for (final (index, month) in months.indexed)
-        month: [for (final game in archives[index]) _toCountryGame(game, player)],
+        month: [
+          for (final game in archives[index])
+            if (isStandard(game)) _toCountryGame(game, player),
+        ],
     };
   }
+
+  /// Partie d'échecs classiques. Les variantes (Chess960, Crazyhouse, Roi de
+  /// la colline…) sont écartées : chess.com les range dans les mêmes
+  /// cadences (`time_class`) mais leur donne un classement à part, et leurs
+  /// coups ne partent pas de la position habituelle ; elles fausseraient
+  /// classements, ouvertures et bilans.
+  static bool isStandard(dynamic game) => (game['rules'] ?? 'chess') == 'chess';
 
   Future<List<dynamic>> _fetchArchive(String player, YearMonth month) async {
     final response = await _client.get(
@@ -56,7 +66,6 @@ class ChessApiService implements MonthlyGamesSource {
     // Pendule absente pour une couleur qui n'a pas joué : temps initial.
     final whiteClock = clocks.white ?? baseTime?.toDouble();
     final blackClock = clocks.black ?? baseTime?.toDouble();
-    final standard = (game['rules'] ?? 'chess') == 'chess';
     final moveText = GamePhaseService.moveText(game['pgn'] as String?);
     final opponentId = game[isWhite ? 'black' : 'white']['uuid']?.toString().toLowerCase();
     final playerId = game[isWhite ? 'white' : 'black']['uuid']?.toString().toLowerCase();
@@ -84,10 +93,9 @@ class ChessApiService implements MonthlyGamesSource {
       opponentClock: isWhite ? blackClock : whiteClock,
       baseTime: baseTime,
       url: game['url'] as String?,
-      // Coups gardés pour calculer les phases après l'affichage ; pas pour
-      // les variantes (Chess960…), dont la position de départ diffère.
-      moves: standard ? moveText : null,
-      openingMoves: standard ? GamePhaseService.firstMoves(moveText, plies: CountryGame.openingPlies) : null,
+      // Coups gardés pour calculer les phases après l'affichage.
+      moves: moveText,
+      openingMoves: GamePhaseService.firstMoves(moveText, plies: CountryGame.openingPlies),
     );
   }
 
