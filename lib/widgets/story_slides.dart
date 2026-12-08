@@ -35,6 +35,10 @@ class StorySlide {
   final Duration? countDuration;
   final Curve countCurve;
 
+  /// Style ajouté à la valeur selon le nombre affiché pendant le compte
+  /// (ex. couleur qui s'échauffe) ; null : style habituel.
+  final TextStyle? Function(double value)? countStyle;
+
   /// Élément animé affiché à la place de [value] (qui reste son texte pour
   /// les lecteurs d'écran et la taille), ex. une roulette ; le reste de la
   /// diapositive apparaît après [revealAfter].
@@ -60,6 +64,7 @@ class StorySlide {
     this.countFormat,
     this.countDuration,
     this.countCurve = Curves.easeOutCubic,
+    this.countStyle,
     this.valueWidget,
     this.revealAfter,
     this.valueExtra,
@@ -351,7 +356,9 @@ class _SlideContent extends StatelessWidget {
                     ? DefaultTextStyle.merge(style: valueStyle, textAlign: TextAlign.center, child: slide.valueWidget!)
                     : Text(
                         counts && count < 1 ? slide.countFormat!(slide.countTo! * count) : slide.value!,
-                        style: valueStyle,
+                        style: slide.countStyle == null
+                            ? valueStyle
+                            : valueStyle?.merge(slide.countStyle!(counts ? slide.countTo! * count : slide.countTo ?? 0)),
                         textAlign: TextAlign.center,
                       ),
               ),

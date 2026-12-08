@@ -69,6 +69,24 @@ class AppTheme {
   static final Color drawBadge = Colors.blueGrey.shade600;
   static final Color lossBadge = Colors.red.shade700;
 
+  /// Nombre de victoires d'affilée selon le palier atteint (StreakTiers,
+  /// ✌️ 🎯 🔥 🚀 ⚡ 🌋 👑) : couleur habituelle du texte pour les deux
+  /// premiers, puis orange de plus en plus vif, et or pour le dernier.
+  /// Ombre sombre pour rester lisible sur tous les fonds des diapositives,
+  /// halo orangé autour de l'or.
+  static TextStyle? streakTierStyle(int tier) {
+    const colors = [Color(0xFFFF9800), Color(0xFFFF6D00), Color(0xFFFF3D00), Color(0xFFDD2C00)];
+    const shade = Shadow(color: Color(0xA6000000), blurRadius: 3, offset: Offset(0, 1.5));
+    if (tier < 2) return null;
+    if (tier >= 2 + colors.length) {
+      return const TextStyle(
+        color: Color(0xFFFFB300),
+        shadows: [shade, Shadow(color: Color(0x99FF6F00), blurRadius: 22)],
+      );
+    }
+    return TextStyle(color: colors[tier - 2], shadows: const [shade]);
+  }
+
   /// Couleur de chaque niveau de forme (FormLevel, du pire au meilleur) :
   /// rouge, orange, gris-bleu, vert, puis or « légendaire ». Pièce dessinée
   /// sur un disque clair : lisible dans les deux thèmes.
