@@ -724,6 +724,39 @@
       }
     }
   },
+  "recapOpponentLevel": "You face players around {rating}",
+  "@recapOpponentLevel": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "recapStrongestOpponent": "Your strongest opponent: {rating}",
+  "@recapStrongestOpponent": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "recapRatingCurve": "Rating from {start} to {end}, between {low} and {peak}",
+  "@recapRatingCurve": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "low": {
+        "type": "int"
+      },
+      "peak": {
+        "type": "int"
+      }
+    }
+  },
   "recapStreakLabel": "Longest winning streak",
   "recapStreakCaption": "wins in a row",
   "recapStreakCaptionHot": "wins in a row. Unstoppable!",

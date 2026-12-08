@@ -1318,6 +1318,24 @@ abstract class AppLocalizations {
   /// **'Peak: {rating}'**
   String recapPeakRating(int rating);
 
+  /// No description provided for @recapOpponentLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'You face players around {rating}'**
+  String recapOpponentLevel(int rating);
+
+  /// No description provided for @recapStrongestOpponent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your strongest opponent: {rating}'**
+  String recapStrongestOpponent(int rating);
+
+  /// No description provided for @recapRatingCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating from {start} to {end}, between {low} and {peak}'**
+  String recapRatingCurve(int start, int end, int low, int peak);
+
   /// No description provided for @recapStreakLabel.
   ///
   /// In en, this message translates to:

@@ -1197,6 +1197,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recapOpponentLevel(int rating) {
+    return 'You face players around $rating';
+  }
+
+  @override
+  String recapStrongestOpponent(int rating) {
+    return 'Your strongest opponent: $rating';
+  }
+
+  @override
+  String recapRatingCurve(int start, int end, int low, int peak) {
+    return 'Rating from $start to $end, between $low and $peak';
+  }
+
+  @override
   String get recapStreakLabel => 'Longest winning streak';
 
   @override

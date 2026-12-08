@@ -11,6 +11,7 @@ CountryGame g(
   String opponent = 'x',
   String? lossCause,
   int? rating,
+  int? opponentRating,
   bool rated = true,
   String color = 'white',
   List<String>? moves,
@@ -24,6 +25,7 @@ CountryGame g(
       openingMoves: moves,
       lossCause: result == 'loss' ? (lossCause ?? 'resigned') : null,
       rating: rating,
+      opponentRating: opponentRating,
       rated: rated,
       endTime: DateTime.utc(2026, 11, day, hour),
     );
@@ -239,5 +241,37 @@ void main() {
     expect(RecapService.winRateTone(0.5), RateTone.neutral);
     expect(RecapService.winRateTone(0.45), RateTone.neutral);
     expect(RecapService.winRateTone(0.44), RateTone.bad);
+  });
+
+  test('courbe du classement : dernier classement de chaque journée, cadence favorite', () {
+    final recap = build([
+      g('win', day: 1, hour: 9, rating: 1500),
+      g('win', day: 1, hour: 20, rating: 1512),
+      g('loss', day: 3, rating: 1504),
+      g('win', day: 4, rating: 1520),
+      // Autre cadence et partie non classée : ignorées.
+      g('win', day: 2, timeClass: 'bullet', rating: 2000),
+      g('win', day: 5, rating: 1700, rated: false),
+    ])!;
+    expect(recap.ratingCurve.map((p) => p.rating), [1512, 1504, 1520]);
+    expect(recap.peakRating, 1520);
+    expect(recap.ratingCurve.first.day, DateTime.utc(2026, 11, 1));
+    expect(recap.hasRatingCurve, isTrue);
+
+    // Une seule journée : pas de courbe.
+    expect(build([g('win', rating: 1500), g('win', rating: 1508)])!.hasRatingCurve, isFalse);
+  });
+
+  test('niveau des adversaires dans la cadence favorite', () {
+    final recap = build([
+      g('win', opponentRating: 1200, rated: false),
+      g('loss', opponentRating: 1301, rated: false),
+      g('win', timeClass: 'bullet', opponentRating: 2500, rated: false),
+      g('win', rated: false),
+    ])!;
+    expect(recap.opponentAverage, 1251);
+    expect(recap.strongestOpponent, 1301);
+    expect(recap.hasRatingCurve, isFalse);
+    expect(build([g('win')])!.opponentAverage, isNull);
   });
 }
