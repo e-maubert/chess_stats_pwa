@@ -1317,9 +1317,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recapOpponentLabel => 'Ton adversaire le plus fréquent';
 
   @override
-  String recapOpponentCaption(int count, int wins, int draws, int losses) {
-    return '$count parties ensemble · $wins V, $draws N, $losses D';
+  String recapOpponentGames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties ensemble',
+      one: '1 partie ensemble',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get recapRivalYou => 'Toi';
+
+  @override
+  String get recapRivalOpenProfile => 'Voir son profil sur chess.com';
+
+  @override
+  String get recapRivalDominating => 'Tu domines ce duel !';
+
+  @override
+  String get recapRivalAhead => 'Avantage pour toi';
+
+  @override
+  String get recapRivalEven => 'Duel au coude-à-coude';
+
+  @override
+  String get recapRivalBehind => 'Avantage pour ton adversaire';
+
+  @override
+  String get recapRivalNemesis => 'Ta bête noire…';
 
   @override
   String get recapWeakOpeningLabel => 'L\'ouverture qui te résiste';

@@ -7,6 +7,7 @@ import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/rating_curve.dart';
 import 'package:chess_stats_pwa/widgets/story_slides.dart';
+import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/streak_ladder.dart';
 import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
@@ -59,7 +60,7 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games, {Widget? home})
       locale: const Locale('fr'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: home ?? RecapScreen(username: 'hikaru', games: games, upToDate: true, loadAvatar: (_) async => null),
+      home: home ?? RecapScreen(username: 'hikaru', games: games, upToDate: true, loadProfile: (_) async => null),
     ),
   ));
   await tester.pumpAndSettle();
@@ -238,5 +239,18 @@ void main() {
     final labels = tester.widget<StorySlides>(find.byType(StorySlides)).slides.map((s) => s.label);
     expect(labels, contains('Adversaire le plus fort vaincu'));
     expect(labels, isNot(contains('Plus longue série de victoires')));
+  });
+
+  testWidgets('adversaire le plus fréquent sur 2 parties : face-à-face et verdict', (tester) async {
+    await _pump(tester, [_game('win', 2, opponent: 'Bob'), _game('loss', 1, opponent: 'Bob')]);
+    final slide = tester
+        .widget<StorySlides>(find.byType(StorySlides))
+        .slides
+        .firstWhere((s) => s.label == 'Ton adversaire le plus fréquent');
+    expect(slide.value, 'Bob');
+    expect(slide.valueWidget, isNotNull);
+    expect(slide.caption, 'Duel au coude-à-coude');
+    expect(slide.details, ['2 parties ensemble']);
+    expect(slide.highlight, isA<ResultBadges>());
   });
 }

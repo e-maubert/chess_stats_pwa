@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 
 import '../models/country_game.dart';
+import '../services/country_name_service.dart';
 import '../services/game_repository.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/opening_name_service.dart';
@@ -39,9 +40,9 @@ class RecapScreen extends StatelessWidget {
   /// Bilan revu depuis la page des stats : en sortir y ramène.
   final bool replay;
 
-  /// Lecture de la photo de profil (par défaut sur chess.com, gardée le
+  /// Lecture d'un profil (photo, pays ; par défaut sur chess.com, gardé le
   /// temps de la session).
-  final Future<String?> Function(String username)? loadAvatar;
+  final Future<PublicProfile?> Function(String username)? loadProfile;
 
   const RecapScreen({
     super.key,
@@ -49,7 +50,7 @@ class RecapScreen extends StatelessWidget {
     required this.games,
     this.upToDate = false,
     this.replay = false,
-    this.loadAvatar,
+    this.loadProfile,
   });
 
   static final PlayerAvatarService _avatars = PlayerAvatarService();
@@ -62,7 +63,7 @@ class RecapScreen extends StatelessWidget {
         username,
         games: games,
         upToDate: upToDate,
-        loadAvatar: loadAvatar ?? _avatars.avatarUrl,
+        loadProfile: loadProfile ?? _avatars.profile,
       ),
       child: Consumer<RecapViewModel>(
         builder: (context, viewModel, _) {
@@ -88,14 +89,14 @@ class RecapScreen extends StatelessWidget {
                       top: 0,
                       child: ExcludeSemantics(
                         child: IgnorePointer(
-                          child: Opacity(opacity: 0, child: Text(StreakLadder.emojis.join())),
+                          child: Opacity(opacity: 0, child: Text(_preloadedEmojis(viewModel))),
                         ),
                       ),
                     ),
                     Positioned.fill(
                       child: StorySlides(
                         slides: _slides(context, l10n, viewModel.recap, viewModel.avatarUrl,
-                            viewModel.opponentAvatarUrl, openStats),
+                            viewModel.country, viewModel.opponentProfile, openStats),
                         onFinished: openStats,
                       ),
                     ),
@@ -134,7 +135,8 @@ class RecapScreen extends StatelessWidget {
     AppLocalizations l10n,
     PlayerRecap? recap,
     String? avatarUrl,
-    String? Function(String opponent) opponentAvatar,
+    String? country,
+    PublicProfile? Function(String opponent) opponentProfile,
     VoidCallback openStats,
   ) {
     final locale = Localizations.localeOf(context).toString();
@@ -206,7 +208,7 @@ class RecapScreen extends StatelessWidget {
         ? null
         : _BestWinCard(
             win: bestWin,
-            avatarUrl: opponentAvatar(bestWin.opponent),
+            avatarUrl: opponentProfile(bestWin.opponent)?.avatarUrl,
             showTitle: recap.longestWinStreak >= 2,
           );
     final streak = recap.winStreak;
@@ -311,10 +313,27 @@ class RecapScreen extends StatelessWidget {
     // 7. Adversaire le plus affronté.
     final opponent = recap.topOpponent;
     if (opponent != null) {
+      final verdicts = {
+        RivalVerdict.dominating: l10n.recapRivalDominating,
+        RivalVerdict.ahead: l10n.recapRivalAhead,
+        RivalVerdict.even: l10n.recapRivalEven,
+        RivalVerdict.behind: l10n.recapRivalBehind,
+        RivalVerdict.nemesis: l10n.recapRivalNemesis,
+      };
       slides.add(StorySlide(
         label: l10n.recapOpponentLabel,
         value: opponent.name,
-        details: [l10n.recapOpponentCaption(opponent.games, opponent.wins, opponent.draws, opponent.losses)],
+        valueWidget: _RivalScoreboard(
+          record: opponent,
+          username: username,
+          avatarUrl: avatarUrl,
+          country: country,
+          opponentProfile: opponentProfile(opponent.name),
+        ),
+        revealAfter: _RivalScoreboard.duration,
+        caption: verdicts[opponent.verdict],
+        highlight: ResultBadges(wins: opponent.wins, draws: opponent.draws, losses: opponent.losses),
+        details: [l10n.recapOpponentGames(opponent.games)],
       ));
     }
 
@@ -431,6 +450,18 @@ class RecapScreen extends StatelessWidget {
 
   /// Nombre entier en cours de défilement (effet compteur).
   static String _whole(double value) => '${value.round()}';
+
+  /// Émojis tracés invisibles dès la 1re diapositive (sur le web, leur
+  /// police se charge avant qu'on arrive à leur diapositive) : paliers de
+  /// la série, drapeaux du joueur et de l'adversaire le plus fréquent.
+  static String _preloadedEmojis(RecapViewModel viewModel) {
+    final opponent = viewModel.recap?.topOpponent;
+    final countries = [
+      viewModel.country,
+      if (opponent != null) viewModel.opponentProfile(opponent.name)?.country,
+    ].nonNulls;
+    return StreakLadder.emojis.join() + countries.map(CountryNameService.getFlag).join();
+  }
 
   /// Couleur de pastille d'une teinte de [RecapService.winRateTone].
   static Color _toneColor(RateTone tone) => switch (tone) {
@@ -731,6 +762,168 @@ class _OpeningBoard extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+/// Face-à-face avec l'adversaire le plus fréquent : les deux photos, le
+/// score en points (nulle = ½) qui défile, puis la barre victoires / nulles
+/// / défaites qui se remplit. Le côté de l'adversaire (photo, drapeau,
+/// pseudo) ouvre son profil chess.com.
+class _RivalScoreboard extends StatelessWidget {
+  final OpponentRecord record;
+  final String username;
+  final String? avatarUrl;
+  final String? country;
+  final PublicProfile? opponentProfile;
+
+  static const Duration duration = Duration(milliseconds: 1200);
+  static const double _avatarSize = 72;
+
+  const _RivalScoreboard({
+    required this.record,
+    required this.username,
+    this.avatarUrl,
+    this.country,
+    this.opponentProfile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    final nameStyle = text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w700);
+    final opponentCountry = opponentProfile?.country;
+    // Drapeau devant un nom (rien si le pays est inconnu).
+    List<Widget> flag(String? code) => [
+          if (code != null) ...[
+            Text(CountryNameService.getFlag(code), style: const TextStyle(fontSize: 18)),
+            const SizedBox(width: 4),
+          ],
+        ];
+    // Score pendant le défilement : par demi-points.
+    String score(double points, double t) => OpponentRecord.formatPoints((points * t * 2).floor() / 2);
+
+    Widget content(double t) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      children: [
+                        _PlayerAvatar(username: username, url: avatarUrl, size: _avatarSize),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ...flag(country),
+                            Text(l10n.recapRivalYou, style: nameStyle),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 28),
+                  child: Text(
+                    '${score(record.points, t)} – ${score(record.opponentPoints, t)}',
+                    style: text.headlineLarge?.copyWith(color: color, fontWeight: FontWeight.w900),
+                  ),
+                ),
+                Expanded(
+                  child: Tooltip(
+                    message: l10n.recapRivalOpenProfile,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => openExternalLink(
+                          'https://www.chess.com/member/${Uri.encodeComponent(record.name)}'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          children: [
+                            _PlayerAvatar(
+                                username: record.name, url: opponentProfile?.avatarUrl, size: _avatarSize),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                ...flag(opponentCountry),
+                                Flexible(
+                                  child: Text(record.name, style: nameStyle, overflow: TextOverflow.ellipsis),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(Icons.open_in_new, color: color, size: 16),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _ResultBar(record: record, progress: t),
+            const SizedBox(height: 16),
+          ],
+        );
+
+    final animate = !MediaQuery.of(context).disableAnimations;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 380),
+      child: animate
+          ? TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              builder: (context, t, _) => content(t),
+            )
+          : content(1),
+    );
+  }
+}
+
+/// Barre victoires / nulles / défaites, proportionnelle, qui se remplit
+/// de gauche à droite selon [progress].
+class _ResultBar extends StatelessWidget {
+  final OpponentRecord record;
+  final double progress;
+
+  const _ResultBar({required this.record, required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 12,
+        color: color.withValues(alpha: 0.15),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: FractionallySizedBox(
+            widthFactor: progress,
+            child: Row(
+              children: [
+                for (final (count, tone) in [
+                  (record.wins, AppTheme.winBadge),
+                  (record.draws, AppTheme.drawBadge),
+                  (record.losses, AppTheme.lossBadge),
+                ])
+                  if (count > 0) Expanded(flex: count, child: Container(color: tone)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

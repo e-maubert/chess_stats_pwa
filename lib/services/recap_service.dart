@@ -15,6 +15,27 @@ class OpponentRecord {
 
   int get games => wins + draws + losses;
 
+  /// Points du joueur et de l'adversaire, comme aux échecs (nulle = ½).
+  double get points => wins + draws / 2;
+  double get opponentPoints => losses + draws / 2;
+
+  /// Verdict du duel selon la part des points du joueur.
+  RivalVerdict get verdict {
+    if (wins == losses) return RivalVerdict.even;
+    final share = points / games;
+    if (share >= 0.75) return RivalVerdict.dominating;
+    if (share <= 0.25) return RivalVerdict.nemesis;
+    return share > 0.5 ? RivalVerdict.ahead : RivalVerdict.behind;
+  }
+
+  /// Score lisible : « 6½ », « ½ », « 2 ».
+  static String formatPoints(double points) {
+    final whole = points.floor();
+    final half = points - whole >= 0.5;
+    if (!half) return '$whole';
+    return whole == 0 ? '½' : '$whole½';
+  }
+
   OpponentRecord _add(String result) => OpponentRecord(
         name: name,
         wins: wins + (result == 'win' ? 1 : 0),
@@ -22,6 +43,11 @@ class OpponentRecord {
         losses: losses + (result == 'loss' ? 1 : 0),
       );
 }
+
+/// Verdict d'un duel : du joueur qui domine (au moins ¾ des points) à
+/// l'adversaire « bête noire » (au plus ¼), en passant par l'égalité
+/// (autant de victoires que de défaites).
+enum RivalVerdict { dominating, ahead, even, behind, nemesis }
 
 /// Faits marquants d'un joueur sur une période, façon « bilan de l'année » :
 /// quelques chiffres simples, chacun null quand il n'y a pas de quoi le

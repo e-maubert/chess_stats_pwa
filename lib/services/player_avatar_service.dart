@@ -2,36 +2,57 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Adresse de la photo de profil d'un joueur (champ `avatar` de son profil
-/// chess.com), gardée en mémoire le temps de la session. null si le joueur
-/// n'en a pas ou si le profil n'a pas pu être lu : l'affichage se rabat
-/// alors sur l'initiale du pseudo.
+/// Ce que le bilan montre d'un profil chess.com : photo et code pays (ex.
+/// 'FR'), chacun null s'il est absent.
+class PublicProfile {
+  final String? avatarUrl;
+  final String? country;
+
+  const PublicProfile({this.avatarUrl, this.country});
+}
+
+/// Profil public d'un joueur (photo, pays) lu sur chess.com, gardé en
+/// mémoire le temps de la session. null si le profil n'a pas pu être lu :
+/// l'affichage se rabat alors sur l'initiale du pseudo, sans drapeau.
 class PlayerAvatarService {
   static const String baseUrl = 'https://api.chess.com/pub/player';
 
   final http.Client _client;
-  final Map<String, Future<String?>> _cache = {};
+  final Map<String, Future<PublicProfile?>> _cache = {};
 
   PlayerAvatarService({http.Client? client}) : _client = client ?? http.Client();
 
-  Future<String?> avatarUrl(String username) =>
+  Future<PublicProfile?> profile(String username) =>
       _cache.putIfAbsent(username.toLowerCase(), () => _fetch(username.toLowerCase()));
 
-  Future<String?> _fetch(String username) async {
+  Future<String?> avatarUrl(String username) async => (await profile(username))?.avatarUrl;
+
+  Future<PublicProfile?> _fetch(String username) async {
     try {
       final response = await _client.get(Uri.parse('$baseUrl/${Uri.encodeComponent(username)}'));
       if (response.statusCode != 200) return null;
-      return parseAvatar(response.body);
+      return parseProfile(response.body);
     } catch (_) {
       return null;
     }
   }
 
   /// Photo d'un profil chess.com (JSON) ; null si absente ou illisible.
-  static String? parseAvatar(String body) {
+  static String? parseAvatar(String body) => parseProfile(body)?.avatarUrl;
+
+  /// Photo et pays d'un profil chess.com (JSON) ; null s'il est illisible.
+  /// Le pays est donné par une adresse (…/pub/country/FR) : on en garde le
+  /// code.
+  static PublicProfile? parseProfile(String body) {
     try {
-      final avatar = (jsonDecode(body) as Map<String, dynamic>)['avatar'];
-      return avatar is String && avatar.startsWith('https://') ? avatar : null;
+      final json = jsonDecode(body) as Map<String, dynamic>;
+      final avatar = json['avatar'];
+      final country = json['country'];
+      final code = country is String ? Uri.tryParse(country)?.pathSegments.lastOrNull : null;
+      return PublicProfile(
+        avatarUrl: avatar is String && avatar.startsWith('https://') ? avatar : null,
+        country: code != null && RegExp(r'^[A-Za-z]{2}$').hasMatch(code) ? code.toUpperCase() : null,
+      );
     } catch (_) {
       return null;
     }

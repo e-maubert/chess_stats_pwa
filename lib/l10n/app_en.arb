@@ -868,23 +868,21 @@
     }
   },
   "recapOpponentLabel": "Your most-faced opponent",
-  "recapOpponentCaption": "{count} games together · {wins} W, {draws} D, {losses} L",
-  "@recapOpponentCaption": {
+  "recapOpponentGames": "{count, plural, =1{1 game together} other{{count} games together}}",
+  "@recapOpponentGames": {
     "placeholders": {
       "count": {
-        "type": "int"
-      },
-      "wins": {
-        "type": "int"
-      },
-      "draws": {
-        "type": "int"
-      },
-      "losses": {
         "type": "int"
       }
     }
   },
+  "recapRivalYou": "You",
+  "recapRivalOpenProfile": "View their chess.com profile",
+  "recapRivalDominating": "You rule this rivalry!",
+  "recapRivalAhead": "You have the edge",
+  "recapRivalEven": "Neck and neck",
+  "recapRivalBehind": "Your opponent has the edge",
+  "recapRivalNemesis": "Your nemesis…",
   "recapWeakOpeningLabel": "The opening that gives you trouble",
   "recapOutroLabel": "That's your month",
   "recapOutroTitle": "Want to dig deeper?",

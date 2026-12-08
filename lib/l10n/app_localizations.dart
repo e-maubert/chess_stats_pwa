@@ -1492,11 +1492,53 @@ abstract class AppLocalizations {
   /// **'Your most-faced opponent'**
   String get recapOpponentLabel;
 
-  /// No description provided for @recapOpponentCaption.
+  /// No description provided for @recapOpponentGames.
   ///
   /// In en, this message translates to:
-  /// **'{count} games together · {wins} W, {draws} D, {losses} L'**
-  String recapOpponentCaption(int count, int wins, int draws, int losses);
+  /// **'{count, plural, =1{1 game together} other{{count} games together}}'**
+  String recapOpponentGames(int count);
+
+  /// No description provided for @recapRivalYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get recapRivalYou;
+
+  /// No description provided for @recapRivalOpenProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View their chess.com profile'**
+  String get recapRivalOpenProfile;
+
+  /// No description provided for @recapRivalDominating.
+  ///
+  /// In en, this message translates to:
+  /// **'You rule this rivalry!'**
+  String get recapRivalDominating;
+
+  /// No description provided for @recapRivalAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the edge'**
+  String get recapRivalAhead;
+
+  /// No description provided for @recapRivalEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck and neck'**
+  String get recapRivalEven;
+
+  /// No description provided for @recapRivalBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponent has the edge'**
+  String get recapRivalBehind;
+
+  /// No description provided for @recapRivalNemesis.
+  ///
+  /// In en, this message translates to:
+  /// **'Your nemesis…'**
+  String get recapRivalNemesis;
 
   /// No description provided for @recapWeakOpeningLabel.
   ///
