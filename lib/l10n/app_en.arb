@@ -1035,8 +1035,8 @@
       }
     }
   },
-  "scoutWhiteLabel": "When your opponent has white",
-  "scoutBlackLabel": "When your opponent has black",
+  "scoutWhiteLabel": "The openings they play most with white",
+  "scoutBlackLabel": "The openings they play most with black",
   "scoutOpeningGames": "{games, plural, =1{1 game with this color} other{{games} games with this color}}",
   "@scoutOpeningGames": {
     "placeholders": {

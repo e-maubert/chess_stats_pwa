@@ -262,10 +262,16 @@ class ScoutingScreen extends StatelessWidget {
 
     // Ouvertures en carrousel, la plus jouée d'abord : échiquier qui la
     // rejoue (vu du côté de son adversaire), résultats et conseil.
+    // Pion de sa couleur en tête (comme les ouvertures fétiches du bilan).
     StorySlide? repertoireSlide(ColorRepertoire repertoire, String label, String? tip, {required bool flipped}) =>
         repertoire.top.isEmpty
         ? null
         : StorySlide(
+            illustration: ColorPawn(
+              white: flipped,
+              size: 56,
+              semanticLabel: flipped ? l10n.withWhite : l10n.withBlack,
+            ),
             label: label,
             highlight: PageCarousel(
               previousTooltip: l10n.scoutOpeningPrevious,
@@ -437,7 +443,8 @@ class ScoutingScreen extends StatelessWidget {
           ScoutingTip.form => formTip(),
         };
 
-    // Il a les blancs : échiquier vu des noirs (côté de son adversaire).
+    // Il a les blancs : pion blanc, échiquier vu des noirs (côté de son
+    // adversaire).
     final whiteSlide = repertoireSlide(report.white, l10n.scoutWhiteLabel, white, flipped: true);
     final blackSlide = repertoireSlide(report.black, l10n.scoutBlackLabel, black, flipped: false);
 

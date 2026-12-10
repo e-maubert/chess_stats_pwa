@@ -1566,10 +1566,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get scoutWhiteLabel => 'Quand ton adversaire a les blancs';
+  String get scoutWhiteLabel =>
+      'Les ouvertures qu\'il joue le plus avec les blancs';
 
   @override
-  String get scoutBlackLabel => 'Quand ton adversaire a les noirs';
+  String get scoutBlackLabel =>
+      'Les ouvertures qu\'il joue le plus avec les noirs';
 
   @override
   String scoutOpeningGames(int games) {

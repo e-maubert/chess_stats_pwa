@@ -1885,13 +1885,13 @@ abstract class AppLocalizations {
   /// No description provided for @scoutWhiteLabel.
   ///
   /// In en, this message translates to:
-  /// **'When your opponent has white'**
+  /// **'The openings they play most with white'**
   String get scoutWhiteLabel;
 
   /// No description provided for @scoutBlackLabel.
   ///
   /// In en, this message translates to:
-  /// **'When your opponent has black'**
+  /// **'The openings they play most with black'**
   String get scoutBlackLabel;
 
   /// No description provided for @scoutOpeningGames.

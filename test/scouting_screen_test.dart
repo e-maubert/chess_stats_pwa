@@ -100,7 +100,7 @@ void main() {
     expect(find.text('Sur ses 20 dernières parties'), findsOneWidget);
 
     await _next(tester);
-    expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
+    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
     // Carrousel : la plus jouée d'abord, avec son échiquier et son conseil.
     expect(find.byType(ResultBar), findsOneWidget);
     expect(find.byType(OpeningLineBoard), findsOneWidget);
@@ -110,18 +110,18 @@ void main() {
     // d'ouverture.
     await tester.tap(find.textContaining('Évite 1.d4 d5 : il y gagne 100'));
     await tester.pumpAndSettle();
-    expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
+    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Ouverture suivante'));
     await tester.tap(find.byTooltip('Ouverture suivante'));
     await tester.pumpAndSettle();
-    expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
+    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
     expect(find.textContaining('8 parties · 0'), findsOneWidget);
     expect(find.textContaining("Vise 1.d4 e6 : il n'y gagne que 0"), findsOneWidget);
     expect(find.textContaining('Premier coup : 1.d4 (Partie du pion dame) dans 100'), findsOneWidget);
     expect(find.textContaining('Contre 1.d4, réponds 1…e6 (Défense Horwitz) :'), findsOneWidget);
 
     await _next(tester);
-    expect(find.text('Quand ton adversaire a les noirs'), findsOneWidget);
+    expect(find.text("Les ouvertures qu'il joue le plus avec les noirs"), findsOneWidget);
     expect(find.textContaining('Aucun premier coup ne ressort'), findsOneWidget);
 
     // Habitudes : seules les diapos avec une conclusion s'affichent. Phases
