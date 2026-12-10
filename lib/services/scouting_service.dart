@@ -1,7 +1,9 @@
 import '../models/country_game.dart';
+import '../models/blunder.dart' show BlunderMotif;
 import '../models/game_phase_summary.dart';
 import '../models/opening_family.dart';
 import '../models/stats_period.dart';
+import 'blunder_stats_service.dart';
 import 'game_phase_stats_service.dart';
 import 'loss_stats_service.dart';
 import 'opening_stats_service.dart';
@@ -192,6 +194,39 @@ class ColorRepertoire {
     this.target,
     this.avoid,
   });
+}
+
+/// Type de gaffe qui revient le plus chez le joueur : motif de la réponse
+/// qui le punit, ou position gagnante lâchée.
+enum BlunderFocus { hangingPiece, fork, backRankMate, thrownWin }
+
+/// Ses gaffes sur ses parties récentes analysées au moteur.
+class BlunderInsight {
+  /// Parties analysées et gaffes trouvées.
+  final int games;
+  final int blunders;
+
+  /// Type de gaffe le plus fréquent (au moins
+  /// [ScoutingService.minFocusBlunders]) ; null si aucun ne ressort.
+  final BlunderFocus? focus;
+
+  /// Gaffes de ce type.
+  final int focusCount;
+
+  /// Une de ses gaffes à montrer (la plus récente du type [focus], avec la
+  /// réponse qui la punit si possible).
+  final GameBlunder example;
+
+  const BlunderInsight({
+    required this.games,
+    required this.blunders,
+    required this.focus,
+    required this.focusCount,
+    required this.example,
+  });
+
+  /// Gaffes par partie.
+  double get perGame => blunders / games;
 }
 
 /// Conseils du plan de jeu final, dans l'ordre d'affichage.
@@ -398,6 +433,46 @@ class ScoutingService {
   /// Délai maximum entre une défaite et le début de la partie suivante pour
   /// parler de réaction à chaud.
   static const Duration tiltWindow = Duration(hours: 1);
+
+  /// Parties récentes analysées au moteur pour ses gaffes ; minimum de
+  /// parties analysées et de gaffes pour conclure, et de gaffes d'un même
+  /// type pour en parler.
+  static const int blunderGames = 20;
+  static const int minBlunderGames = 10;
+  static const int minBlunders = 5;
+  static const int minFocusBlunders = 3;
+
+  /// Ses gaffes ([stats] : ses parties récentes déjà analysées) : le type
+  /// le plus fréquent parmi les motifs reconnus et les positions gagnantes
+  /// lâchées (pendule et phase ont leurs propres diapos), et un exemple.
+  /// null avec trop peu de parties ou de gaffes.
+  static BlunderInsight? blunders(BlunderStats stats) {
+    if (stats.games < minBlunderGames || stats.total < minBlunders) return null;
+    final groups = [
+      for (final (motif, list) in stats.byMotif)
+        (
+          switch (motif) {
+            BlunderMotif.hangingPiece => BlunderFocus.hangingPiece,
+            BlunderMotif.fork => BlunderFocus.fork,
+            BlunderMotif.backRankMate => BlunderFocus.backRankMate,
+          },
+          list
+        ),
+      if (stats.thrownWins.isNotEmpty) (BlunderFocus.thrownWin, stats.thrownWins),
+    ];
+    (BlunderFocus, List<GameBlunder>)? best;
+    for (final group in groups) {
+      if (group.$2.length >= minFocusBlunders && (best == null || group.$2.length > best.$2.length)) best = group;
+    }
+    final candidates = best?.$2 ?? stats.blunders;
+    return BlunderInsight(
+      games: stats.games,
+      blunders: stats.total,
+      focus: best?.$1,
+      focusCount: best?.$2.length ?? 0,
+      example: candidates.firstWhere((b) => b.blunder.replyUci != null, orElse: () => candidates.first),
+    );
+  }
 
   /// Conseils au plus dans le plan de jeu.
   static const int planSize = 4;

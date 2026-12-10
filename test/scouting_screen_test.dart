@@ -1,7 +1,10 @@
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
+import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
+import 'package:chess_stats_pwa/models/move_quality.dart';
 import 'package:chess_stats_pwa/models/year_month.dart';
 import 'package:chess_stats_pwa/screens/scouting_screen.dart';
+import 'package:chess_stats_pwa/services/game_analysis_runner.dart';
 import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
@@ -27,6 +30,39 @@ class _EmptySource implements MonthlyGamesSource {
 
 final _now = DateTime.utc(2026, 11, 23, 12);
 
+/// Analyse factice : chaque partie a une gaffe (fourchette), 1.f3 punie
+/// par 1…e5.
+class _FakeRunner extends GameAnalysisRunner {
+  _FakeRunner(GameRepository repository) : super(username: 'hikaru', repository: repository);
+
+  @override
+  Future<void> run(
+    List<CountryGame> games, {
+    required bool Function() cancelled,
+    bool Function(GameMoveAnalysis analysis)? usable,
+    required void Function(CountryGame game, GameMoveAnalysis? analysis) onResult,
+    void Function(int index)? onStart,
+    void Function(double progress)? onProgress,
+  }) async {
+    for (final game in games) {
+      onResult(
+        game,
+        const GameMoveAnalysis(MoveQualityCounts.empty, [
+          Blunder(
+            fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+            ply: 0,
+            uci: 'f2f3',
+            replyUci: 'e7e5',
+            cost: BlunderCost.other,
+            motif: BlunderMotif.fork,
+            phase: GamePhase.opening,
+          ),
+        ]),
+      );
+    }
+  }
+}
+
 List<CountryGame> _games(int count,
         {required String result,
         String color = 'white',
@@ -47,7 +83,7 @@ List<CountryGame> _games(int count,
         ),
     ];
 
-Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
+Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool blunders = false}) async {
   final repository = GameRepository(
     store: GameStore(newDatabaseFactoryMemory()),
     source: _EmptySource(),
@@ -65,6 +101,7 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
         upToDate: true,
         // Pas d'appel réseau : profil sans photo, l'initiale s'affiche.
         loadProfile: (_) async => null,
+        analysisRunner: blunders ? (context) => _FakeRunner(context.read<GameRepository>()) : (_) => null,
       ),
     ),
   ));
@@ -196,6 +233,20 @@ void main() {
       expect(badge.color, color);
     });
   }
+
+  testWidgets('ses gaffes : type le plus fréquent, exemple et conseil, après les ouvertures', (tester) async {
+    await _pump(tester, _games(12, result: 'win'), blunders: true);
+    await _next(tester);
+    await _next(tester);
+    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
+    await _next(tester);
+    expect(find.text('Ses gaffes les plus fréquentes'), findsOneWidget);
+    expect(find.text('Fourchettes'), findsOneWidget);
+    expect(find.text('12 de ses 12 gaffes sur ses 12 dernières parties'), findsOneWidget);
+    expect(find.text('Sa gaffe : 1.f3'), findsOneWidget);
+    expect(find.textContaining('La punition : 1'), findsOneWidget);
+    expect(find.textContaining('Cherche les fourchettes'), findsOneWidget);
+  });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {
     await _pump(tester, const []);

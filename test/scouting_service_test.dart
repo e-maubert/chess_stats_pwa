@@ -1,5 +1,7 @@
+import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/models/stats_period.dart';
+import 'package:chess_stats_pwa/services/blunder_stats_service.dart';
 import 'package:chess_stats_pwa/services/game_phase_service.dart';
 import 'package:chess_stats_pwa/services/scouting_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -369,6 +371,67 @@ void main() {
     test('conservés dans le stockage', () {
       final game = games(1, moves: ['d4', 'e6']).single;
       expect(CountryGame.fromJson(game.toJson()).openingMoves, ['d4', 'e6']);
+    });
+  });
+
+  final games0 = games(3);
+
+  group('gaffes', () {
+    Blunder blunder({BlunderMotif? motif, bool thrownWin = false, String? reply = 'd8d1'}) => Blunder(
+          fen: '8/8/8/8/8/8/8/8 w - - 0 1',
+          ply: 20,
+          uci: 'd1d5',
+          replyUci: reply,
+          cost: BlunderCost.queen,
+          motif: motif,
+          phase: GamePhase.middlegame,
+          thrownWin: thrownWin,
+        );
+    BlunderStats stats(int games, List<Blunder> blunders) => BlunderStats(games, [
+          for (final (i, b) in blunders.indexed) (game: games0[i % games0.length], blunder: b),
+        ]);
+
+    test('type le plus fréquent et exemple avec la réponse qui punit', () {
+      final insight = ScoutingService.blunders(stats(12, [
+        blunder(motif: BlunderMotif.fork, reply: null),
+        blunder(motif: BlunderMotif.fork),
+        blunder(motif: BlunderMotif.hangingPiece),
+        blunder(motif: BlunderMotif.fork),
+        blunder(thrownWin: true),
+        blunder(),
+      ]))!;
+      expect(insight.focus, BlunderFocus.fork);
+      expect(insight.focusCount, 3);
+      expect(insight.blunders, 6);
+      expect(insight.perGame, closeTo(0.5, 1e-9));
+      // La plus récente sans réponse connue est passée.
+      expect(insight.example.blunder.replyUci, 'd8d1');
+      expect(insight.example.blunder.motif, BlunderMotif.fork);
+    });
+
+    test('positions gagnantes lâchées comptées comme un type', () {
+      final insight = ScoutingService.blunders(stats(10, [
+        for (var i = 0; i < 4; i++) blunder(thrownWin: true),
+        blunder(motif: BlunderMotif.fork),
+      ]))!;
+      expect(insight.focus, BlunderFocus.thrownWin);
+    });
+
+    test('aucun type assez fréquent : constat général', () {
+      final insight = ScoutingService.blunders(stats(10, [
+        blunder(motif: BlunderMotif.fork),
+        blunder(motif: BlunderMotif.hangingPiece),
+        blunder(),
+        blunder(),
+        blunder(),
+      ]))!;
+      expect(insight.focus, isNull);
+      expect(insight.focusCount, 0);
+    });
+
+    test('trop peu de parties ou de gaffes : rien', () {
+      expect(ScoutingService.blunders(stats(9, [for (var i = 0; i < 6; i++) blunder()])), isNull);
+      expect(ScoutingService.blunders(stats(20, [for (var i = 0; i < 4; i++) blunder()])), isNull);
     });
   });
 }
