@@ -1882,6 +1882,102 @@ abstract class AppLocalizations {
   /// **'If you can choose the time control, give {timeClass} a try.'**
   String scoutCadenceTipFewGames(String timeClass);
 
+  /// No description provided for @scoutBlundersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Their most frequent blunders'**
+  String get scoutBlundersLabel;
+
+  /// No description provided for @scoutBlunderHangingPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanging pieces'**
+  String get scoutBlunderHangingPiece;
+
+  /// No description provided for @scoutBlunderFork.
+  ///
+  /// In en, this message translates to:
+  /// **'Forks'**
+  String get scoutBlunderFork;
+
+  /// No description provided for @scoutBlunderBackRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Back-rank mates'**
+  String get scoutBlunderBackRank;
+
+  /// No description provided for @scoutBlunderThrownWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Won games thrown away'**
+  String get scoutBlunderThrownWin;
+
+  /// No description provided for @scoutBlundersPerGame.
+  ///
+  /// In en, this message translates to:
+  /// **'{perGame} blunders per game on average'**
+  String scoutBlundersPerGame(String perGame);
+
+  /// No description provided for @scoutBlundersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{blunders, plural, =1{1 blunder in their last {games} games} other{{blunders} blunders in their last {games} games}}'**
+  String scoutBlundersCount(int blunders, int games);
+
+  /// No description provided for @scoutBlundersFocusCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of their {blunders} blunders in their last {games} games'**
+  String scoutBlundersFocusCount(int count, int blunders, int games);
+
+  /// No description provided for @scoutBlunderPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Their blunder: {move}'**
+  String scoutBlunderPlayed(String move);
+
+  /// No description provided for @scoutBlunderPunish.
+  ///
+  /// In en, this message translates to:
+  /// **'The punishment: {move}'**
+  String scoutBlunderPunish(String move);
+
+  /// No description provided for @scoutBlunderBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board: their blunder {move} (red arrow) and the reply that punishes it {reply} (green arrow)'**
+  String scoutBlunderBoard(String move, String reply);
+
+  /// No description provided for @scoutBlunderTipHangingPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Every move, check what they just left undefended: they often forget their pieces.'**
+  String get scoutBlunderTipHangingPiece;
+
+  /// No description provided for @scoutBlunderTipFork.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for forks: they often leave two targets you can hit with one move.'**
+  String get scoutBlunderTipFork;
+
+  /// No description provided for @scoutBlunderTipBackRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Aim at their back rank: they often forget to give their king some air.'**
+  String get scoutBlunderTipBackRank;
+
+  /// No description provided for @scoutBlunderTipThrownWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Even when you\'re worse, don\'t give up: they often blunder in winning positions.'**
+  String get scoutBlunderTipThrownWin;
+
+  /// No description provided for @scoutBlunderTipNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No type of blunder stands out: watch every mistake they make and punish it.'**
+  String get scoutBlunderTipNone;
+
   /// No description provided for @scoutWhitePlanLabel.
   ///
   /// In en, this message translates to:

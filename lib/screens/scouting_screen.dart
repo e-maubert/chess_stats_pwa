@@ -6,6 +6,12 @@ import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 
 import '../models/country_game.dart';
 import '../models/game_phase_summary.dart';
+import '../services/blunder_service.dart';
+import '../services/blunder_stats_service.dart';
+import '../services/eval_store.dart';
+import '../services/game_analysis_runner.dart';
+import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 import '../services/game_repository.dart';
 import '../services/opening_improvement_service.dart';
 import '../services/opening_move_names.dart';
@@ -15,6 +21,7 @@ import '../services/player_link_service.dart';
 import '../services/scouting_service.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/scouting_viewmodel.dart';
+import '../widgets/chess_board_view.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/player_app_bar_title.dart';
 import '../widgets/player_avatar.dart';
@@ -52,6 +59,11 @@ class ScoutingScreen extends StatelessWidget {
   /// Lecture du profil chess.com (photo) ; par défaut, l'API publique.
   final Future<PublicProfile?> Function(String username)? loadProfile;
 
+  /// Analyse au moteur de ses parties (diapo des gaffes) ; par défaut,
+  /// celle de l'application (stockage local, base partagée). null : pas
+  /// d'analyse (tests).
+  final GameAnalysisRunner? Function(BuildContext context)? analysisRunner;
+
   static final PlayerAvatarService _avatars = PlayerAvatarService();
 
   const ScoutingScreen({
@@ -62,7 +74,23 @@ class ScoutingScreen extends StatelessWidget {
     this.fromStats = false,
     this.timeClass,
     this.loadProfile,
+    this.analysisRunner,
   });
+
+  /// Analyse de l'application, null si ses services ne sont pas fournis.
+  GameAnalysisRunner? _defaultRunner(BuildContext context) {
+    try {
+      return GameAnalysisRunner(
+        username: username,
+        repository: context.read<GameRepository>(),
+        store: context.read<EvalStore>(),
+        shared: context.read<SharedEvalStore?>(),
+        book: context.read<PositionEvaluator>(),
+      );
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +102,7 @@ class ScoutingScreen extends StatelessWidget {
         upToDate: upToDate,
         timeClass: timeClass,
         loadProfile: loadProfile ?? _avatars.profile,
+        analysisRunner: (analysisRunner ?? _defaultRunner)(context),
       ),
       child: Consumer<ScoutingViewModel>(
         builder: (context, viewModel, _) {
@@ -133,6 +162,36 @@ class ScoutingScreen extends StatelessWidget {
         fromStats: fromStats,
         timeClass: value,
       ),
+    );
+  }
+
+  /// Diapo « Ses gaffes » : type de gaffe le plus fréquent (sinon, combien
+  /// par partie), une de ses gaffes sur l'échiquier et le conseil.
+  StorySlide _blunderSlide(AppLocalizations l10n, BlunderInsight insight, String Function(double) percent) {
+    final perGame = NumberFormat.decimalPatternDigits(locale: l10n.localeName, decimalDigits: 1).format(insight.perGame);
+    final focus = insight.focus;
+    return StorySlide(
+      label: l10n.scoutBlundersLabel,
+      value: switch (focus) {
+        BlunderFocus.hangingPiece => l10n.scoutBlunderHangingPiece,
+        BlunderFocus.fork => l10n.scoutBlunderFork,
+        BlunderFocus.backRankMate => l10n.scoutBlunderBackRank,
+        BlunderFocus.thrownWin => l10n.scoutBlunderThrownWin,
+        null => l10n.scoutBlundersPerGame(perGame),
+      },
+      smallValue: focus == null,
+      caption: focus == null
+          ? l10n.scoutBlundersCount(insight.blunders, insight.games)
+          : l10n.scoutBlundersFocusCount(insight.focusCount, insight.blunders, insight.games),
+      highlight: _BlunderExample(example: insight.example),
+      details: [if (focus != null) l10n.scoutBlundersPerGame(perGame)],
+      tip: switch (focus) {
+        BlunderFocus.hangingPiece => l10n.scoutBlunderTipHangingPiece,
+        BlunderFocus.fork => l10n.scoutBlunderTipFork,
+        BlunderFocus.backRankMate => l10n.scoutBlunderTipBackRank,
+        BlunderFocus.thrownWin => l10n.scoutBlunderTipThrownWin,
+        null => l10n.scoutBlunderTipNone,
+      },
     );
   }
 
@@ -325,11 +384,11 @@ class ScoutingScreen extends StatelessWidget {
     final phasesReady = viewModel.phasesReady;
     final phase = viewModel.phaseInsight;
     final time = viewModel.timeInsight;
-    StorySlide analyzing(String label) => StorySlide(
+    StorySlide analyzing(String label, {ValueListenable<double>? progress}) => StorySlide(
           label: label,
           value: l10n.scoutAnalyzing,
           smallValue: true,
-          highlight: _AnalysisProgress(progress: viewModel.phaseProgress),
+          highlight: _AnalysisProgress(progress: progress ?? viewModel.phaseProgress),
         );
     StorySlide notEnough(String label) => StorySlide(label: label, value: l10n.scoutNotEnough, smallValue: true);
 
@@ -479,8 +538,25 @@ class ScoutingScreen extends StatelessWidget {
     // proposées s'il y a trop peu de parties pour conclure ; « analyse en
     // cours » pendant le calcul ; ensuite, sans conclusion, retirées sauf
     // si on les a déjà atteintes (la diapo affichée ne doit pas changer).
+    // Ses gaffes, après les ouvertures (du général au précis) : analysées
+    // en arrière-plan dès l'ouverture de la page ; « analyse en cours »
+    // tant qu'il n'y a pas assez de parties pour conclure ; sans
+    // conclusion à la fin, retirée sauf si on l'a déjà atteinte.
+    final openingSlides = [whiteSlide, whitePlanSlide, blackSlide, blackPlanSlide].nonNulls.toList();
+    final blunderIndex = 2 + openingSlides.length;
+    final blunderInsight = viewModel.blunderInsight;
+    final StorySlide? blunderSlide = !viewModel.analyzesBlunders
+        ? null
+        : blunderInsight != null
+            ? _blunderSlide(l10n, blunderInsight, percent)
+            : !viewModel.blundersDone
+                ? analyzing(l10n.scoutBlundersLabel, progress: viewModel.blunderProgress)
+                : blunderIndex <= viewModel.furthestSlide
+                    ? notEnough(l10n.scoutBlundersLabel)
+                    : null;
+
     final habits = <StorySlide>[];
-    final firstHabit = 2 + [whiteSlide, whitePlanSlide, blackSlide, blackPlanSlide].nonNulls.length;
+    final firstHabit = blunderIndex + (blunderSlide == null ? 0 : 1);
     void addAfterPhases(StorySlide? slide, String label, {required bool possible}) {
       if (!possible) return;
       if (!phasesReady) {
@@ -605,6 +681,8 @@ class ScoutingScreen extends StatelessWidget {
       if (whitePlanSlide != null) whitePlanSlide,
       if (blackSlide != null) blackSlide,
       if (blackPlanSlide != null) blackPlanSlide,
+      // Ses gaffes.
+      if (blunderSlide != null) blunderSlide,
       // 5. à 8. Phase, temps, réaction après une défaite, heure.
       ...habits,
       // Plan de jeu.
@@ -661,6 +739,66 @@ class _ResultsList extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Une de ses gaffes, vue du côté de son adversaire : flèche rouge pour sa
+/// gaffe, verte pour la réponse qui la punit, écrites dessous.
+class _BlunderExample extends StatelessWidget {
+  final GameBlunder example;
+
+  const _BlunderExample({required this.example});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final blunder = example.blunder;
+    final letters = l10n.sanPieceLetters;
+    String? numbered(String fen, String? uci, int ply) {
+      if (uci == null) return null;
+      final san = BlunderService.san(fen, uci);
+      return san == null ? null : OpeningImprovementService.numbered(ply, san, letters: letters);
+    }
+
+    final played = numbered(blunder.fen, blunder.uci, blunder.ply) ?? blunder.uci;
+    final after = BlunderService.fenAfter(blunder.fen, blunder.uci);
+    final reply = after == null ? null : numbered(after, blunder.replyUci, blunder.ply + 1);
+    BoardArrow? arrow(String? uci, Color color) =>
+        uci == null || uci.length < 4 ? null : BoardArrow(uci.substring(0, 2), uci.substring(2, 4), color);
+    final color = DefaultTextStyle.of(context).style.color;
+    Widget line(Color mark, String text) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 14, height: 6, decoration: BoxDecoration(color: mark, borderRadius: BorderRadius.circular(3))),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: _OpeningPage.boardSize,
+          child: ChessBoardView(
+            fen: blunder.fen,
+            // Vu du côté de son adversaire (celui qui punit).
+            flipped: example.game.playerColor == 'white',
+            arrows: [
+              for (final a in [arrow(blunder.replyUci, AppTheme.boardBestArrow), arrow(blunder.uci, AppTheme.boardMistakeArrow)])
+                if (a != null) a,
+            ],
+            semanticLabel: l10n.scoutBlunderBoard(played, reply ?? ''),
+          ),
+        ),
+        line(AppTheme.boardMistakeArrow, l10n.scoutBlunderPlayed(played)),
+        if (reply != null) line(AppTheme.boardBestArrow, l10n.scoutBlunderPunish(reply)),
       ],
     );
   }
