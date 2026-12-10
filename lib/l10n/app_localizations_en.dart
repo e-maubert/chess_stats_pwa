@@ -1505,7 +1505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scoutFormCurrentRating(String timeClass, int rating) {
-    return 'Current $timeClass rating: $rating';
+    return 'Current $timeClass Elo rating: $rating';
   }
 
   @override
@@ -1513,8 +1513,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       points,
       locale: localeName,
-      other: '$change points',
-      one: '$change point',
+      other: '$change Elo points',
+      one: '$change Elo point',
     );
     return '$_temp0';
   }

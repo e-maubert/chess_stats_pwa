@@ -1819,13 +1819,13 @@ abstract class AppLocalizations {
   /// No description provided for @scoutFormCurrentRating.
   ///
   /// In en, this message translates to:
-  /// **'Current {timeClass} rating: {rating}'**
+  /// **'Current {timeClass} Elo rating: {rating}'**
   String scoutFormCurrentRating(String timeClass, int rating);
 
   /// Rating points won or lost over the recent games, in a colored badge; change = signed number (+12, -5), points = its absolute value
   ///
   /// In en, this message translates to:
-  /// **'{points, plural, =1{{change} point} other{{change} points}}'**
+  /// **'{points, plural, =1{{change} Elo point} other{{change} Elo points}}'**
   String scoutFormPointsBadge(String change, int points);
 
   /// No description provided for @scoutFormRecentGames.

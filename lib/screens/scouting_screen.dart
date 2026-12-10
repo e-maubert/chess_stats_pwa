@@ -488,36 +488,46 @@ class ScoutingScreen extends StatelessWidget {
         value: formText,
         valueWidget: _AfterDelay(delay: FormPieceRoulette.duration, child: Text(formText)),
         revealAfter: FormPieceRoulette.duration,
-        // Résultats, puis part de victoires et points gagnés ou perdus en
-        // pastilles : vert au-dessus de 50 % / en hausse, rouge en dessous
-        // / en baisse, gris à l'équilibre.
-        highlight: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+        // Résultats, période et classement, puis part de victoires et points
+        // Elo gagnés ou perdus en pastilles : vert au-dessus de 50 % / en
+        // hausse, rouge en dessous / en baisse, gris à l'équilibre.
+        highlight: Builder(
+          builder: (context) {
+            final lineStyle = Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(color: DefaultTextStyle.of(context).style.color);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ResultBadge(
-                  l10n.recapWinRateBadge(percent(form.recent.winRate)),
-                  _trendColor((form.recent.winRate - 0.5).sign),
+                ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
+                const SizedBox(height: 12),
+                Text(l10n.scoutFormRecentGames(form.recent.games), style: lineStyle, textAlign: TextAlign.center),
+                if (form.currentRating case final rating?) ...[
+                  const SizedBox(height: 12),
+                  Text(l10n.scoutFormCurrentRating(focus, rating), style: lineStyle, textAlign: TextAlign.center),
+                ],
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ResultBadge(
+                      l10n.recapWinRateBadge(percent(form.recent.winRate)),
+                      _trendColor((form.recent.winRate - 0.5).sign),
+                    ),
+                    if (form.ratingChange case final change?)
+                      ResultBadge(
+                        l10n.scoutFormPointsBadge(change > 0 ? '+$change' : '$change', change.abs()),
+                        _trendColor(change.sign.toDouble()),
+                      ),
+                  ],
                 ),
-                if (form.ratingChange case final change?)
-                  ResultBadge(
-                    l10n.scoutFormPointsBadge(change > 0 ? '+$change' : '$change', change.abs()),
-                    _trendColor(change.sign.toDouble()),
-                  ),
               ],
-            ),
-          ],
+            );
+          },
         ),
-        details: [
-          l10n.scoutFormRecentGames(form.recent.games),
-          if (form.currentRating case final rating?) l10n.scoutFormCurrentRating(focus, rating),
-        ],
         tip: formTip(),
       ),
       // 3. et 4. Ouvertures : à quoi s'attendre, et le coup à jouer.

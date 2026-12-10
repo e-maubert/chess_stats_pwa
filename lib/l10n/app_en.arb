@@ -975,7 +975,7 @@
   "scoutFormSteady": "Steady",
   "scoutFormGood": "In form",
   "scoutFormLegendary": "Legendary",
-  "scoutFormCurrentRating": "Current {timeClass} rating: {rating}",
+  "scoutFormCurrentRating": "Current {timeClass} Elo rating: {rating}",
   "@scoutFormCurrentRating": {
     "placeholders": {
       "timeClass": {
@@ -986,7 +986,7 @@
       }
     }
   },
-  "scoutFormPointsBadge": "{points, plural, =1{{change} point} other{{change} points}}",
+  "scoutFormPointsBadge": "{points, plural, =1{{change} Elo point} other{{change} Elo points}}",
   "@scoutFormPointsBadge": {
     "description": "Rating points won or lost over the recent games, in a colored badge; change = signed number (+12, -5), points = its absolute value",
     "placeholders": {
