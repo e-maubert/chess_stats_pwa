@@ -100,23 +100,23 @@ void main() {
     expect(find.text('Sur ses 20 dernières parties'), findsOneWidget);
 
     await _next(tester);
-    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
+    expect(find.text("Ses ouvertures les plus jouées en blanc"), findsOneWidget);
     // Carrousel : la plus jouée d'abord, avec son échiquier et son conseil.
     expect(find.byType(ResultBar), findsOneWidget);
     expect(find.byType(OpeningLineBoard), findsOneWidget);
     expect(find.textContaining('12 parties · 100'), findsOneWidget);
-    expect(find.textContaining('Évite 1.d4 d5 : il y gagne 100'), findsOneWidget);
+    expect(find.textContaining('Évite 1.d4 d5 : 100'), findsOneWidget);
     // Un appui dans le carrousel ne change pas de diapo ; la flèche change
     // d'ouverture.
-    await tester.tap(find.textContaining('Évite 1.d4 d5 : il y gagne 100'));
+    await tester.tap(find.textContaining('Évite 1.d4 d5 : 100'));
     await tester.pumpAndSettle();
-    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
+    expect(find.text("Ses ouvertures les plus jouées en blanc"), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Ouverture suivante'));
     await tester.tap(find.byTooltip('Ouverture suivante'));
     await tester.pumpAndSettle();
-    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
+    expect(find.text("Ses ouvertures les plus jouées en blanc"), findsOneWidget);
     expect(find.textContaining('8 parties · 0'), findsOneWidget);
-    expect(find.textContaining("Vise 1.d4 e6 : il n'y gagne que 0"), findsOneWidget);
+    expect(find.textContaining("Vise 1.d4 e6 : seulement 0"), findsOneWidget);
     // Le conseil général passe sur la diapo suivante.
     expect(find.textContaining('Contre 1.d4'), findsNothing);
 
@@ -132,7 +132,7 @@ void main() {
     // Avec les noirs, aucun premier coup ne ressort : pas de diapo « Ton
     // plan ».
     await _next(tester);
-    expect(find.text("Les ouvertures qu'il joue le plus avec les noirs"), findsOneWidget);
+    expect(find.text("Ses ouvertures les plus jouées en noir"), findsOneWidget);
     expect(find.textContaining('Aucun premier coup ne ressort'), findsNothing);
 
     // Habitudes : seules les diapos avec une conclusion s'affichent. Phases
