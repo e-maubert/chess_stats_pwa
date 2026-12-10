@@ -49,7 +49,6 @@ Route<void> scoutRoute(
   required bool upToDate,
   bool fromStats = false,
   String? timeClass,
-  bool spinTimeClass = true,
 }) =>
     MaterialPageRoute(
       settings: RouteSettings(name: PlayerLinkService.path(username, page: PlayerPage.scout, timeClass: timeClass)),
@@ -59,7 +58,6 @@ Route<void> scoutRoute(
         upToDate: upToDate,
         fromStats: fromStats,
         timeClass: timeClass,
-        spinTimeClass: spinTimeClass,
       ),
     );
 

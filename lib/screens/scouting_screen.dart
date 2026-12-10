@@ -45,10 +45,6 @@ class ScoutingScreen extends StatelessWidget {
   /// Cadence choisie ; null = la plus jouée.
   final String? timeClass;
 
-  /// Roulette sur la cadence analysée (false : cadence que l'on vient de
-  /// choisir sur cette page).
-  final bool spinTimeClass;
-
   /// Lecture du profil chess.com (photo) ; par défaut, l'API publique.
   final Future<PublicProfile?> Function(String username)? loadProfile;
 
@@ -61,7 +57,6 @@ class ScoutingScreen extends StatelessWidget {
     this.upToDate = false,
     this.fromStats = false,
     this.timeClass,
-    this.spinTimeClass = true,
     this.loadProfile,
   });
 
@@ -74,7 +69,6 @@ class ScoutingScreen extends StatelessWidget {
         games: games,
         upToDate: upToDate,
         timeClass: timeClass,
-        spinTimeClass: spinTimeClass,
         loadProfile: loadProfile ?? _avatars.profile,
       ),
       child: Consumer<ScoutingViewModel>(
@@ -134,7 +128,6 @@ class ScoutingScreen extends StatelessWidget {
         upToDate: viewModel.upToDate,
         fromStats: fromStats,
         timeClass: value,
-        spinTimeClass: false,
       ),
     );
   }
@@ -474,17 +467,8 @@ class ScoutingScreen extends StatelessWidget {
           CadenceCase.other => cadenceTip,
           CadenceCase.otherFewGames => l10n.scoutCadenceTipFewGames(weakest),
         },
-        // Cadence analysée au choix ; raccourci vers sa cadence la plus
-        // faible quand ce n'est pas celle analysée.
-        action: _introAction(
-          analyzeWeakest: cadence.weakest != report.timeClass && choosable.contains(cadence.weakest)
-              ? FilledButton.tonal(
-                  onPressed: () => _openTimeClass(context, viewModel, cadence.weakest),
-                  child: Text(l10n.scoutAnalyzeTimeClass(cadence.weakest)),
-                )
-              : null,
-          timeClassChoice: timeClassChoice,
-        ),
+        // Cadence analysée au choix.
+        action: timeClassChoice,
       ),
       // 2. Forme du moment.
       StorySlide(
@@ -537,18 +521,6 @@ class ScoutingScreen extends StatelessWidget {
 
 /// Actions de la diapo de présentation : bouton vers la cadence la plus
 /// faible, puis choix de la cadence ; null s'il n'y a ni l'un ni l'autre.
-Widget? _introAction({Widget? analyzeWeakest, Widget? timeClassChoice}) {
-  if (analyzeWeakest == null && timeClassChoice == null) return null;
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (analyzeWeakest != null) analyzeWeakest,
-      if (analyzeWeakest != null && timeClassChoice != null) const SizedBox(height: 12),
-      if (timeClassChoice != null) timeClassChoice,
-    ],
-  );
-}
-
 /// Lignes de résultats : nom, barre (victoires, nulles, défaites), puis
 /// parties et taux de victoire.
 class _ResultsList extends StatelessWidget {

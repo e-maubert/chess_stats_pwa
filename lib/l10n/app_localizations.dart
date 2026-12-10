@@ -2326,12 +2326,6 @@ abstract class AppLocalizations {
   /// **'{games, plural, =1{We analyze their only {timeClass} game from the last {days} days.} other{We analyze their {games} {timeClass} games from the last {days} days.}}'**
   String scoutIntroBaseChosen(int games, String timeClass, int days);
 
-  /// No description provided for @scoutAnalyzeTimeClass.
-  ///
-  /// In en, this message translates to:
-  /// **'{timeClass, select, bullet{Analyze bullet} blitz{Analyze blitz} rapid{Analyze rapid} other{Analyze {timeClass}}}'**
-  String scoutAnalyzeTimeClass(String timeClass);
-
   /// No description provided for @scoutCadenceSameChosen.
   ///
   /// In en, this message translates to:

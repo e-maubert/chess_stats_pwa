@@ -33,7 +33,6 @@ class ScoutingViewModel extends ChangeNotifier {
     required List<CountryGame> games,
     bool upToDate = false,
     this.timeClass,
-    this.spinTimeClass = true,
     Future<PublicProfile?> Function(String username)? loadProfile,
   })  : _games = games,
         _upToDate = upToDate {
@@ -42,18 +41,15 @@ class ScoutingViewModel extends ChangeNotifier {
     if (loadProfile != null) _loadAvatar(loadProfile);
   }
 
-  /// Roulette sur la cadence analysée (1re diapo) : à l'arrivée seulement,
-  /// pas quand on vient de choisir soi-même une autre cadence.
-  final bool spinTimeClass;
-
   ScoutingReport? _firstReport;
 
-  /// La roulette tourne seulement sur le premier rapport : une mise à jour
-  /// des parties en arrière-plan ne la relance pas.
+  /// Roulette sur la cadence analysée (1re diapo), à l'arrivée et à chaque
+  /// changement de cadence, mais seulement sur le premier rapport : une
+  /// mise à jour des parties en arrière-plan ne la relance pas.
   bool get spinsTimeClass {
     final report = this.report;
     _firstReport ??= report;
-    return spinTimeClass && identical(report, _firstReport);
+    return identical(report, _firstReport);
   }
 
   String? _avatarUrl;

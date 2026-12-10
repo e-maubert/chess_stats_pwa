@@ -25,12 +25,16 @@ class _EmptySource implements MonthlyGamesSource {
 final _now = DateTime.utc(2026, 11, 23, 12);
 
 List<CountryGame> _games(int count,
-        {required String result, String color = 'white', String opening = 'Italian-Game', List<String>? moves}) =>
+        {required String result,
+        String color = 'white',
+        String opening = 'Italian-Game',
+        String timeClass = 'blitz',
+        List<String>? moves}) =>
     [
       for (var i = 0; i < count; i++)
         CountryGame(
           opponent: 'x$i',
-          timeClass: 'blitz',
+          timeClass: timeClass,
           result: result,
           playerColor: color,
           opening: opening,
@@ -40,7 +44,7 @@ List<CountryGame> _games(int count,
         ),
     ];
 
-Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool spinTimeClass = true}) async {
+Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
   final repository = GameRepository(
     store: GameStore(newDatabaseFactoryMemory()),
     source: _EmptySource(),
@@ -56,7 +60,6 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool spinTimeC
         username: 'hikaru',
         games: games,
         upToDate: true,
-        spinTimeClass: spinTimeClass,
         // Pas d'appel réseau : profil sans photo, l'initiale s'affiche.
         loadProfile: (_) async => null,
       ),
@@ -129,11 +132,22 @@ void main() {
     expect(find.text('en blitz'), findsOneWidget);
   });
 
-  testWidgets('cadence choisie sur la page : pas de roulette', (tester) async {
-    await _pump(tester, _games(12, result: 'win'), spinTimeClass: false);
-    expect(find.byType(PlayerAvatar), findsOneWidget);
-    expect(find.byType(TimeClassRoulette), findsNothing);
-    expect(find.text('en blitz'), findsOneWidget);
+  testWidgets('changement de cadence : roulette à nouveau, sans bouton en double', (tester) async {
+    await _pump(tester, [
+      ..._games(25, result: 'win'),
+      ..._games(12, result: 'loss', timeClass: 'bullet'),
+    ]);
+    // Le sélecteur de cadence suffit : plus de bouton « Analyser le bullet ».
+    expect(find.textContaining('Analyser'), findsNothing);
+
+    await tester.ensureVisible(find.text('Bullet').last);
+    await tester.tap(find.text('Bullet').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(TimeClassRoulette), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('en bullet'), findsWidgets);
+    expect(find.textContaining('parties de Bullet'), findsOneWidget);
   });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {
