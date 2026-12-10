@@ -1900,20 +1900,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String scoutAnalyzeTimeClass(String timeClass) {
-    String _temp0 = intl.Intl.selectLogic(
-      timeClass,
-      {
-        'bullet': 'Analyser le bullet',
-        'blitz': 'Analyser le blitz',
-        'rapid': 'Analyser le rapide',
-        'other': 'Analyser le $timeClass',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
   String scoutCadenceSameChosen(String percent) {
     return 'C\'est sa cadence la moins réussie ($percent de victoires).';
   }

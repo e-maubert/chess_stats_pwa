@@ -9,11 +9,13 @@ import '../models/game_phase_summary.dart';
 import '../services/game_repository.dart';
 import '../services/opening_move_names.dart';
 import '../services/opening_name_service.dart';
+import '../services/player_avatar_service.dart';
 import '../services/player_link_service.dart';
 import '../services/scouting_service.dart';
 import '../viewmodels/scouting_viewmodel.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/player_app_bar_title.dart';
+import '../widgets/player_avatar.dart';
 import '../widgets/result_badges.dart';
 import '../widgets/result_bar.dart';
 import '../widgets/option_toggle.dart';
@@ -21,6 +23,7 @@ import '../widgets/share_player.dart';
 import '../widgets/stats_filter_selectors.dart';
 import '../widgets/story_slides.dart';
 import '../widgets/theme_toggle_button.dart';
+import '../widgets/time_class_roulette.dart';
 import 'player_route.dart';
 import 'stats_screen.dart';
 
@@ -42,6 +45,11 @@ class ScoutingScreen extends StatelessWidget {
   /// Cadence choisie ; null = la plus jouée.
   final String? timeClass;
 
+  /// Lecture du profil chess.com (photo) ; par défaut, l'API publique.
+  final Future<PublicProfile?> Function(String username)? loadProfile;
+
+  static final PlayerAvatarService _avatars = PlayerAvatarService();
+
   const ScoutingScreen({
     super.key,
     required this.username,
@@ -49,6 +57,7 @@ class ScoutingScreen extends StatelessWidget {
     this.upToDate = false,
     this.fromStats = false,
     this.timeClass,
+    this.loadProfile,
   });
 
   @override
@@ -60,6 +69,7 @@ class ScoutingScreen extends StatelessWidget {
         games: games,
         upToDate: upToDate,
         timeClass: timeClass,
+        loadProfile: loadProfile ?? _avatars.profile,
       ),
       child: Consumer<ScoutingViewModel>(
         builder: (context, viewModel, _) {
@@ -176,6 +186,7 @@ class ScoutingScreen extends StatelessWidget {
     }
 
     final focus = timeClass(report.timeClass);
+    final spinIndex = viewModel.spinsTimeClass ? ScoutingService.timeClasses.indexOf(report.timeClass) : -1;
     final form = report.form;
     final cadence = report.cadence;
     final weakest = timeClass(cadence.weakest);
@@ -420,9 +431,18 @@ class ScoutingScreen extends StatelessWidget {
       // 1. Présentation : cadence analysée (la plus jouée) et cadence la
       // moins réussie, pour comprendre tout de suite le choix.
       StorySlide(
+        illustration: PlayerAvatar(username: username, url: viewModel.avatarUrl, size: 72),
         label: l10n.scoutIntroTitle(username),
         value: l10n.scoutIntroTimeClass(report.timeClass),
-        smallValue: true,
+        // Roulette façon casino qui s'arrête sur la cadence analysée (comme
+        // « ta cadence préférée » du bilan), puis le reste de la diapo.
+        valueWidget: spinIndex < 0
+            ? null
+            : TimeClassRoulette(
+                options: [for (final t in ScoutingService.timeClasses) l10n.scoutIntroTimeClass(t)],
+                selected: spinIndex,
+              ),
+        revealAfter: spinIndex < 0 ? null : TimeClassRoulette.duration,
         details: [
           report.isMain
               ? l10n.scoutIntroBase(report.games, focus, report.period.days)
@@ -447,17 +467,8 @@ class ScoutingScreen extends StatelessWidget {
           CadenceCase.other => cadenceTip,
           CadenceCase.otherFewGames => l10n.scoutCadenceTipFewGames(weakest),
         },
-        // Cadence analysée au choix ; raccourci vers sa cadence la plus
-        // faible quand ce n'est pas celle analysée.
-        action: _introAction(
-          analyzeWeakest: cadence.weakest != report.timeClass && choosable.contains(cadence.weakest)
-              ? FilledButton.tonal(
-                  onPressed: () => _openTimeClass(context, viewModel, cadence.weakest),
-                  child: Text(l10n.scoutAnalyzeTimeClass(cadence.weakest)),
-                )
-              : null,
-          timeClassChoice: timeClassChoice,
-        ),
+        // Cadence analysée au choix.
+        action: timeClassChoice,
       ),
       // 2. Forme du moment.
       StorySlide(
@@ -510,18 +521,6 @@ class ScoutingScreen extends StatelessWidget {
 
 /// Actions de la diapo de présentation : bouton vers la cadence la plus
 /// faible, puis choix de la cadence ; null s'il n'y a ni l'un ni l'autre.
-Widget? _introAction({Widget? analyzeWeakest, Widget? timeClassChoice}) {
-  if (analyzeWeakest == null && timeClassChoice == null) return null;
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (analyzeWeakest != null) analyzeWeakest,
-      if (analyzeWeakest != null && timeClassChoice != null) const SizedBox(height: 12),
-      if (timeClassChoice != null) timeClassChoice,
-    ],
-  );
-}
-
 /// Lignes de résultats : nom, barre (victoires, nulles, défaites), puis
 /// parties et taux de victoire.
 class _ResultsList extends StatelessWidget {

@@ -7,6 +7,7 @@ import '../models/game_phase_summary.dart';
 import '../services/game_phase_service.dart';
 import '../services/game_repository.dart';
 import '../services/game_storage_policy.dart';
+import '../services/player_avatar_service.dart';
 import '../services/scouting_service.dart';
 
 /// Page « Comment battre ce joueur » : affiche tout de suite le rapport sur
@@ -32,10 +33,36 @@ class ScoutingViewModel extends ChangeNotifier {
     required List<CountryGame> games,
     bool upToDate = false,
     this.timeClass,
+    Future<PublicProfile?> Function(String username)? loadProfile,
   })  : _games = games,
         _upToDate = upToDate {
     _repository.markViewed(username);
     if (!upToDate) _update();
+    if (loadProfile != null) _loadAvatar(loadProfile);
+  }
+
+  ScoutingReport? _firstReport;
+
+  /// Roulette sur la cadence analysée (1re diapo), à l'arrivée et à chaque
+  /// changement de cadence, mais seulement sur le premier rapport : une
+  /// mise à jour des parties en arrière-plan ne la relance pas.
+  bool get spinsTimeClass {
+    final report = this.report;
+    _firstReport ??= report;
+    return identical(report, _firstReport);
+  }
+
+  String? _avatarUrl;
+
+  /// Photo de profil du joueur, null tant qu'elle n'est pas connue (ou s'il
+  /// n'en a pas).
+  String? get avatarUrl => _avatarUrl;
+
+  Future<void> _loadAvatar(Future<PublicProfile?> Function(String) load) async {
+    final profile = await load(username);
+    if (profile?.avatarUrl == null || _disposed) return;
+    _avatarUrl = profile!.avatarUrl;
+    notifyListeners();
   }
 
   List<CountryGame> get games => _games;

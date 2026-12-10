@@ -6,8 +6,10 @@ import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/form_piece.dart';
+import 'package:chess_stats_pwa/widgets/player_avatar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/result_bar.dart';
+import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -23,12 +25,16 @@ class _EmptySource implements MonthlyGamesSource {
 final _now = DateTime.utc(2026, 11, 23, 12);
 
 List<CountryGame> _games(int count,
-        {required String result, String color = 'white', String opening = 'Italian-Game', List<String>? moves}) =>
+        {required String result,
+        String color = 'white',
+        String opening = 'Italian-Game',
+        String timeClass = 'blitz',
+        List<String>? moves}) =>
     [
       for (var i = 0; i < count; i++)
         CountryGame(
           opponent: 'x$i',
-          timeClass: 'blitz',
+          timeClass: timeClass,
           result: result,
           playerColor: color,
           opening: opening,
@@ -50,7 +56,13 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
       locale: const Locale('fr'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: ScoutingScreen(username: 'hikaru', games: games, upToDate: true),
+      home: ScoutingScreen(
+        username: 'hikaru',
+        games: games,
+        upToDate: true,
+        // Pas d'appel réseau : profil sans photo, l'initiale s'affiche.
+        loadProfile: (_) async => null,
+      ),
     ),
   ));
   await tester.pumpAndSettle();
@@ -110,6 +122,32 @@ void main() {
     expect(find.text('Ton plan de jeu'), findsOneWidget);
     expect(find.textContaining('Avec les noirs — Contre 1.d4, réponds 1…e6'), findsOneWidget);
     expect(find.text('Voir ses statistiques'), findsOneWidget);
+  });
+
+  testWidgets('présentation : photo du joueur et roulette sur la cadence', (tester) async {
+    await _pump(tester, _games(12, result: 'win'));
+    expect(find.byType(PlayerAvatar), findsOneWidget);
+    expect(find.text('H'), findsOneWidget);
+    expect(find.byType(TimeClassRoulette), findsOneWidget);
+    expect(find.text('en blitz'), findsOneWidget);
+  });
+
+  testWidgets('changement de cadence : roulette à nouveau, sans bouton en double', (tester) async {
+    await _pump(tester, [
+      ..._games(25, result: 'win'),
+      ..._games(12, result: 'loss', timeClass: 'bullet'),
+    ]);
+    // Le sélecteur de cadence suffit : plus de bouton « Analyser le bullet ».
+    expect(find.textContaining('Analyser'), findsNothing);
+
+    await tester.ensureVisible(find.text('Bullet').last);
+    await tester.tap(find.text('Bullet').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(TimeClassRoulette), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('en bullet'), findsWidgets);
+    expect(find.textContaining('parties de Bullet'), findsOneWidget);
   });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {

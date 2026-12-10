@@ -1351,14 +1351,6 @@
       }
     }
   },
-  "scoutAnalyzeTimeClass": "{timeClass, select, bullet{Analyze bullet} blitz{Analyze blitz} rapid{Analyze rapid} other{Analyze {timeClass}}}",
-  "@scoutAnalyzeTimeClass": {
-    "placeholders": {
-      "timeClass": {
-        "type": "String"
-      }
-    }
-  },
   "scoutCadenceSameChosen": "It's their least successful time control ({percent} wins).",
   "@scoutCadenceSameChosen": {
     "placeholders": {
