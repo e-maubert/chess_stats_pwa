@@ -1035,9 +1035,10 @@
       }
     }
   },
-  "scoutWhiteLabel": "When your opponent has white",
-  "scoutBlackLabel": "When your opponent has black",
-  "scoutOpeningFavorite": "their #1 opening",
+  "scoutWhitePlanLabel": "Your plan against their white",
+  "scoutBlackPlanLabel": "Your plan against their black",
+  "scoutWhiteLabel": "The openings they play most with white",
+  "scoutBlackLabel": "The openings they play most with black",
   "scoutOpeningGames": "{games, plural, =1{1 game with this color} other{{games} games with this color}}",
   "@scoutOpeningGames": {
     "placeholders": {
@@ -1232,6 +1233,35 @@
       "timeClass": {
         "type": "String"
       }
+    }
+  },
+  "scoutOpeningAdvicePlay": "{games, plural, =1{Aim for {moves}: they only win {percent} there (1 game).} other{Aim for {moves}: they only win {percent} there ({games} games).}}",
+  "@scoutOpeningAdvicePlay": {
+    "description": "Per-opening tip: a move sequence the user can choose, after which the scouted player wins little; moves = numbered SAN line (1.e4 c5 2.Nc3)",
+    "placeholders": {
+      "moves": {"type": "String"},
+      "percent": {"type": "String"},
+      "games": {"type": "int"}
+    }
+  },
+  "scoutOpeningAdviceAvoid": "{games, plural, =1{Avoid {moves}: they win {percent} there (1 game).} other{Avoid {moves}: they win {percent} there ({games} games).}}",
+  "@scoutOpeningAdviceAvoid": {
+    "placeholders": {
+      "moves": {"type": "String"},
+      "percent": {"type": "String"},
+      "games": {"type": "int"}
+    }
+  },
+  "scoutOpeningStrong": "This is their territory: come well prepared.",
+  "scoutOpeningWeak": "They are less comfortable here.",
+  "scoutOpeningNothing": "No move stands out in this opening.",
+  "scoutOpeningPrevious": "Previous opening",
+  "scoutOpeningNext": "Next opening",
+  "scoutOpeningPage": "Opening {index} of {count}",
+  "@scoutOpeningPage": {
+    "placeholders": {
+      "index": {"type": "int"},
+      "count": {"type": "int"}
     }
   },
   "scoutOpeningResults": "{games, plural, =1{1 game · {percent} wins} other{{games} games · {percent} wins}}",

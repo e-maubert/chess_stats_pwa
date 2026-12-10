@@ -1566,13 +1566,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scoutWhiteLabel => 'When your opponent has white';
+  String get scoutWhitePlanLabel => 'Your plan against their white';
 
   @override
-  String get scoutBlackLabel => 'When your opponent has black';
+  String get scoutBlackPlanLabel => 'Your plan against their black';
 
   @override
-  String get scoutOpeningFavorite => 'their #1 opening';
+  String get scoutWhiteLabel => 'The openings they play most with white';
+
+  @override
+  String get scoutBlackLabel => 'The openings they play most with black';
 
   @override
   String scoutOpeningGames(int games) {
@@ -1709,6 +1712,49 @@ class AppLocalizationsEn extends AppLocalizations {
       },
     );
     return '$_temp0';
+  }
+
+  @override
+  String scoutOpeningAdvicePlay(String moves, String percent, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: 'Aim for $moves: they only win $percent there ($games games).',
+      one: 'Aim for $moves: they only win $percent there (1 game).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoutOpeningAdviceAvoid(String moves, String percent, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: 'Avoid $moves: they win $percent there ($games games).',
+      one: 'Avoid $moves: they win $percent there (1 game).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scoutOpeningStrong =>
+      'This is their territory: come well prepared.';
+
+  @override
+  String get scoutOpeningWeak => 'They are less comfortable here.';
+
+  @override
+  String get scoutOpeningNothing => 'No move stands out in this opening.';
+
+  @override
+  String get scoutOpeningPrevious => 'Previous opening';
+
+  @override
+  String get scoutOpeningNext => 'Next opening';
+
+  @override
+  String scoutOpeningPage(int index, int count) {
+    return 'Opening $index of $count';
   }
 
   @override

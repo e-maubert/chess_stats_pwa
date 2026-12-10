@@ -7,6 +7,7 @@ import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import '../models/country_game.dart';
 import '../models/game_phase_summary.dart';
 import '../services/game_repository.dart';
+import '../services/opening_improvement_service.dart';
 import '../services/opening_move_names.dart';
 import '../services/opening_name_service.dart';
 import '../services/player_avatar_service.dart';
@@ -19,7 +20,9 @@ import '../widgets/player_app_bar_title.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/result_badges.dart';
 import '../widgets/result_bar.dart';
+import '../widgets/opening_line_board.dart';
 import '../widgets/option_toggle.dart';
+import '../widgets/page_carousel.dart';
 import '../widgets/share_player.dart';
 import '../widgets/stats_filter_selectors.dart';
 import '../widgets/story_slides.dart';
@@ -238,23 +241,85 @@ class ScoutingScreen extends StatelessWidget {
       return repertoire.games > 0 ? l10n.scoutFirstMoveNone : null;
     }
 
-    StorySlide? repertoireSlide(ColorRepertoire repertoire, String label, String? tip) => repertoire.top.isEmpty
+    // Conseil d'une page du carrousel : coup à viser ou à éviter dans cette
+    // ouverture, sinon un constat sur ses résultats.
+    String openingAdvice(OpeningRecord record) {
+      final advice = record.advice;
+      if (advice != null) {
+        final moves = OpeningImprovementService.formatLine(advice.moves, letters: l10n.sanPieceLetters);
+        final rate = percent(advice.results.winRate);
+        return advice.play
+            ? l10n.scoutOpeningAdvicePlay(moves, rate, advice.results.games)
+            : l10n.scoutOpeningAdviceAvoid(moves, rate, advice.results.games);
+      }
+      final winRate = record.results.winRate;
+      return winRate >= 0.6
+          ? l10n.scoutOpeningStrong
+          : winRate < 0.4
+              ? l10n.scoutOpeningWeak
+              : l10n.scoutOpeningNothing;
+    }
+
+    // Ouvertures en carrousel, la plus jouée d'abord : échiquier qui la
+    // rejoue (vu du côté de son adversaire), résultats et conseil.
+    // Pion de sa couleur en tête (comme les ouvertures fétiches du bilan).
+    StorySlide? repertoireSlide(ColorRepertoire repertoire, String label, {required bool flipped}) =>
+        repertoire.top.isEmpty
         ? null
         : StorySlide(
+            illustration: ColorPawn(
+              white: flipped,
+              size: 56,
+              semanticLabel: flipped ? l10n.withWhite : l10n.withBlack,
+            ),
             label: label,
-            value: opening(repertoire.top.first.family),
-            caption: l10n.scoutOpeningFavorite,
-            highlight: resultsList([
-              for (final (index, record) in repertoire.top.indexed)
-                ('${index + 1}. ${opening(record.family)}', record.results),
-            ]),
+            highlight: PageCarousel(
+              previousTooltip: l10n.scoutOpeningPrevious,
+              nextTooltip: l10n.scoutOpeningNext,
+              pageLabel: l10n.scoutOpeningPage,
+              pages: [
+                for (final (index, record) in repertoire.top.indexed)
+                  _OpeningPage(
+                    title: '${index + 1}. ${opening(record.family)}',
+                    line: record.line,
+                    flipped: flipped,
+                    results: record.results,
+                    resultsText: l10n.scoutOpeningResults(record.results.games, percent(record.results.winRate)),
+                    advice: openingAdvice(record),
+                  ),
+              ],
+            ),
             details: [
               l10n.scoutOpeningGames(repertoire.games),
-              if (repertoire.mainMove != null)
+              // Sans diapo « Ton plan » (aucun coup ne ressort), son premier
+              // coup habituel reste dit ici.
+              if (repertoire.mainMove != null && repertoire.target == null && repertoire.avoid == null)
                 l10n.scoutMainMove(whiteMove(repertoire.mainMove!.move), percent(repertoire.mainMoveShare)),
             ],
-            tip: tip,
           );
+
+    // « Ton plan » contre une couleur, après ses ouvertures : son premier
+    // coup habituel (avec les blancs), échiquier qui joue la suite
+    // conseillée (coup à viser, à défaut à éviter) et le conseil. null si
+    // aucun coup ne ressort.
+    StorySlide? planSlide(ColorRepertoire repertoire, String label, String? tip, {required bool flipped}) {
+      final advice = repertoire.target ?? repertoire.avoid;
+      if (advice == null || tip == null) return null;
+      final main = repertoire.mainMove;
+      return StorySlide(
+        illustration: ColorPawn(
+          white: flipped,
+          size: 56,
+          semanticLabel: flipped ? l10n.withWhite : l10n.withBlack,
+        ),
+        label: label,
+        highlight: _LineBoard(line: [if (main != null) main.move, advice.move], flipped: flipped),
+        details: [
+          if (main != null) l10n.scoutMainMove(whiteMove(main.move), percent(repertoire.mainMoveShare)),
+        ],
+        tip: tip,
+      );
+    }
 
     // Diapos qui attendent le calcul des phases.
     final phasesReady = viewModel.phasesReady;
@@ -402,8 +467,12 @@ class ScoutingScreen extends StatelessWidget {
           ScoutingTip.form => formTip(),
         };
 
-    final whiteSlide = repertoireSlide(report.white, l10n.scoutWhiteLabel, white);
-    final blackSlide = repertoireSlide(report.black, l10n.scoutBlackLabel, black);
+    // Il a les blancs : pion blanc, échiquier vu des noirs (côté de son
+    // adversaire).
+    final whiteSlide = repertoireSlide(report.white, l10n.scoutWhiteLabel, flipped: true);
+    final whitePlanSlide = planSlide(report.white, l10n.scoutWhitePlanLabel, white, flipped: true);
+    final blackSlide = repertoireSlide(report.black, l10n.scoutBlackLabel, flipped: false);
+    final blackPlanSlide = planSlide(report.black, l10n.scoutBlackPlanLabel, black, flipped: false);
 
     // 5. à 8. Habitudes : une diapo sans conclusion n'est pas affichée.
     // Phase et temps ne sont connus qu'après le calcul des phases : pas
@@ -411,7 +480,7 @@ class ScoutingScreen extends StatelessWidget {
     // cours » pendant le calcul ; ensuite, sans conclusion, retirées sauf
     // si on les a déjà atteintes (la diapo affichée ne doit pas changer).
     final habits = <StorySlide>[];
-    final firstHabit = 2 + (whiteSlide == null ? 0 : 1) + (blackSlide == null ? 0 : 1);
+    final firstHabit = 2 + [whiteSlide, whitePlanSlide, blackSlide, blackPlanSlide].nonNulls.length;
     void addAfterPhases(StorySlide? slide, String label, {required bool possible}) {
       if (!possible) return;
       if (!phasesReady) {
@@ -531,8 +600,11 @@ class ScoutingScreen extends StatelessWidget {
         tip: formTip(),
       ),
       // 3. et 4. Ouvertures : à quoi s'attendre, et le coup à jouer.
+      // Ses ouvertures avec chaque couleur, puis ton plan contre elle.
       if (whiteSlide != null) whiteSlide,
+      if (whitePlanSlide != null) whitePlanSlide,
       if (blackSlide != null) blackSlide,
+      if (blackPlanSlide != null) blackPlanSlide,
       // 5. à 8. Phase, temps, réaction après une défaite, heure.
       ...habits,
       // Plan de jeu.
@@ -589,6 +661,88 @@ class _ResultsList extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Échiquier qui joue [line] en boucle, avec la suite écrite dessous.
+class _LineBoard extends StatelessWidget {
+  final List<String> line;
+  final bool flipped;
+
+  const _LineBoard({required this.line, required this.flipped});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final moves = OpeningImprovementService.formatLine(line, letters: l10n.sanPieceLetters);
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: _OpeningPage.boardSize,
+          child: OpeningLineBoard(line: line, flipped: flipped, semanticLabel: l10n.recapOpeningMoves(moves)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          moves,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color?.withValues(alpha: 0.85)),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// Une page du carrousel des ouvertures : nom, échiquier qui rejoue la
+/// suite la plus jouée (écrite dessous), barre des résultats et conseil.
+class _OpeningPage extends StatelessWidget {
+  final String title;
+  final List<String> line;
+  final bool flipped;
+  final GameResults results;
+  final String resultsText;
+  final String advice;
+
+  const _OpeningPage({
+    required this.title,
+    required this.line,
+    required this.flipped,
+    required this.results,
+    required this.resultsText,
+    required this.advice,
+  });
+
+  /// Largeur de l'échiquier : assez grand pour suivre les pièces, sans
+  /// trop allonger la diapositive sur mobile.
+  static const double boardSize = 200;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+        if (line.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _LineBoard(line: line, flipped: flipped),
+        ],
+        const SizedBox(height: 10),
+        ResultBar(wins: results.wins, draws: results.draws, losses: results.losses, width: boardSize),
+        const SizedBox(height: 2),
+        Text(resultsText, style: const TextStyle(fontSize: 13), textAlign: TextAlign.center),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Text(
+            advice,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+            textAlign: TextAlign.center,
+          ),
+        ),
       ],
     );
   }

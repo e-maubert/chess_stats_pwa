@@ -1,10 +1,12 @@
 import '../models/country_game.dart';
 import '../models/game_phase_summary.dart';
+import '../models/opening_family.dart';
 import '../models/stats_period.dart';
 import 'game_phase_stats_service.dart';
 import 'loss_stats_service.dart';
 import 'opening_stats_service.dart';
 import 'playing_hours_service.dart';
+import 'recap_service.dart';
 import 'stats_period_service.dart';
 
 /// Victoires, nulles et défaites du joueur analysé sur un ensemble de
@@ -116,9 +118,33 @@ class OpeningRecord {
   final String family;
   final GameResults results;
 
-  const OpeningRecord(this.family, this.results);
+  /// Suite de coups la plus jouée dans cette famille (SAN), montrée sur
+  /// l'échiquier ; vide sans coups connus.
+  final List<String> line;
+
+  /// Coup conseillé à son adversaire dans cette famille ; null sans coup
+  /// assez joué qui ressorte.
+  final OpeningAdvice? advice;
+
+  const OpeningRecord(this.family, this.results, {this.line = const [], this.advice});
 
   int get games => results.games;
+}
+
+/// Conseil dans une famille d'ouvertures, sur un coup que choisit
+/// l'adversaire du joueur analysé : viser ([play]) ou éviter la suite
+/// [moves] (depuis le premier coup, jusqu'au coup conseillé compris).
+class OpeningAdvice {
+  final List<String> moves;
+
+  /// Résultats du joueur analysé après ce coup.
+  final GameResults results;
+
+  /// true : il y gagne peu (moins de 40 %), à viser ; false : il y gagne
+  /// beaucoup (60 % et plus), à éviter.
+  final bool play;
+
+  const OpeningAdvice({required this.moves, required this.results, required this.play});
 }
 
 /// Un coup d'ouverture (SAN, ex. 'd4') et les résultats du joueur analysé
@@ -346,6 +372,11 @@ class ScoutingService {
 
   /// Parties minimum pour juger un coup d'ouverture.
   static const int minMoveGames = 5;
+
+  /// Demi-coups au plus de la suite montrée sur l'échiquier, et demi-coups
+  /// examinés pour le conseil de chaque famille (jusqu'au 3e coup).
+  static const int maxBoardPlies = 8;
+  static const int maxAdvicePlies = 6;
 
   /// Parties récentes prises pour le score de forme.
   static const int recentGames = 20;
@@ -675,7 +706,16 @@ class ScoutingService {
     final top = OpeningStatsService.aggregate(withColor)
         .where((o) => o.name != _unknownOpening)
         .take(3)
-        .map((o) => OpeningRecord(o.name, GameResults(wins: o.wins, draws: o.draws, losses: o.losses)))
+        .map((o) {
+          final familyGames = withColor.where((g) => OpeningFamily.getFamilyName(g.opening) == o.name).toList();
+          final line = RecapService.commonLine(familyGames, maxPlies: maxBoardPlies);
+          return OpeningRecord(
+            o.name,
+            GameResults(wins: o.wins, draws: o.draws, losses: o.losses),
+            line: line,
+            advice: familyAdvice(familyGames, line, color),
+          );
+        })
         .toList();
 
     final known = withColor.where((g) => g.openingMoves != null).toList();
@@ -715,6 +755,39 @@ class ScoutingService {
       target: target,
       avoid: avoid,
     );
+  }
+
+  /// Conseil dans une famille ([games] du joueur analysé avec [color], suite
+  /// la plus jouée [line]) sur un coup de son adversaire : aux demi-coups de
+  /// l'adversaire jusqu'au 3e coup, en suivant [line], le premier coup assez
+  /// joué (au moins [minMoveGames] parties) après lequel il gagne moins de
+  /// 40 % (à viser, le plus bas) ; à défaut, le premier après lequel il
+  /// gagne 60 % et plus (à éviter, le plus haut). null sinon.
+  static OpeningAdvice? familyAdvice(List<CountryGame> games, List<String> line, String color) {
+    final known = games.where((g) => g.openingMoves != null).toList();
+    double smoothed(MoveRecord m) => m.results.smoothedWinRate;
+    OpeningAdvice? avoid;
+    for (var ply = color == 'white' ? 1 : 0; ply < maxAdvicePlies && ply <= line.length; ply += 2) {
+      final following = known.where((g) {
+        final moves = g.openingMoves!;
+        if (moves.length <= ply) return false;
+        for (var i = 0; i < ply; i++) {
+          if (moves[i] != line[i]) return false;
+        }
+        return true;
+      }).toList();
+      MoveRecord? target;
+      MoveRecord? strong;
+      for (final move in _byMove(following, ply).where((m) => m.games >= minMoveGames)) {
+        final winRate = move.results.winRate;
+        if (winRate < 0.4 && (target == null || smoothed(move) < smoothed(target))) target = move;
+        if (winRate >= 0.6 && (strong == null || smoothed(move) > smoothed(strong))) strong = move;
+      }
+      List<String> moves(MoveRecord m) => [...line.take(ply), m.move];
+      if (target != null) return OpeningAdvice(moves: moves(target), results: target.results, play: true);
+      if (strong != null) avoid ??= OpeningAdvice(moves: moves(strong), results: strong.results, play: false);
+    }
+    return avoid;
   }
 
   /// Parties regroupées par leur demi-coup [ply] (0 = premier coup des

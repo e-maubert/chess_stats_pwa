@@ -83,8 +83,11 @@ class _BoardPainter extends CustomPainter {
 
   _BoardPainter(this.fen, this.flipped, this.arrows, this.slides, this.progress, this.highlight);
 
-  /// Décalage vertical des pièces vers le bas, en fraction de case.
+  /// Décalage vertical des pièces vers le bas, en fraction de case. Pions
+  /// et tours, petits et à base plate, paraissaient remonter dans leur
+  /// case : 0,04 case plus bas (1 pixel sur l'échiquier de 200 px).
   static const double _glyphDrop = 0.11;
+  static const Map<String, double> _glyphDrops = {'p': 0.15, 'r': 0.15};
 
   /// Police de secours de Flutter web qui contient les pièces (♚…♟),
   /// découpée en morceaux par le moteur (« Noto Sans Symbols 2 0 » à « 5 »).
@@ -206,7 +209,8 @@ class _BoardPainter extends CustomPainter {
     // Les symboles sont dessinés plus haut que le centre de leur ligne de
     // texte : on les descend pour les centrer dans la case (mesuré avec la
     // police de secours de Flutter web, Noto Sans Symbols 2).
-    final center = origin + Offset(square / 2, square * (0.5 + _glyphDrop));
+    final drop = _glyphDrops[char.toLowerCase()] ?? _glyphDrop;
+    final center = origin + Offset(square / 2, square * (0.5 + drop));
     // Police de symboles d'abord : Flutter web place la police d'émojis en
     // tête des polices de secours dès qu'elle est chargée (drapeaux, émojis
     // du bilan), et le pion ♟, seule pièce qui existe aussi en émoji,
