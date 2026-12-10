@@ -47,8 +47,8 @@ class FormPiece extends StatelessWidget {
 }
 
 /// [FormPiece] façon machine à sous : les pièces des niveaux de forme
-/// défilent de bas en haut dans le disque, plusieurs tours en ralentissant,
-/// puis s'arrêtent sur [level] (même rythme que la roulette des cadences).
+/// défilent de bas en haut dans le disque, un tour en ralentissant,
+/// puis s'arrêtent sur [level].
 /// La bordure prend la couleur de la pièce affichée. Avec « réduire les
 /// animations », [level] est affiché d'emblée.
 class FormPieceRoulette extends StatefulWidget {
@@ -57,9 +57,10 @@ class FormPieceRoulette extends StatefulWidget {
 
   const FormPieceRoulette({super.key, required this.level, this.size = 120});
 
-  /// Durée du défilement et nombre de tours complets avant l'arrêt.
-  static const Duration duration = Duration(milliseconds: 1800);
-  static const int turns = 2;
+  /// Durée du défilement et nombre de tours complets avant l'arrêt : un
+  /// seul tour, assez lent pour qu'on reconnaisse chaque pièce.
+  static const Duration duration = Duration(milliseconds: 2600);
+  static const int turns = 1;
 
   @override
   State<FormPieceRoulette> createState() => _FormPieceRouletteState();
@@ -92,7 +93,7 @@ class _FormPieceRouletteState extends State<FormPieceRoulette> with SingleTicker
       animation: _controller,
       builder: (context, _) {
         if (_controller.isCompleted) return FormPiece(level: widget.level, size: widget.size);
-        final position = end * Curves.easeOutQuart.transform(_controller.value);
+        final position = end * Curves.easeOutCubic.transform(_controller.value);
         final index = position.floor();
         final shift = position - index;
         final current = levels[index % levels.length];
