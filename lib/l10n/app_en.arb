@@ -975,26 +975,32 @@
   "scoutFormSteady": "Steady",
   "scoutFormGood": "In form",
   "scoutFormLegendary": "Legendary",
-  "scoutFormRating": "{change} points over these games ({timeClass}: {rating})",
-  "@scoutFormRating": {
+  "scoutFormCurrentRating": "Current {timeClass} Elo rating: {rating}",
+  "@scoutFormCurrentRating": {
     "placeholders": {
-      "change": {
+      "timeClass": {
         "type": "String"
       },
       "rating": {
         "type": "int"
-      },
-      "timeClass": {
-        "type": "String"
       }
     }
   },
-  "scoutFormScore": "{games, plural, =1{{percent} wins in their last game} other{{percent} wins over their last {games} games}}",
-  "@scoutFormScore": {
+  "scoutFormPointsBadge": "{points, plural, =1{{change} Elo point} other{{change} Elo points}}",
+  "@scoutFormPointsBadge": {
+    "description": "Rating points won or lost over the recent games, in a colored badge; change = signed number (+12, -5), points = its absolute value",
     "placeholders": {
-      "percent": {
+      "change": {
         "type": "String"
       },
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "scoutFormRecentGames": "{games, plural, =1{In their last game} other{Over their last {games} games}}",
+  "@scoutFormRecentGames": {
+    "placeholders": {
       "games": {
         "type": "int"
       }

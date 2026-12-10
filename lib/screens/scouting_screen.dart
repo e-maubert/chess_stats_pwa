@@ -12,6 +12,7 @@ import '../services/opening_name_service.dart';
 import '../services/player_avatar_service.dart';
 import '../services/player_link_service.dart';
 import '../services/scouting_service.dart';
+import '../theme/app_theme.dart';
 import '../viewmodels/scouting_viewmodel.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/player_app_bar_title.dart';
@@ -427,6 +428,14 @@ class ScoutingScreen extends StatelessWidget {
     if (tiltSlide != null) habits.add(tiltSlide);
     if (hoursSlide != null) habits.add(hoursSlide);
 
+    final formText = switch (form.level) {
+      FormLevel.collapse => l10n.scoutFormCollapse,
+      FormLevel.slump => l10n.scoutFormSlump,
+      FormLevel.steady => l10n.scoutFormSteady,
+      FormLevel.good => l10n.scoutFormGood,
+      FormLevel.legendary => l10n.scoutFormLegendary,
+    };
+
     return [
       // 1. Présentation : cadence analysée (la plus jouée) et cadence la
       // moins réussie, pour comprendre tout de suite le choix.
@@ -472,22 +481,53 @@ class ScoutingScreen extends StatelessWidget {
       ),
       // 2. Forme du moment.
       StorySlide(
-        illustration: FormPiece(level: form.level),
+        // Les pièces défilent jusqu'à celle de sa forme ; le verdict et le
+        // reste de la diapo apparaissent ensuite.
+        illustration: FormPieceRoulette(level: form.level),
         label: l10n.scoutFormLabel,
-        value: switch (form.level) {
-          FormLevel.collapse => l10n.scoutFormCollapse,
-          FormLevel.slump => l10n.scoutFormSlump,
-          FormLevel.steady => l10n.scoutFormSteady,
-          FormLevel.good => l10n.scoutFormGood,
-          FormLevel.legendary => l10n.scoutFormLegendary,
-        },
-        highlight: ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
-        details: [
-          l10n.scoutFormScore(percent(form.recent.winRate), form.recent.games),
-          if (form.ratingChange != null && form.currentRating != null)
-            l10n.scoutFormRating(
-                form.ratingChange! > 0 ? '+${form.ratingChange}' : '${form.ratingChange}', form.currentRating!, focus),
-        ],
+        value: formText,
+        valueWidget: _AfterDelay(delay: FormPieceRoulette.duration, child: Text(formText)),
+        revealAfter: FormPieceRoulette.duration,
+        // Résultats, période et classement, puis part de victoires et points
+        // Elo gagnés ou perdus en pastilles : vert au-dessus de 50 % / en
+        // hausse, rouge en dessous / en baisse, gris à l'équilibre.
+        highlight: Builder(
+          builder: (context) {
+            final lineStyle = Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(color: DefaultTextStyle.of(context).style.color);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
+                const SizedBox(height: 12),
+                Text(l10n.scoutFormRecentGames(form.recent.games), style: lineStyle, textAlign: TextAlign.center),
+                if (form.currentRating case final rating?) ...[
+                  const SizedBox(height: 12),
+                  Text(l10n.scoutFormCurrentRating(focus, rating), style: lineStyle, textAlign: TextAlign.center),
+                ],
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ResultBadge(
+                      l10n.recapWinRateBadge(percent(form.recent.winRate)),
+                      _trendColor((form.recent.winRate - 0.5).sign),
+                    ),
+                    if (form.ratingChange case final change?)
+                      ResultBadge(
+                        l10n.scoutFormPointsBadge(change > 0 ? '+$change' : '$change', change.abs()),
+                        _trendColor(change.sign.toDouble()),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
         tip: formTip(),
       ),
       // 3. et 4. Ouvertures : à quoi s'attendre, et le coup à jouer.
@@ -607,3 +647,34 @@ class _TipList extends StatelessWidget {
     );
   }
 }
+
+/// [child] invisible (place gardée) pendant [delay], puis en fondu ; tout
+/// de suite avec « réduire les animations ».
+class _AfterDelay extends StatelessWidget {
+  final Duration delay;
+  final Widget child;
+
+  const _AfterDelay({required this.delay, required this.child});
+
+  static const Duration _fade = Duration(milliseconds: 300);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return child;
+    final share = delay.inMilliseconds / (delay + _fade).inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: delay + _fade,
+      builder: (context, t, child) =>
+          Opacity(opacity: Curves.easeOut.transform(((t - share) / (1 - share)).clamp(0.0, 1.0)), child: child),
+      child: child,
+    );
+  }
+}
+
+/// Couleur de pastille selon le sens : vert (> 0), rouge (< 0), gris (0).
+Color _trendColor(double sign) => sign > 0
+    ? AppTheme.winBadge
+    : sign < 0
+        ? AppTheme.lossBadge
+        : AppTheme.drawBadge;

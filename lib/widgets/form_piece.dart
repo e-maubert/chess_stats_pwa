@@ -19,23 +19,104 @@ class FormPiece extends StatelessWidget {
   static const Color disc = Color(0xFFF7F4EC);
 
   @override
+  Widget build(BuildContext context) => _disc(
+        size: size,
+        color: AppTheme.formColor(level.index),
+        glow: level == FormLevel.legendary,
+        child: CustomPaint(painter: _PiecePainter(level, AppTheme.formColor(level.index))),
+      );
+
+  /// Disque clair bordé de [color] (halo doré si [glow]) ; [child] y est
+  /// dessiné avec une marge, découpé au bord du disque.
+  static Widget _disc({required double size, required Color color, required bool glow, required Widget child}) =>
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: disc,
+          border: Border.all(color: color, width: size / 24),
+          boxShadow: glow
+              ? [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: size / 5, spreadRadius: size / 30)]
+              : null,
+        ),
+        child: ClipOval(
+          child: Padding(padding: EdgeInsets.all(size * 0.14), child: child),
+        ),
+      );
+}
+
+/// [FormPiece] façon machine à sous : les pièces des niveaux de forme
+/// défilent de bas en haut dans le disque, un tour en ralentissant,
+/// puis s'arrêtent sur [level].
+/// La bordure prend la couleur de la pièce affichée. Avec « réduire les
+/// animations », [level] est affiché d'emblée.
+class FormPieceRoulette extends StatefulWidget {
+  final FormLevel level;
+  final double size;
+
+  const FormPieceRoulette({super.key, required this.level, this.size = 120});
+
+  /// Durée du défilement et nombre de tours complets avant l'arrêt : un
+  /// seul tour, assez lent pour qu'on reconnaisse chaque pièce.
+  static const Duration duration = Duration(milliseconds: 2600);
+  static const int turns = 1;
+
+  @override
+  State<FormPieceRoulette> createState() => _FormPieceRouletteState();
+}
+
+class _FormPieceRouletteState extends State<FormPieceRoulette> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: FormPieceRoulette.duration);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating && _controller.value == 0) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = AppTheme.formColor(level.index);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: disc,
-        border: Border.all(color: color, width: size / 24),
-        boxShadow: level == FormLevel.legendary
-            ? [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: size / 5, spreadRadius: size / 30)]
-            : null,
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(size * 0.14),
-        child: CustomPaint(painter: _PiecePainter(level, color)),
-      ),
+    const levels = FormLevel.values;
+    final end = (FormPieceRoulette.turns * levels.length + widget.level.index).toDouble();
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        if (_controller.isCompleted) return FormPiece(level: widget.level, size: widget.size);
+        final position = end * Curves.easeOutCubic.transform(_controller.value);
+        final index = position.floor();
+        final shift = position - index;
+        final current = levels[index % levels.length];
+        final next = levels[(index + 1) % levels.length];
+        Widget piece(FormLevel level, double dy) => FractionalTranslation(
+              translation: Offset(0, dy),
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _PiecePainter(level, AppTheme.formColor(level.index)),
+              ),
+            );
+        return FormPiece._disc(
+          size: widget.size,
+          color: AppTheme.formColor((shift < 0.5 ? current : next).index),
+          glow: false,
+          // Une pièce sort par le haut pendant que la suivante entre par le
+          // bas (décalage d'un disque entier : 1,4 fois la zone dessinée).
+          child: Stack(
+            fit: StackFit.expand,
+            children: [piece(current, -shift * 1.4), piece(next, (1 - shift) * 1.4)],
+          ),
+        );
+      },
     );
   }
 }

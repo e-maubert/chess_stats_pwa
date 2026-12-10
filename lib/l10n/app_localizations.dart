@@ -1816,17 +1816,23 @@ abstract class AppLocalizations {
   /// **'Legendary'**
   String get scoutFormLegendary;
 
-  /// No description provided for @scoutFormRating.
+  /// No description provided for @scoutFormCurrentRating.
   ///
   /// In en, this message translates to:
-  /// **'{change} points over these games ({timeClass}: {rating})'**
-  String scoutFormRating(String change, int rating, String timeClass);
+  /// **'Current {timeClass} Elo rating: {rating}'**
+  String scoutFormCurrentRating(String timeClass, int rating);
 
-  /// No description provided for @scoutFormScore.
+  /// Rating points won or lost over the recent games, in a colored badge; change = signed number (+12, -5), points = its absolute value
   ///
   /// In en, this message translates to:
-  /// **'{games, plural, =1{{percent} wins in their last game} other{{percent} wins over their last {games} games}}'**
-  String scoutFormScore(String percent, int games);
+  /// **'{points, plural, =1{{change} Elo point} other{{change} Elo points}}'**
+  String scoutFormPointsBadge(String change, int points);
+
+  /// No description provided for @scoutFormRecentGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{games, plural, =1{In their last game} other{Over their last {games} games}}'**
+  String scoutFormRecentGames(int games);
 
   /// No description provided for @scoutFormTipCollapse.
   ///

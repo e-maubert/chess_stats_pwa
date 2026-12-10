@@ -1504,17 +1504,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoutFormLegendary => 'Legendary';
 
   @override
-  String scoutFormRating(String change, int rating, String timeClass) {
-    return '$change points over these games ($timeClass: $rating)';
+  String scoutFormCurrentRating(String timeClass, int rating) {
+    return 'Current $timeClass Elo rating: $rating';
   }
 
   @override
-  String scoutFormScore(String percent, int games) {
+  String scoutFormPointsBadge(String change, int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$change Elo points',
+      one: '$change Elo point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoutFormRecentGames(int games) {
     String _temp0 = intl.Intl.pluralLogic(
       games,
       locale: localeName,
-      other: '$percent wins over their last $games games',
-      one: '$percent wins in their last game',
+      other: 'Over their last $games games',
+      one: 'In their last game',
     );
     return '$_temp0';
   }
