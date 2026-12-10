@@ -12,6 +12,7 @@ import '../services/opening_name_service.dart';
 import '../services/player_avatar_service.dart';
 import '../services/player_link_service.dart';
 import '../services/scouting_service.dart';
+import '../theme/app_theme.dart';
 import '../viewmodels/scouting_viewmodel.dart';
 import '../widgets/form_piece.dart';
 import '../widgets/player_app_bar_title.dart';
@@ -487,12 +488,35 @@ class ScoutingScreen extends StatelessWidget {
         value: formText,
         valueWidget: _AfterDelay(delay: FormPieceRoulette.duration, child: Text(formText)),
         revealAfter: FormPieceRoulette.duration,
-        highlight: ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
+        // Résultats, puis part de victoires et points gagnés ou perdus en
+        // pastilles : vert au-dessus de 50 % / en hausse, rouge en dessous
+        // / en baisse, gris à l'équilibre.
+        highlight: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ResultBadge(
+                  l10n.recapWinRateBadge(percent(form.recent.winRate)),
+                  _trendColor((form.recent.winRate - 0.5).sign),
+                ),
+                if (form.ratingChange case final change?)
+                  ResultBadge(
+                    l10n.scoutFormPointsBadge(change > 0 ? '+$change' : '$change', change.abs()),
+                    _trendColor(change.sign.toDouble()),
+                  ),
+              ],
+            ),
+          ],
+        ),
         details: [
-          l10n.scoutFormScore(percent(form.recent.winRate), form.recent.games),
-          if (form.ratingChange != null && form.currentRating != null)
-            l10n.scoutFormRating(
-                form.ratingChange! > 0 ? '+${form.ratingChange}' : '${form.ratingChange}', form.currentRating!, focus),
+          l10n.scoutFormRecentGames(form.recent.games),
+          if (form.currentRating case final rating?) l10n.scoutFormCurrentRating(focus, rating),
         ],
         tip: formTip(),
       ),
@@ -637,3 +661,10 @@ class _AfterDelay extends StatelessWidget {
     );
   }
 }
+
+/// Couleur de pastille selon le sens : vert (> 0), rouge (< 0), gris (0).
+Color _trendColor(double sign) => sign > 0
+    ? AppTheme.winBadge
+    : sign < 0
+        ? AppTheme.lossBadge
+        : AppTheme.drawBadge;

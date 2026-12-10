@@ -6,6 +6,7 @@ import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/services/scouting_service.dart';
+import 'package:chess_stats_pwa/theme/app_theme.dart';
 import 'package:chess_stats_pwa/widgets/form_piece.dart';
 import 'package:chess_stats_pwa/widgets/player_avatar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
@@ -95,7 +96,7 @@ void main() {
     expect(find.text('Sa forme du moment'), findsOneWidget);
     expect(find.byType(FormPiece), findsOneWidget);
     expect(find.byType(ResultBadges), findsOneWidget);
-    expect(find.textContaining('de victoires sur ses 20 dernières parties'), findsOneWidget);
+    expect(find.text('Sur ses 20 dernières parties'), findsOneWidget);
 
     await _next(tester);
     expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
@@ -158,6 +159,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FormPiece>(find.byType(FormPiece)).level, FormLevel.good);
   });
+
+  for (final (result, color) in [('win', AppTheme.winBadge), ('checkmated', AppTheme.lossBadge)]) {
+    testWidgets('forme du moment : part de victoires en pastille ($result)', (tester) async {
+      await _pump(tester, _games(25, result: result));
+      await _next(tester);
+      final badge = tester.widget<ResultBadge>(
+          find.ancestor(of: find.textContaining('de victoires'), matching: find.byType(ResultBadge)));
+      expect(badge.color, color);
+    });
+  }
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {
     await _pump(tester, const []);
