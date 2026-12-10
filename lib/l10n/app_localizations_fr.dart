@@ -1643,12 +1643,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get scoutBlackPlanLabel => 'Ton plan contre ses noirs';
 
   @override
-  String get scoutWhiteLabel =>
-      'Les ouvertures qu\'il joue le plus avec les blancs';
+  String get scoutWhiteLabel => 'Ses ouvertures les plus jouées en blanc';
 
   @override
-  String get scoutBlackLabel =>
-      'Les ouvertures qu\'il joue le plus avec les noirs';
+  String get scoutBlackLabel => 'Ses ouvertures les plus jouées en noir';
 
   @override
   String scoutOpeningGames(int games) {
@@ -1791,8 +1789,9 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       games,
       locale: localeName,
-      other: 'Vise $moves : il n\'y gagne que $percent ($games parties).',
-      one: 'Vise $moves : il n\'y gagne que $percent (1 partie).',
+      other:
+          'Vise $moves : seulement $percent de parties gagnées ($games parties).',
+      one: 'Vise $moves : seulement $percent de parties gagnées (1 partie).',
     );
     return '$_temp0';
   }
@@ -1802,17 +1801,17 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       games,
       locale: localeName,
-      other: 'Évite $moves : il y gagne $percent ($games parties).',
-      one: 'Évite $moves : il y gagne $percent (1 partie).',
+      other: 'Évite $moves : $percent de parties gagnées ($games parties).',
+      one: 'Évite $moves : $percent de parties gagnées (1 partie).',
     );
     return '$_temp0';
   }
 
   @override
-  String get scoutOpeningStrong => 'C\'est son terrain : viens bien préparé.';
+  String get scoutOpeningStrong => 'C\'est son terrain : prépare-toi bien.';
 
   @override
-  String get scoutOpeningWeak => 'Il y est moins à l\'aise.';
+  String get scoutOpeningWeak => 'Ses résultats y sont plus faibles.';
 
   @override
   String get scoutOpeningNothing =>
@@ -1916,13 +1915,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get scoutTiltLabel => 'Après une défaite';
 
   @override
-  String get scoutTiltTilts => 'Ça le déstabilise';
+  String get scoutTiltTilts => 'Ça lui fait perdre pied';
 
   @override
   String get scoutTiltSteady => 'Rien ne change';
 
   @override
-  String get scoutTiltResilient => 'Ça le motive';
+  String get scoutTiltResilient => 'Ça lui donne de l\'élan';
 
   @override
   String get scoutTiltAfterRow => 'Juste après une défaite';
@@ -1982,22 +1981,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String scoutHoursTipMorning(String percent) {
-    return 'Si tu peux, joue-le le matin : seulement $percent de victoires pour ton adversaire.';
+    return 'Si tu peux, propose-lui une partie le matin : seulement $percent de victoires pour ton adversaire.';
   }
 
   @override
   String scoutHoursTipAfternoon(String percent) {
-    return 'Si tu peux, joue-le l\'après-midi : seulement $percent de victoires pour ton adversaire.';
+    return 'Si tu peux, propose-lui une partie l\'après-midi : seulement $percent de victoires pour ton adversaire.';
   }
 
   @override
   String scoutHoursTipEvening(String percent) {
-    return 'Si tu peux, joue-le le soir : seulement $percent de victoires pour ton adversaire.';
+    return 'Si tu peux, propose-lui une partie le soir : seulement $percent de victoires pour ton adversaire.';
   }
 
   @override
   String scoutHoursTipNight(String percent) {
-    return 'Si tu peux, joue-le la nuit : seulement $percent de victoires pour ton adversaire.';
+    return 'Si tu peux, propose-lui une partie la nuit : seulement $percent de victoires pour ton adversaire.';
   }
 
   @override
