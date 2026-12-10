@@ -6,8 +6,10 @@ import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/widgets/form_piece.dart';
+import 'package:chess_stats_pwa/widgets/player_avatar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/result_bar.dart';
+import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -38,7 +40,7 @@ List<CountryGame> _games(int count,
         ),
     ];
 
-Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
+Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool spinTimeClass = true}) async {
   final repository = GameRepository(
     store: GameStore(newDatabaseFactoryMemory()),
     source: _EmptySource(),
@@ -50,7 +52,14 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games) async {
       locale: const Locale('fr'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: ScoutingScreen(username: 'hikaru', games: games, upToDate: true),
+      home: ScoutingScreen(
+        username: 'hikaru',
+        games: games,
+        upToDate: true,
+        spinTimeClass: spinTimeClass,
+        // Pas d'appel réseau : profil sans photo, l'initiale s'affiche.
+        loadProfile: (_) async => null,
+      ),
     ),
   ));
   await tester.pumpAndSettle();
@@ -110,6 +119,21 @@ void main() {
     expect(find.text('Ton plan de jeu'), findsOneWidget);
     expect(find.textContaining('Avec les noirs — Contre 1.d4, réponds 1…e6'), findsOneWidget);
     expect(find.text('Voir ses statistiques'), findsOneWidget);
+  });
+
+  testWidgets('présentation : photo du joueur et roulette sur la cadence', (tester) async {
+    await _pump(tester, _games(12, result: 'win'));
+    expect(find.byType(PlayerAvatar), findsOneWidget);
+    expect(find.text('H'), findsOneWidget);
+    expect(find.byType(TimeClassRoulette), findsOneWidget);
+    expect(find.text('en blitz'), findsOneWidget);
+  });
+
+  testWidgets('cadence choisie sur la page : pas de roulette', (tester) async {
+    await _pump(tester, _games(12, result: 'win'), spinTimeClass: false);
+    expect(find.byType(PlayerAvatar), findsOneWidget);
+    expect(find.byType(TimeClassRoulette), findsNothing);
+    expect(find.text('en blitz'), findsOneWidget);
   });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {
