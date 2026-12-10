@@ -427,6 +427,14 @@ class ScoutingScreen extends StatelessWidget {
     if (tiltSlide != null) habits.add(tiltSlide);
     if (hoursSlide != null) habits.add(hoursSlide);
 
+    final formText = switch (form.level) {
+      FormLevel.collapse => l10n.scoutFormCollapse,
+      FormLevel.slump => l10n.scoutFormSlump,
+      FormLevel.steady => l10n.scoutFormSteady,
+      FormLevel.good => l10n.scoutFormGood,
+      FormLevel.legendary => l10n.scoutFormLegendary,
+    };
+
     return [
       // 1. Présentation : cadence analysée (la plus jouée) et cadence la
       // moins réussie, pour comprendre tout de suite le choix.
@@ -472,15 +480,13 @@ class ScoutingScreen extends StatelessWidget {
       ),
       // 2. Forme du moment.
       StorySlide(
-        illustration: FormPiece(level: form.level),
+        // Les pièces défilent jusqu'à celle de sa forme ; le verdict et le
+        // reste de la diapo apparaissent ensuite.
+        illustration: FormPieceRoulette(level: form.level),
         label: l10n.scoutFormLabel,
-        value: switch (form.level) {
-          FormLevel.collapse => l10n.scoutFormCollapse,
-          FormLevel.slump => l10n.scoutFormSlump,
-          FormLevel.steady => l10n.scoutFormSteady,
-          FormLevel.good => l10n.scoutFormGood,
-          FormLevel.legendary => l10n.scoutFormLegendary,
-        },
+        value: formText,
+        valueWidget: _AfterDelay(delay: FormPieceRoulette.duration, child: Text(formText)),
+        revealAfter: FormPieceRoulette.duration,
         highlight: ResultBadges(wins: form.recent.wins, draws: form.recent.draws, losses: form.recent.losses),
         details: [
           l10n.scoutFormScore(percent(form.recent.winRate), form.recent.games),
@@ -604,6 +610,30 @@ class _TipList extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// [child] invisible (place gardée) pendant [delay], puis en fondu ; tout
+/// de suite avec « réduire les animations ».
+class _AfterDelay extends StatelessWidget {
+  final Duration delay;
+  final Widget child;
+
+  const _AfterDelay({required this.delay, required this.child});
+
+  static const Duration _fade = Duration(milliseconds: 300);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return child;
+    final share = delay.inMilliseconds / (delay + _fade).inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: delay + _fade,
+      builder: (context, t, child) =>
+          Opacity(opacity: Curves.easeOut.transform(((t - share) / (1 - share)).clamp(0.0, 1.0)), child: child),
+      child: child,
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:chess_stats_pwa/screens/scouting_screen.dart';
 import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
+import 'package:chess_stats_pwa/services/scouting_service.dart';
 import 'package:chess_stats_pwa/widgets/form_piece.dart';
 import 'package:chess_stats_pwa/widgets/player_avatar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
@@ -148,6 +149,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('en bullet'), findsWidgets);
     expect(find.textContaining('parties de Bullet'), findsOneWidget);
+  });
+
+  testWidgets('forme du moment : les pièces défilent puis s\'arrêtent sur la bonne', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Center(child: FormPieceRoulette(level: FormLevel.good))));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(FormPiece), findsNothing);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FormPiece>(find.byType(FormPiece)).level, FormLevel.good);
   });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {
