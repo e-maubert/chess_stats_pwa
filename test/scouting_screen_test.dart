@@ -8,6 +8,7 @@ import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/services/scouting_service.dart';
 import 'package:chess_stats_pwa/theme/app_theme.dart';
 import 'package:chess_stats_pwa/widgets/form_piece.dart';
+import 'package:chess_stats_pwa/widgets/opening_line_board.dart';
 import 'package:chess_stats_pwa/widgets/player_avatar.dart';
 import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/result_bar.dart';
@@ -100,8 +101,22 @@ void main() {
 
     await _next(tester);
     expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
-    expect(find.byType(ResultBar), findsNWidgets(2));
+    // Carrousel : la plus jouée d'abord, avec son échiquier et son conseil.
+    expect(find.byType(ResultBar), findsOneWidget);
+    expect(find.byType(OpeningLineBoard), findsOneWidget);
     expect(find.textContaining('12 parties · 100'), findsOneWidget);
+    expect(find.textContaining('Évite 1.d4 d5 : il y gagne 100'), findsOneWidget);
+    // Un appui dans le carrousel ne change pas de diapo ; la flèche change
+    // d'ouverture.
+    await tester.tap(find.textContaining('Évite 1.d4 d5 : il y gagne 100'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Ouverture suivante'));
+    await tester.tap(find.byTooltip('Ouverture suivante'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quand ton adversaire a les blancs'), findsOneWidget);
+    expect(find.textContaining('8 parties · 0'), findsOneWidget);
+    expect(find.textContaining("Vise 1.d4 e6 : il n'y gagne que 0"), findsOneWidget);
     expect(find.textContaining('Premier coup : 1.d4 (Partie du pion dame) dans 100'), findsOneWidget);
     expect(find.textContaining('Contre 1.d4, réponds 1…e6 (Défense Horwitz) :'), findsOneWidget);
 

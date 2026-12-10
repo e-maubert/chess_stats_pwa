@@ -237,6 +237,49 @@ void main() {
       expect(report.white.top.map((o) => o.family), ['Italian-Game', 'Sicilian-Defense', 'French-Defense']);
     });
 
+    test('par famille : suite la plus jouée et coup conseillé', () {
+      final report = ScoutingService.build([
+        ...games(12, opening: 'Queens-Gambit', moves: ['d4', 'd5', 'c4'], result: 'win'),
+        ...games(6, opening: 'Queens-Gambit', moves: ['d4', 'e6', 'c4'], result: 'loss'),
+        ...games(8, opening: 'Italian-Game', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], result: 'win'),
+      ], now)!;
+      final queen = report.white.top.firstWhere((o) => o.family == 'Queens-Gambit');
+      expect(queen.line, ['d4', 'd5', 'c4']);
+      // Réponse de l'adversaire (noirs) : 1…e6, 0 % sur 6, à viser.
+      expect(queen.advice?.moves, ['d4', 'e6']);
+      expect(queen.advice?.play, isTrue);
+      expect(queen.advice?.results.games, 6);
+      // Italienne : 100 % sur 8 après 1…e5 (seule réponse jouée), à éviter.
+      final italian = report.white.top.firstWhere((o) => o.family == 'Italian-Game');
+      expect(italian.line, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']);
+      expect(italian.advice?.moves, ['e4', 'e5']);
+      expect(italian.advice?.play, isFalse);
+    });
+
+    test('par famille avec les noirs : coup des blancs à viser plus loin dans la suite', () {
+      final report = ScoutingService.build([
+        ...games(6, color: 'black', opening: 'Sicilian-Defense', moves: ['e4', 'c5', 'Nf3'], result: 'win'),
+        ...games(5, color: 'black', opening: 'Sicilian-Defense', moves: ['e4', 'c5', 'Nc3'], result: 'loss'),
+        ...games(20, opening: 'Italian-Game', moves: ['e4', 'e5']),
+      ], now)!;
+      final sicilian = report.black.top.single;
+      // 1.e4 : 55 % (ni à viser ni à éviter) ; 2.Nc3 : 0 % sur 5.
+      expect(sicilian.advice?.moves, ['e4', 'c5', 'Nc3']);
+      expect(sicilian.advice?.play, isTrue);
+    });
+
+    test('par famille : rien quand aucun coup ne ressort', () {
+      final advice = ScoutingService.familyAdvice(
+        [
+          ...games(3, moves: ['d4', 'd5'], result: 'win'),
+          ...games(3, moves: ['d4', 'd5'], result: 'loss'),
+        ],
+        ['d4', 'd5'],
+        'white',
+      );
+      expect(advice, isNull);
+    });
+
     test('avec les blancs : réponse à son premier coup habituel', () {
       final report = ScoutingService.build([
         ...games(12, moves: ['d4', 'd5'], result: 'win'),

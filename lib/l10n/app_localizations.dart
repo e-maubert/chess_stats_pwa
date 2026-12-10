@@ -1894,12 +1894,6 @@ abstract class AppLocalizations {
   /// **'When your opponent has black'**
   String get scoutBlackLabel;
 
-  /// No description provided for @scoutOpeningFavorite.
-  ///
-  /// In en, this message translates to:
-  /// **'their #1 opening'**
-  String get scoutOpeningFavorite;
-
   /// No description provided for @scoutOpeningGames.
   ///
   /// In en, this message translates to:
@@ -2025,6 +2019,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{timeClass, select, bullet{in bullet} blitz{in blitz} rapid{in rapid} other{in {timeClass}}}'**
   String scoutIntroTimeClass(String timeClass);
+
+  /// Per-opening tip: a move sequence the user can choose, after which the scouted player wins little; moves = numbered SAN line (1.e4 c5 2.Nc3)
+  ///
+  /// In en, this message translates to:
+  /// **'{games, plural, =1{Aim for {moves}: they only win {percent} there (1 game).} other{Aim for {moves}: they only win {percent} there ({games} games).}}'**
+  String scoutOpeningAdvicePlay(String moves, String percent, int games);
+
+  /// No description provided for @scoutOpeningAdviceAvoid.
+  ///
+  /// In en, this message translates to:
+  /// **'{games, plural, =1{Avoid {moves}: they win {percent} there (1 game).} other{Avoid {moves}: they win {percent} there ({games} games).}}'**
+  String scoutOpeningAdviceAvoid(String moves, String percent, int games);
+
+  /// No description provided for @scoutOpeningStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'This is their territory: come well prepared.'**
+  String get scoutOpeningStrong;
+
+  /// No description provided for @scoutOpeningWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'They are less comfortable here.'**
+  String get scoutOpeningWeak;
+
+  /// No description provided for @scoutOpeningNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No move stands out in this opening.'**
+  String get scoutOpeningNothing;
+
+  /// No description provided for @scoutOpeningPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous opening'**
+  String get scoutOpeningPrevious;
+
+  /// No description provided for @scoutOpeningNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next opening'**
+  String get scoutOpeningNext;
+
+  /// No description provided for @scoutOpeningPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening {index} of {count}'**
+  String scoutOpeningPage(int index, int count);
 
   /// No description provided for @scoutOpeningResults.
   ///
