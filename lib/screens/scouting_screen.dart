@@ -263,7 +263,7 @@ class ScoutingScreen extends StatelessWidget {
     // Ouvertures en carrousel, la plus jouée d'abord : échiquier qui la
     // rejoue (vu du côté de son adversaire), résultats et conseil.
     // Pion de sa couleur en tête (comme les ouvertures fétiches du bilan).
-    StorySlide? repertoireSlide(ColorRepertoire repertoire, String label, String? tip, {required bool flipped}) =>
+    StorySlide? repertoireSlide(ColorRepertoire repertoire, String label, {required bool flipped}) =>
         repertoire.top.isEmpty
         ? null
         : StorySlide(
@@ -291,11 +291,35 @@ class ScoutingScreen extends StatelessWidget {
             ),
             details: [
               l10n.scoutOpeningGames(repertoire.games),
-              if (repertoire.mainMove != null)
+              // Sans diapo « Ton plan » (aucun coup ne ressort), son premier
+              // coup habituel reste dit ici.
+              if (repertoire.mainMove != null && repertoire.target == null && repertoire.avoid == null)
                 l10n.scoutMainMove(whiteMove(repertoire.mainMove!.move), percent(repertoire.mainMoveShare)),
             ],
-            tip: tip,
           );
+
+    // « Ton plan » contre une couleur, après ses ouvertures : son premier
+    // coup habituel (avec les blancs), échiquier qui joue la suite
+    // conseillée (coup à viser, à défaut à éviter) et le conseil. null si
+    // aucun coup ne ressort.
+    StorySlide? planSlide(ColorRepertoire repertoire, String label, String? tip, {required bool flipped}) {
+      final advice = repertoire.target ?? repertoire.avoid;
+      if (advice == null || tip == null) return null;
+      final main = repertoire.mainMove;
+      return StorySlide(
+        illustration: ColorPawn(
+          white: flipped,
+          size: 56,
+          semanticLabel: flipped ? l10n.withWhite : l10n.withBlack,
+        ),
+        label: label,
+        highlight: _LineBoard(line: [if (main != null) main.move, advice.move], flipped: flipped),
+        details: [
+          if (main != null) l10n.scoutMainMove(whiteMove(main.move), percent(repertoire.mainMoveShare)),
+        ],
+        tip: tip,
+      );
+    }
 
     // Diapos qui attendent le calcul des phases.
     final phasesReady = viewModel.phasesReady;
@@ -445,8 +469,10 @@ class ScoutingScreen extends StatelessWidget {
 
     // Il a les blancs : pion blanc, échiquier vu des noirs (côté de son
     // adversaire).
-    final whiteSlide = repertoireSlide(report.white, l10n.scoutWhiteLabel, white, flipped: true);
-    final blackSlide = repertoireSlide(report.black, l10n.scoutBlackLabel, black, flipped: false);
+    final whiteSlide = repertoireSlide(report.white, l10n.scoutWhiteLabel, flipped: true);
+    final whitePlanSlide = planSlide(report.white, l10n.scoutWhitePlanLabel, white, flipped: true);
+    final blackSlide = repertoireSlide(report.black, l10n.scoutBlackLabel, flipped: false);
+    final blackPlanSlide = planSlide(report.black, l10n.scoutBlackPlanLabel, black, flipped: false);
 
     // 5. à 8. Habitudes : une diapo sans conclusion n'est pas affichée.
     // Phase et temps ne sont connus qu'après le calcul des phases : pas
@@ -454,7 +480,7 @@ class ScoutingScreen extends StatelessWidget {
     // cours » pendant le calcul ; ensuite, sans conclusion, retirées sauf
     // si on les a déjà atteintes (la diapo affichée ne doit pas changer).
     final habits = <StorySlide>[];
-    final firstHabit = 2 + (whiteSlide == null ? 0 : 1) + (blackSlide == null ? 0 : 1);
+    final firstHabit = 2 + [whiteSlide, whitePlanSlide, blackSlide, blackPlanSlide].nonNulls.length;
     void addAfterPhases(StorySlide? slide, String label, {required bool possible}) {
       if (!possible) return;
       if (!phasesReady) {
@@ -574,8 +600,11 @@ class ScoutingScreen extends StatelessWidget {
         tip: formTip(),
       ),
       // 3. et 4. Ouvertures : à quoi s'attendre, et le coup à jouer.
+      // Ses ouvertures avec chaque couleur, puis ton plan contre elle.
       if (whiteSlide != null) whiteSlide,
+      if (whitePlanSlide != null) whitePlanSlide,
       if (blackSlide != null) blackSlide,
+      if (blackPlanSlide != null) blackPlanSlide,
       // 5. à 8. Phase, temps, réaction après une défaite, heure.
       ...habits,
       // Plan de jeu.
@@ -637,6 +666,36 @@ class _ResultsList extends StatelessWidget {
   }
 }
 
+/// Échiquier qui joue [line] en boucle, avec la suite écrite dessous.
+class _LineBoard extends StatelessWidget {
+  final List<String> line;
+  final bool flipped;
+
+  const _LineBoard({required this.line, required this.flipped});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final moves = OpeningImprovementService.formatLine(line, letters: l10n.sanPieceLetters);
+    final color = DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: _OpeningPage.boardSize,
+          child: OpeningLineBoard(line: line, flipped: flipped, semanticLabel: l10n.recapOpeningMoves(moves)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          moves,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color?.withValues(alpha: 0.85)),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
 /// Une page du carrousel des ouvertures : nom, échiquier qui rejoue la
 /// suite la plus jouée (écrite dessous), barre des résultats et conseil.
 class _OpeningPage extends StatelessWidget {
@@ -662,25 +721,14 @@ class _OpeningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final color = DefaultTextStyle.of(context).style.color;
-    final moves = OpeningImprovementService.formatLine(line, letters: l10n.sanPieceLetters);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
         if (line.isNotEmpty) ...[
           const SizedBox(height: 10),
-          SizedBox(
-            width: boardSize,
-            child: OpeningLineBoard(line: line, flipped: flipped, semanticLabel: l10n.recapOpeningMoves(moves)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            moves,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color?.withValues(alpha: 0.85)),
-            textAlign: TextAlign.center,
-          ),
+          _LineBoard(line: line, flipped: flipped),
         ],
         const SizedBox(height: 10),
         ResultBar(wins: results.wins, draws: results.draws, losses: results.losses, width: boardSize),

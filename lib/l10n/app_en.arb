@@ -1035,6 +1035,8 @@
       }
     }
   },
+  "scoutWhitePlanLabel": "Your plan against their white",
+  "scoutBlackPlanLabel": "Your plan against their black",
   "scoutWhiteLabel": "The openings they play most with white",
   "scoutBlackLabel": "The openings they play most with black",
   "scoutOpeningGames": "{games, plural, =1{1 game with this color} other{{games} games with this color}}",

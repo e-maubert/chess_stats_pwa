@@ -1882,6 +1882,18 @@ abstract class AppLocalizations {
   /// **'If you can choose the time control, give {timeClass} a try.'**
   String scoutCadenceTipFewGames(String timeClass);
 
+  /// No description provided for @scoutWhitePlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan against their white'**
+  String get scoutWhitePlanLabel;
+
+  /// No description provided for @scoutBlackPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan against their black'**
+  String get scoutBlackPlanLabel;
+
   /// No description provided for @scoutWhiteLabel.
   ///
   /// In en, this message translates to:

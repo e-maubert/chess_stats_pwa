@@ -1566,6 +1566,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get scoutWhitePlanLabel => 'Ton plan contre ses blancs';
+
+  @override
+  String get scoutBlackPlanLabel => 'Ton plan contre ses noirs';
+
+  @override
   String get scoutWhiteLabel =>
       'Les ouvertures qu\'il joue le plus avec les blancs';
 
