@@ -1566,6 +1566,77 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get scoutBlundersLabel => 'Their most frequent blunders';
+
+  @override
+  String get scoutBlunderHangingPiece => 'Hanging pieces';
+
+  @override
+  String get scoutBlunderFork => 'Forks';
+
+  @override
+  String get scoutBlunderBackRank => 'Back-rank mates';
+
+  @override
+  String get scoutBlunderThrownWin => 'Won games thrown away';
+
+  @override
+  String scoutBlundersPerGame(String perGame) {
+    return '$perGame blunders per game on average';
+  }
+
+  @override
+  String scoutBlundersCount(int blunders, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blunders,
+      locale: localeName,
+      other: '$blunders blunders in their last $games games',
+      one: '1 blunder in their last $games games',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoutBlundersFocusCount(int count, int blunders, int games) {
+    return '$count of their $blunders blunders in their last $games games';
+  }
+
+  @override
+  String scoutBlunderPlayed(String move) {
+    return 'Their blunder: $move';
+  }
+
+  @override
+  String scoutBlunderPunish(String move) {
+    return 'The punishment: $move';
+  }
+
+  @override
+  String scoutBlunderBoard(String move, String reply) {
+    return 'Board: their blunder $move (red arrow) and the reply that punishes it $reply (green arrow)';
+  }
+
+  @override
+  String get scoutBlunderTipHangingPiece =>
+      'Every move, check what they just left undefended: they often forget their pieces.';
+
+  @override
+  String get scoutBlunderTipFork =>
+      'Look for forks: they often leave two targets you can hit with one move.';
+
+  @override
+  String get scoutBlunderTipBackRank =>
+      'Aim at their back rank: they often forget to give their king some air.';
+
+  @override
+  String get scoutBlunderTipThrownWin =>
+      'Even when you\'re worse, don\'t give up: they often blunder in winning positions.';
+
+  @override
+  String get scoutBlunderTipNone =>
+      'No type of blunder stands out: watch every mistake they make and punish it.';
+
+  @override
   String get scoutWhitePlanLabel => 'Your plan against their white';
 
   @override

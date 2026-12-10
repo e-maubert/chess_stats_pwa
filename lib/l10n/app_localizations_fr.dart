@@ -1566,6 +1566,77 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get scoutBlundersLabel => 'Ses gaffes les plus fréquentes';
+
+  @override
+  String get scoutBlunderHangingPiece => 'Pièces en prise';
+
+  @override
+  String get scoutBlunderFork => 'Fourchettes';
+
+  @override
+  String get scoutBlunderBackRank => 'Mat du couloir';
+
+  @override
+  String get scoutBlunderThrownWin => 'Parties gagnées lâchées';
+
+  @override
+  String scoutBlundersPerGame(String perGame) {
+    return '$perGame gaffe par partie en moyenne';
+  }
+
+  @override
+  String scoutBlundersCount(int blunders, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blunders,
+      locale: localeName,
+      other: '$blunders gaffes sur ses $games dernières parties',
+      one: '1 gaffe sur ses $games dernières parties',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoutBlundersFocusCount(int count, int blunders, int games) {
+    return '$count de ses $blunders gaffes sur ses $games dernières parties';
+  }
+
+  @override
+  String scoutBlunderPlayed(String move) {
+    return 'Sa gaffe : $move';
+  }
+
+  @override
+  String scoutBlunderPunish(String move) {
+    return 'La punition : $move';
+  }
+
+  @override
+  String scoutBlunderBoard(String move, String reply) {
+    return 'Échiquier : sa gaffe $move (flèche rouge) et la réponse qui la punit $reply (flèche verte)';
+  }
+
+  @override
+  String get scoutBlunderTipHangingPiece =>
+      'À chaque coup, regarde ce qu\'il vient de laisser sans défense : il oublie souvent ses pièces.';
+
+  @override
+  String get scoutBlunderTipFork =>
+      'Cherche les fourchettes : il laisse souvent deux cibles attaquables d\'un seul coup.';
+
+  @override
+  String get scoutBlunderTipBackRank =>
+      'Vise sa dernière rangée : il oublie souvent de donner de l\'air à son roi.';
+
+  @override
+  String get scoutBlunderTipThrownWin =>
+      'Même mal parti, ne lâche rien : il gaffe souvent en position gagnante.';
+
+  @override
+  String get scoutBlunderTipNone =>
+      'Pas de type de gaffe qui ressort : reste attentif à chacune de ses erreurs pour la punir.';
+
+  @override
   String get scoutWhitePlanLabel => 'Ton plan contre ses blancs';
 
   @override

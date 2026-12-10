@@ -1035,6 +1035,56 @@
       }
     }
   },
+  "scoutBlundersLabel": "Their most frequent blunders",
+  "scoutBlunderHangingPiece": "Hanging pieces",
+  "scoutBlunderFork": "Forks",
+  "scoutBlunderBackRank": "Back-rank mates",
+  "scoutBlunderThrownWin": "Won games thrown away",
+  "scoutBlundersPerGame": "{perGame} blunders per game on average",
+  "@scoutBlundersPerGame": {
+    "placeholders": {
+      "perGame": {"type": "String"}
+    }
+  },
+  "scoutBlundersCount": "{blunders, plural, =1{1 blunder in their last {games} games} other{{blunders} blunders in their last {games} games}}",
+  "@scoutBlundersCount": {
+    "placeholders": {
+      "blunders": {"type": "int"},
+      "games": {"type": "int"}
+    }
+  },
+  "scoutBlundersFocusCount": "{count} of their {blunders} blunders in their last {games} games",
+  "@scoutBlundersFocusCount": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "blunders": {"type": "int"},
+      "games": {"type": "int"}
+    }
+  },
+  "scoutBlunderPlayed": "Their blunder: {move}",
+  "@scoutBlunderPlayed": {
+    "placeholders": {
+      "move": {"type": "String"}
+    }
+  },
+  "scoutBlunderPunish": "The punishment: {move}",
+  "@scoutBlunderPunish": {
+    "placeholders": {
+      "move": {"type": "String"}
+    }
+  },
+  "scoutBlunderBoard": "Board: their blunder {move} (red arrow) and the reply that punishes it {reply} (green arrow)",
+  "@scoutBlunderBoard": {
+    "placeholders": {
+      "move": {"type": "String"},
+      "reply": {"type": "String"}
+    }
+  },
+  "scoutBlunderTipHangingPiece": "Every move, check what they just left undefended: they often forget their pieces.",
+  "scoutBlunderTipFork": "Look for forks: they often leave two targets you can hit with one move.",
+  "scoutBlunderTipBackRank": "Aim at their back rank: they often forget to give their king some air.",
+  "scoutBlunderTipThrownWin": "Even when you're worse, don't give up: they often blunder in winning positions.",
+  "scoutBlunderTipNone": "No type of blunder stands out: watch every mistake they make and punish it.",
   "scoutWhitePlanLabel": "Your plan against their white",
   "scoutBlackPlanLabel": "Your plan against their black",
   "scoutWhiteLabel": "The openings they play most with white",

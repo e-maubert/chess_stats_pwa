@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/country_game.dart';
+import '../models/blunder.dart' show GameMoveAnalysis;
+import '../services/blunder_stats_service.dart';
+import '../services/game_analysis_runner.dart';
 import '../models/game_phase_summary.dart';
 import '../services/game_phase_service.dart';
 import '../services/game_repository.dart';
@@ -34,11 +37,83 @@ class ScoutingViewModel extends ChangeNotifier {
     bool upToDate = false,
     this.timeClass,
     Future<PublicProfile?> Function(String username)? loadProfile,
+    GameAnalysisRunner? analysisRunner,
   })  : _games = games,
-        _upToDate = upToDate {
+        _upToDate = upToDate,
+        _runner = analysisRunner {
     _repository.markViewed(username);
     if (!upToDate) _update();
     if (loadProfile != null) _loadAvatar(loadProfile);
+    // Analyse des gaffes lancée tout de suite, en arrière-plan : elle est
+    // souvent prête quand on arrive à sa diapo.
+    if (analysisRunner != null) scheduleMicrotask(_analyzeBlunders);
+  }
+
+  /// Analyse au moteur de ses parties récentes (gaffes) ; null sans moteur
+  /// (tests) : pas de diapo des gaffes.
+  final GameAnalysisRunner? _runner;
+
+  /// Analyses de ses parties récentes (absente = pas encore analysée,
+  /// null = coups illisibles).
+  final Map<CountryGame, GameMoveAnalysis?> _blunderResults = {};
+  int _blunderRun = 0;
+  bool _blunderDone = false;
+
+  /// Avancement de l'analyse des gaffes, de 0 à 1.
+  final ValueNotifier<double> blunderProgress = ValueNotifier(0);
+
+  /// La diapo des gaffes est prévue (analyse possible).
+  bool get analyzesBlunders => _runner != null && blunderTargets.isNotEmpty;
+
+  /// Analyse des gaffes terminée (ou interrompue par une erreur).
+  bool get blundersDone => _blunderDone;
+
+  /// Ses [ScoutingService.blunderGames] parties les plus récentes de la
+  /// cadence analysée, de la plus récente à la plus ancienne.
+  List<CountryGame> get blunderTargets {
+    final analyzed = report?.analyzed ?? const <CountryGame>[];
+    return analyzed.reversed.take(ScoutingService.blunderGames).toList();
+  }
+
+  /// Ses gaffes sur les parties déjà analysées ; null tant qu'il n'y en a
+  /// pas assez pour conclure.
+  BlunderInsight? get blunderInsight => ScoutingService.blunders(BlunderStatsService.summarize({
+        for (final game in blunderTargets)
+          if (_blunderResults[game] case final analysis?) game: analysis.blunders,
+      }));
+
+  /// Relit les analyses gardées (appareil, base partagée), puis analyse les
+  /// autres parties visées, de la plus récente à la plus ancienne.
+  /// Relancée si les parties changent (mise à jour).
+  Future<void> _analyzeBlunders() async {
+    final runner = _runner;
+    if (runner == null || _disposed) return;
+    final run = ++_blunderRun;
+    bool cancelled() => run != _blunderRun || _disposed;
+    _blunderDone = false;
+    try {
+      await runner.run(
+        [
+          for (final game in blunderTargets)
+            if (!_blunderResults.containsKey(game)) game
+        ],
+        cancelled: cancelled,
+        onProgress: (value) {
+          if (!cancelled()) blunderProgress.value = value;
+        },
+        onResult: (game, analysis) {
+          if (cancelled()) return;
+          _blunderResults[game] = analysis;
+          notifyListeners();
+        },
+      );
+    } catch (error) {
+      debugPrint('Analyse des gaffes interrompue : $error');
+    }
+    if (cancelled()) return;
+    _blunderDone = true;
+    blunderProgress.value = 1;
+    notifyListeners();
   }
 
   ScoutingReport? _firstReport;
@@ -175,6 +250,8 @@ class ScoutingViewModel extends ChangeNotifier {
       _games = await _repository.updateGames(username);
       _upToDate = true;
       if (!_disposed) notifyListeners();
+      // Parties récentes peut-être changées : analyse des nouvelles.
+      if (_runner != null) unawaited(_analyzeBlunders());
     } catch (error) {
       debugPrint('Mise à jour des parties impossible : $error');
     }
@@ -183,6 +260,9 @@ class ScoutingViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _blunderRun++;
+    _runner?.dispose();
+    blunderProgress.dispose();
     phaseProgress.dispose();
     super.dispose();
   }
