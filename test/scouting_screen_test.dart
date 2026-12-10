@@ -238,7 +238,7 @@ void main() {
     await _pump(tester, _games(12, result: 'win'), blunders: true);
     await _next(tester);
     await _next(tester);
-    expect(find.text("Les ouvertures qu'il joue le plus avec les blancs"), findsOneWidget);
+    expect(find.text("Ses ouvertures les plus jouées en blanc"), findsOneWidget);
     await _next(tester);
     expect(find.text('Ses gaffes les plus fréquentes'), findsOneWidget);
     expect(find.text('Fourchettes'), findsOneWidget);
