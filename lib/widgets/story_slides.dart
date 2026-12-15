@@ -98,6 +98,11 @@ class StorySlides extends StatefulWidget {
 
   const StorySlides({super.key, required this.slides, this.onFinished, this.onPageChanged});
 
+  /// Va à la diapositive [index] des diapositives qui contiennent
+  /// [context] (ex. depuis un récapitulatif) ; sans effet hors d'elles.
+  static void goTo(BuildContext context, int index) =>
+      context.findAncestorStateOfType<_StorySlidesState>()?._goTo(index);
+
   @override
   State<StorySlides> createState() => _StorySlidesState();
 }
@@ -120,6 +125,7 @@ class _StorySlidesState extends State<StorySlides> {
   int? _pending;
 
   void _goTo(int index) {
+    if (index < 0 || index >= widget.slides.length) return;
     _pending = index;
     _controller.animateToPage(index, duration: _transition, curve: Curves.easeOut).whenComplete(() {
       if (_pending == index) _pending = null;

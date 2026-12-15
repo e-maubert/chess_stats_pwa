@@ -262,6 +262,9 @@ enum ScoutingTip {
   /// Quand il a les noirs : ne pas ouvrir par [ColorRepertoire.avoid].
   blackAvoid,
 
+  /// Son type de gaffe le plus fréquent ([BlunderInsight.focus]).
+  blunders,
+
   /// Phase où il perd le plus ([PhaseInsight.weakest]).
   phase,
 
@@ -611,11 +614,17 @@ class ScoutingService {
   }
 
   /// Les conseils les plus forts pour le plan de jeu, [planSize] au plus :
-  /// d'abord les plus concrets (cadence, coups d'ouverture), puis phase,
-  /// temps, réaction après une défaite, moment de la journée et forme.
-  /// [phase] et [time] restent null tant que les phases ne sont pas
-  /// calculées.
-  static List<ScoutingTip> plan(ScoutingReport report, {PhaseInsight? phase, TimeInsight? time}) => [
+  /// d'abord les plus concrets (cadence, coups d'ouverture, type de gaffe
+  /// [blunders]), puis phase, temps, réaction après une défaite, moment de
+  /// la journée et forme. [phase], [time] et [blunders] restent null tant
+  /// que les analyses ne sont pas finies.
+  static List<ScoutingTip> plan(
+    ScoutingReport report, {
+    PhaseInsight? phase,
+    TimeInsight? time,
+    BlunderFocus? blunders,
+  }) =>
+      [
         if (report.cadence.kind == CadenceCase.other) ScoutingTip.cadence,
         if (report.white.target != null)
           ScoutingTip.whiteTarget
@@ -625,6 +634,7 @@ class ScoutingService {
           ScoutingTip.blackTarget
         else if (report.black.avoid != null)
           ScoutingTip.blackAvoid,
+        if (blunders != null) ScoutingTip.blunders,
         if (phase != null && phase.notable) ScoutingTip.phase,
         if (time != null && time.profile != TimeProfile.balanced) ScoutingTip.time,
         if (report.tilt.kind == TiltKind.tilts || report.tilt.kind == TiltKind.resilient) ScoutingTip.tilt,
