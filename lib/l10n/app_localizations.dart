@@ -2575,6 +2575,12 @@ abstract class AppLocalizations {
   /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
   String get changelogV1150;
 
+  /// No description provided for @changelogV1190.
+  ///
+  /// In en, this message translates to:
+  /// **'\"How to beat this player\" comes alive: their photo, a time-control roulette and their current form, animated\nTheir openings to browse, replayed on the board\nTheir most frequent blunders, with examples\nA clearer game plan: tap a tip to see the details again\nMore accurate rating history, even after a long break'**
+  String get changelogV1190;
+
   /// No description provided for @changelogV1180.
   ///
   /// In en, this message translates to:
