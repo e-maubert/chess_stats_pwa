@@ -18,7 +18,10 @@ import 'stats_filter_selectors.dart';
 class RatingHistoryCard extends StatelessWidget {
   final List<CountryGame> games;
 
-  const RatingHistoryCard({super.key, required this.games});
+  /// Classement de chaque cadence avant la période (point de départ).
+  final Map<String, RatingPoint> starts;
+
+  const RatingHistoryCard({super.key, required this.games, this.starts = const {}});
 
   /// En dessous de cette largeur, le récapitulatif passe au-dessus du
   /// graphique pour lui laisser toute la largeur.
@@ -29,10 +32,12 @@ class RatingHistoryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ChangeNotifierProvider(
-      // Nouvelle liste (ex. après « Actualiser ») => nouveau viewmodel.
-      key: ObjectKey(games),
+      // Nouvelle liste (ex. après « Actualiser ») ou classement de départ
+      // trouvé plus tard => nouveau viewmodel.
+      key: ValueKey((ObjectKey(games), ObjectKey(starts))),
       create: (context) => RatingHistoryViewModel(
         games,
+        starts: starts,
         timeClassFilter: context.read<TimeClassViewModel>(),
         colorFilter: context.read<PlayerColorViewModel>(),
         openingFilter: context.read<OpeningFilterViewModel>(),

@@ -71,7 +71,7 @@
   "openingColumn": "Opening",
   "ratingEvolution": "Rating progress",
   "ratingCurrent": "Current rating",
-  "ratingSincePeriodStart": "since the first game of the period",
+  "ratingSincePeriodStart": "since the start of the period",
   "noRatingData": "No rated games for this time control",
   "countryResultRates": "W {win} · D {draw} · L {loss}",
   "@countryResultRates": {

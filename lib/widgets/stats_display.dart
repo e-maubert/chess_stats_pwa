@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/country_game.dart';
+import '../services/rating_history_service.dart';
 import '../services/layout_service.dart';
 import 'app_footer.dart';
 import 'color_stats_card.dart';
@@ -19,6 +20,10 @@ import 'time_management_card.dart';
 class StatsDisplay extends StatefulWidget {
   final List<CountryGame> games;
 
+  /// Classement de chaque cadence avant la période (départ de l'évolution
+  /// du classement).
+  final Map<String, RatingPoint> ratingStarts;
+
   /// [games] avec le pays des adversaires ; null tant qu'il est cherché (la
   /// carte des pays attend, les autres s'affichent tout de suite).
   final List<CountryGame>? countryGames;
@@ -31,6 +36,7 @@ class StatsDisplay extends StatefulWidget {
   const StatsDisplay({
     Key? key,
     required this.games,
+    this.ratingStarts = const {},
     this.countryGames,
     this.phaseGames,
     this.phaseProgress,
@@ -56,7 +62,7 @@ class _StatsDisplayState extends State<StatsDisplay> {
     // dans la même colonne sur grand écran.
     final groups = <List<Widget>>[
       [ColorStatsCard(key: _cardKeys[0], games: games)],
-      [RatingHistoryCard(key: _cardKeys[1], games: games)],
+      [RatingHistoryCard(key: _cardKeys[1], games: games, starts: widget.ratingStarts)],
       [TimeManagementCard(key: _cardKeys[3], games: games)],
       [GamePhaseCard(key: _cardKeys[7], games: widget.phaseGames, progress: widget.phaseProgress)],
       [MoveQualityCard(key: _cardKeys[9], games: games)],

@@ -11,6 +11,7 @@ import '../services/game_repository.dart';
 import '../services/game_storage_policy.dart';
 import '../services/opponent_country_service.dart';
 import '../services/player_country_service.dart';
+import '../services/rating_history_service.dart';
 import '../services/stats_period_service.dart';
 
 /// Parties du joueur affiché : celles du stockage local d'abord (affichage
@@ -65,6 +66,54 @@ class PlayerGamesViewModel extends ChangeNotifier {
       _displayed = StatsPeriodService.filter(_games ?? const [], period, _repository.now, ratedOnly: ratedOnly);
     }
     return _displayed!;
+  }
+
+  /// Classement de chaque cadence au début de la [period] : celui de la
+  /// dernière partie classée jouée avant (point de départ de l'évolution du
+  /// classement). Même objet tant que rien ne change.
+  ///
+  /// Si cette partie est plus ancienne que les mois chargés, elle est
+  /// cherchée dans les mois précédents, en arrière-plan : le classement de
+  /// départ s'ajoute quand elle est trouvée.
+  Map<String, RatingPoint> ratingStartsIn(StatsPeriod period) {
+    final games = _games ?? const <CountryGame>[];
+    if (_startsSource != _games || _startsPeriod != period || _startsOlderVersion != _olderVersion) {
+      final from = StatsPeriodService.start(period, _repository.now);
+      _startsSource = _games;
+      _startsPeriod = period;
+      _startsOlderVersion = _olderVersion;
+      _starts = RatingHistoryService.startingRatings([..._olderRated.values, ...games], from);
+      final missing = RatingHistoryService.missingStarts(games, from, _starts!.keys.toSet())
+          .difference(_olderSearched);
+      if (missing.isNotEmpty) unawaited(_searchOlderRatings(missing));
+    }
+    return _starts!;
+  }
+
+  List<CountryGame>? _startsSource;
+  StatsPeriod? _startsPeriod;
+  int? _startsOlderVersion;
+  Map<String, RatingPoint>? _starts;
+
+  /// Dernière partie classée de chaque cadence avant les mois chargés.
+  final Map<String, CountryGame> _olderRated = {};
+  final Set<String> _olderSearched = {};
+  int _olderVersion = 0;
+  bool _olderSearchFailed = false;
+
+  Future<void> _searchOlderRatings(Set<String> timeClasses) async {
+    _olderSearched.addAll(timeClasses);
+    try {
+      final found = await _repository.lastRatedBefore(username, timeClasses);
+      if (found.isEmpty) return;
+      _olderRated.addAll(found);
+      _olderVersion++;
+      _notify();
+    } catch (error) {
+      // Nouvel essai à la prochaine mise à jour ([update]).
+      debugPrint('Classement d\'avant la période introuvable : $error');
+      _olderSearchFailed = true;
+    }
   }
 
   List<CountryGame>? _displayedSource;
@@ -221,6 +270,10 @@ class PlayerGamesViewModel extends ChangeNotifier {
     _notify();
     try {
       _games = await _repository.updateGames(username);
+      if (_olderSearchFailed) {
+        _olderSearchFailed = false;
+        _olderSearched.removeWhere((timeClass) => !_olderRated.containsKey(timeClass));
+      }
       // Le téléchargement a pu réécrire un mois pendant l'analyse : on
       // réenregistre les phases déjà calculées.
       await _repository.savePhases(username, _phases);

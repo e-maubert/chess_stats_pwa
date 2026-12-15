@@ -329,7 +329,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingSincePeriodStart.
   ///
   /// In en, this message translates to:
-  /// **'since the first game of the period'**
+  /// **'since the start of the period'**
   String get ratingSincePeriodStart;
 
   /// No description provided for @noRatingData.
