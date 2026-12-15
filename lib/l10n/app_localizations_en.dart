@@ -1666,14 +1666,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoutPlanTitle => 'Key points';
 
   @override
-  String scoutPlanAsBlack(String tip) {
-    return 'With black — $tip';
-  }
+  String get scoutPlanTopicCadence => 'Time control';
 
   @override
-  String scoutPlanAsWhite(String tip) {
-    return 'With white — $tip';
-  }
+  String get scoutPlanTopicAsBlack => 'When they play white';
+
+  @override
+  String get scoutPlanTopicAsWhite => 'When they play black';
+
+  @override
+  String get scoutPlanTopicBlunders => 'Their blunders';
+
+  @override
+  String get scoutPlanTopicPhase => 'Game phase';
+
+  @override
+  String get scoutPlanTopicTime => 'Clock';
+
+  @override
+  String get scoutPlanTopicTilt => 'After a loss';
+
+  @override
+  String get scoutPlanTopicHours => 'Time of day';
+
+  @override
+  String get scoutPlanTopicForm => 'Current form';
+
+  @override
+  String get scoutPlanSeeSlide => 'See the details';
 
   @override
   String scoutIntroBase(int games, String timeClass, int days) {

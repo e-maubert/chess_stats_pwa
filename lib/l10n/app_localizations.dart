@@ -2017,17 +2017,65 @@ abstract class AppLocalizations {
   /// **'Key points'**
   String get scoutPlanTitle;
 
-  /// No description provided for @scoutPlanAsBlack.
+  /// No description provided for @scoutPlanTopicCadence.
   ///
   /// In en, this message translates to:
-  /// **'With black — {tip}'**
-  String scoutPlanAsBlack(String tip);
+  /// **'Time control'**
+  String get scoutPlanTopicCadence;
 
-  /// No description provided for @scoutPlanAsWhite.
+  /// No description provided for @scoutPlanTopicAsBlack.
   ///
   /// In en, this message translates to:
-  /// **'With white — {tip}'**
-  String scoutPlanAsWhite(String tip);
+  /// **'When they play white'**
+  String get scoutPlanTopicAsBlack;
+
+  /// No description provided for @scoutPlanTopicAsWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'When they play black'**
+  String get scoutPlanTopicAsWhite;
+
+  /// No description provided for @scoutPlanTopicBlunders.
+  ///
+  /// In en, this message translates to:
+  /// **'Their blunders'**
+  String get scoutPlanTopicBlunders;
+
+  /// No description provided for @scoutPlanTopicPhase.
+  ///
+  /// In en, this message translates to:
+  /// **'Game phase'**
+  String get scoutPlanTopicPhase;
+
+  /// No description provided for @scoutPlanTopicTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get scoutPlanTopicTime;
+
+  /// No description provided for @scoutPlanTopicTilt.
+  ///
+  /// In en, this message translates to:
+  /// **'After a loss'**
+  String get scoutPlanTopicTilt;
+
+  /// No description provided for @scoutPlanTopicHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get scoutPlanTopicHours;
+
+  /// No description provided for @scoutPlanTopicForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Current form'**
+  String get scoutPlanTopicForm;
+
+  /// No description provided for @scoutPlanSeeSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'See the details'**
+  String get scoutPlanSeeSlide;
 
   /// No description provided for @scoutIntroBase.
   ///

@@ -356,6 +356,9 @@ void main() {
       ], now)!;
       expect(ScoutingService.plan(report).take(3), [ScoutingTip.cadence, ScoutingTip.whiteTarget, ScoutingTip.blackTarget]);
       expect(ScoutingService.plan(report).length, lessThanOrEqualTo(ScoutingService.planSize));
+      // Son type de gaffe, connu : juste après les ouvertures.
+      expect(ScoutingService.plan(report, blunders: BlunderFocus.fork),
+          [ScoutingTip.cadence, ScoutingTip.whiteTarget, ScoutingTip.blackTarget, ScoutingTip.blunders]);
     });
   });
 

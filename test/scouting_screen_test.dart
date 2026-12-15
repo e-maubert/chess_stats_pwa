@@ -191,8 +191,15 @@ void main() {
     expect(habits, isNot(contains('Où ton adversaire craque')));
     expect(habits, isNot(contains('Sa gestion du temps')));
     expect(find.text('Ton plan de jeu'), findsOneWidget);
-    expect(find.textContaining('Avec les noirs — Contre 1.d4, réponds 1…e6'), findsOneWidget);
+    expect(find.text("Quand l'adversaire joue les blancs"), findsOneWidget);
+    expect(find.textContaining('Contre 1.d4, réponds 1…e6'), findsOneWidget);
     expect(find.text('Voir ses statistiques'), findsOneWidget);
+
+    // Un appui sur un conseil ramène à la diapo qui le détaille.
+    await tester.tap(find.textContaining('Contre 1.d4, réponds 1…e6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ton plan contre ses blancs'), findsOneWidget);
+    expect(find.text('Ton plan de jeu'), findsNothing);
   });
 
   testWidgets('présentation : photo du joueur et roulette sur la cadence', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -178,12 +180,7 @@ class ScoutingScreen extends StatelessWidget {
           BlunderFocus.backRankMate => l10n.scoutBlunderBackRank,
           BlunderFocus.thrownWin => l10n.scoutBlunderThrownWin,
         };
-    String tip(BlunderFocus focus) => switch (focus) {
-          BlunderFocus.hangingPiece => l10n.scoutBlunderTipHangingPiece,
-          BlunderFocus.fork => l10n.scoutBlunderTipFork,
-          BlunderFocus.backRankMate => l10n.scoutBlunderTipBackRank,
-          BlunderFocus.thrownWin => l10n.scoutBlunderTipThrownWin,
-        };
+    String tip(BlunderFocus focus) => _blunderTip(l10n, focus);
     final groups = insight.groups;
     if (groups.length > 1) {
       return StorySlide(
@@ -219,6 +216,14 @@ class ScoutingScreen extends StatelessWidget {
       tip: focus == null ? l10n.scoutBlunderTipNone : tip(focus),
     );
   }
+
+  /// Conseil contre le type de gaffe [focus].
+  static String _blunderTip(AppLocalizations l10n, BlunderFocus focus) => switch (focus) {
+        BlunderFocus.hangingPiece => l10n.scoutBlunderTipHangingPiece,
+        BlunderFocus.fork => l10n.scoutBlunderTipFork,
+        BlunderFocus.backRankMate => l10n.scoutBlunderTipBackRank,
+        BlunderFocus.thrownWin => l10n.scoutBlunderTipThrownWin,
+      };
 
   List<StorySlide> _slides(
       BuildContext context, AppLocalizations l10n, ScoutingViewModel viewModel, VoidCallback openStats) {
@@ -540,16 +545,6 @@ class ScoutingScreen extends StatelessWidget {
     final cadenceTip = l10n.scoutCadenceTipOther(weakest);
     final white = whiteTip();
     final black = blackTip();
-    String planTip(ScoutingTip tip) => switch (tip) {
-          ScoutingTip.cadence => cadenceTip,
-          ScoutingTip.whiteTarget || ScoutingTip.whiteAvoid => l10n.scoutPlanAsBlack(white!),
-          ScoutingTip.blackTarget || ScoutingTip.blackAvoid => l10n.scoutPlanAsWhite(black!),
-          ScoutingTip.phase => phaseTip(phase!),
-          ScoutingTip.time => timeTip(time!),
-          ScoutingTip.tilt => tiltTip(report.tilt)!,
-          ScoutingTip.hours => hoursTip(report.hours),
-          ScoutingTip.form => formTip(),
-        };
 
     // Il a les blancs : pion blanc, échiquier vu des noirs (côté de son
     // adversaire).
@@ -606,7 +601,7 @@ class ScoutingScreen extends StatelessWidget {
       FormLevel.legendary => l10n.scoutFormLegendary,
     };
 
-    return [
+    final slides = <StorySlide>[
       // 1. Présentation : cadence analysée (la plus jouée) et cadence la
       // moins réussie, pour comprendre tout de suite le choix.
       StorySlide(
@@ -710,12 +705,55 @@ class ScoutingScreen extends StatelessWidget {
       if (blunderSlide != null) blunderSlide,
       // 5. à 8. Phase, temps, réaction après une défaite, heure.
       ...habits,
-      // Plan de jeu.
+    ];
+
+    // Plan de jeu : un conseil par ligne (icône, sujet, conseil) ; un appui
+    // ramène à la diapo qui le détaille.
+    final focusBlunder = blunderInsight?.focus;
+    _PlanItem planItem(ScoutingTip tip) {
+      final (icon, topic, text, target) = switch (tip) {
+        ScoutingTip.cadence => (const Icon(Icons.bolt), l10n.scoutPlanTopicCadence, cadenceTip, slides.first),
+        ScoutingTip.whiteTarget || ScoutingTip.whiteAvoid => (
+            const ColorPawn(white: true, size: 26),
+            l10n.scoutPlanTopicAsBlack,
+            white!,
+            whitePlanSlide,
+          ),
+        ScoutingTip.blackTarget || ScoutingTip.blackAvoid => (
+            const ColorPawn(white: false, size: 26),
+            l10n.scoutPlanTopicAsWhite,
+            black!,
+            blackPlanSlide,
+          ),
+        ScoutingTip.blunders => (
+            const Icon(Icons.warning_amber_rounded),
+            l10n.scoutPlanTopicBlunders,
+            _blunderTip(l10n, focusBlunder!),
+            blunderSlide,
+          ),
+        ScoutingTip.phase => (const Icon(Icons.trending_down), l10n.scoutPlanTopicPhase, phaseTip(phase!), phaseSlide),
+        ScoutingTip.time => (const Icon(Icons.timer_outlined), l10n.scoutPlanTopicTime, timeTip(time!), timeSlide),
+        ScoutingTip.tilt => (
+            const Icon(Icons.psychology_outlined),
+            l10n.scoutPlanTopicTilt,
+            tiltTip(report.tilt)!,
+            tiltSlide,
+          ),
+        ScoutingTip.hours => (const Icon(Icons.schedule), l10n.scoutPlanTopicHours, hoursTip(report.hours), hoursSlide),
+        ScoutingTip.form => (const Icon(Icons.show_chart), l10n.scoutPlanTopicForm, formTip(), slides[1]),
+      };
+      final index = target == null ? -1 : slides.indexOf(target);
+      return _PlanItem(icon: icon, topic: topic, text: text, slide: index < 0 ? null : index);
+    }
+
+    return [
+      ...slides,
       StorySlide(
         label: l10n.scoutPlanLabel,
         value: l10n.scoutPlanTitle,
-        highlight: _TipList(tips: [
-          for (final tip in ScoutingService.plan(report, phase: phase, time: time)) planTip(tip),
+        highlight: _PlanList(items: [
+          for (final tip in ScoutingService.plan(report, phase: phase, time: time, blunders: focusBlunder))
+            planItem(tip),
         ]),
         action: Column(
           mainAxisSize: MainAxisSize.min,
@@ -992,30 +1030,113 @@ class _AnalysisProgress extends StatelessWidget {
 }
 
 /// Conseils du plan de jeu, numérotés.
-class _TipList extends StatelessWidget {
-  final List<String> tips;
+/// Un conseil du plan de jeu : icône, sujet, conseil, et la diapo qui le
+/// détaille (null : aucune).
+class _PlanItem {
+  final Widget icon;
+  final String topic;
+  final String text;
+  final int? slide;
 
-  const _TipList({required this.tips});
+  const _PlanItem({required this.icon, required this.topic, required this.text, this.slide});
+}
+
+/// Conseils du plan de jeu : une ligne par conseil (icône, sujet en petit,
+/// conseil) ; un appui sur une ligne ramène à sa diapo.
+///
+/// Hauteur limitée à ce qui laisse visibles le titre et les boutons de la
+/// diapo : au-delà, les conseils défilent dans leur zone (barre de
+/// défilement seulement dans ce cas).
+class _PlanList extends StatefulWidget {
+  final List<_PlanItem> items;
+
+  const _PlanList({required this.items});
+
+  /// Hauteur de l'écran prise par le reste de la diapo (barre du haut,
+  /// marges, titre, boutons, flèches) ; hauteur minimale de la zone.
+  static const double reserved = 430;
+  static const double minHeight = 200;
+
+  @override
+  State<_PlanList> createState() => _PlanListState();
+}
+
+class _PlanListState extends State<_PlanList> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = AppLocalizations.of(context)!;
+    final items = widget.items;
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    final maxHeight = math.max(_PlanList.minHeight, MediaQuery.sizeOf(context).height - _PlanList.reserved);
+    final list = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (index, tip) in tips.indexed)
+        for (final item in items)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${index + 1}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(tip, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              ],
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              button: item.slide != null,
+              hint: item.slide != null ? l10n.scoutPlanSeeSlide : null,
+              child: Material(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  // Sans diapo : l'appui garde son effet habituel (avancer).
+                  onTap: item.slide == null ? null : () => StorySlides.goTo(context, item.slide!),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                    child: Row(
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(color: color, size: 26),
+                          child: SizedBox(width: 30, child: Center(child: item.icon)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                item.topic,
+                                style: TextStyle(fontSize: 13, color: color.withValues(alpha: 0.8)),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(item.text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                        if (item.slide != null) Icon(Icons.chevron_right, color: color.withValues(alpha: 0.7)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
       ],
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Scrollbar(
+        controller: _scroll,
+        // Visible seulement quand les conseils dépassent la zone.
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.only(right: 10),
+          child: list,
+        ),
+      ),
     );
   }
 }

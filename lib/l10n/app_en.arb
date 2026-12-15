@@ -1099,22 +1099,16 @@
   },
   "scoutPlanLabel": "Your game plan",
   "scoutPlanTitle": "Key points",
-  "scoutPlanAsBlack": "With black — {tip}",
-  "@scoutPlanAsBlack": {
-    "placeholders": {
-      "tip": {
-        "type": "String"
-      }
-    }
-  },
-  "scoutPlanAsWhite": "With white — {tip}",
-  "@scoutPlanAsWhite": {
-    "placeholders": {
-      "tip": {
-        "type": "String"
-      }
-    }
-  },
+  "scoutPlanTopicCadence": "Time control",
+  "scoutPlanTopicAsBlack": "When they play white",
+  "scoutPlanTopicAsWhite": "When they play black",
+  "scoutPlanTopicBlunders": "Their blunders",
+  "scoutPlanTopicPhase": "Game phase",
+  "scoutPlanTopicTime": "Clock",
+  "scoutPlanTopicTilt": "After a loss",
+  "scoutPlanTopicHours": "Time of day",
+  "scoutPlanTopicForm": "Current form",
+  "scoutPlanSeeSlide": "See the details",
   "scoutIntroBase": "{games, plural, =1{We analyze their only {timeClass} game from the last {days} days: their main time control.} other{We analyze their {games} {timeClass} games from the last {days} days: their main time control.}}",
   "@scoutIntroBase": {
     "placeholders": {
