@@ -1,7 +1,7 @@
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'package:chess_stats_pwa/services/country_name_service.dart';
 import 'package:chess_stats_pwa/services/country_stats_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

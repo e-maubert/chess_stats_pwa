@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Barre horizontale en trois couleurs : victoires (vert), nulles (gris),
 /// défaites (rouge), proportionnelles au nombre de parties.

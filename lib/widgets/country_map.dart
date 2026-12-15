@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import '../models/country_map_mode.dart';
 import '../models/country_stats.dart';

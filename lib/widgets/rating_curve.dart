@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Courbe d'un classement (un point par journée), tracée de gauche à droite
 /// après [delay] : premier et dernier classement aux deux bouts, plus haut

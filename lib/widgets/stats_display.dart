@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/country_game.dart';
 import '../services/rating_history_service.dart';
 import '../services/layout_service.dart';

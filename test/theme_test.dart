@@ -3,7 +3,7 @@ import 'package:chess_stats_pwa/services/theme_preference_service.dart';
 import 'package:chess_stats_pwa/theme/app_theme.dart';
 import 'package:chess_stats_pwa/viewmodels/theme_viewmodel.dart';
 import 'package:chess_stats_pwa/widgets/theme_toggle_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sélecteur compact en forme de pilule : une pastille glisse sous l'option
 /// choisie. Accepte un nombre quelconque d'options, toutes de même largeur

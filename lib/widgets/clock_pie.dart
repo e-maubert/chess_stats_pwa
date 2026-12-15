@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Camembert du temps à un moment de la partie : moitié haute pour le
 /// joueur, moitié basse pour l'adversaire, séparées par une ligne

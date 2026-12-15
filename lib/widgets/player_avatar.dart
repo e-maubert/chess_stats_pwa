@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 
 /// Photo de profil du joueur, ou l'initiale de son pseudo s'il n'en a pas

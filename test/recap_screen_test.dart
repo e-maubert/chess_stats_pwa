@@ -13,7 +13,7 @@ import 'package:chess_stats_pwa/widgets/result_badges.dart';
 import 'package:chess_stats_pwa/widgets/stat_tiles.dart';
 import 'package:chess_stats_pwa/widgets/streak_ladder.dart';
 import 'package:chess_stats_pwa/widgets/time_class_roulette.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sembast/sembast_memory.dart';

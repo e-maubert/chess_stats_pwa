@@ -4,7 +4,7 @@ import 'package:chess_stats_pwa/models/country_stats.dart';
 import 'package:chess_stats_pwa/services/world_map_service.dart';
 import 'package:chess_stats_pwa/theme/app_theme.dart';
 import 'package:chess_stats_pwa/viewmodels/country_stats_viewmodel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 MapCountryResult r(int wins, int draws, int losses) =>
