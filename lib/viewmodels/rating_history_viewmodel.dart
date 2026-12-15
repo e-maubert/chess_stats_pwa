@@ -13,12 +13,23 @@ import 'filtered_stats_viewmodel.dart';
 /// cadence.
 class RatingHistoryViewModel extends FilteredStatsViewModel {
   /// Cadences qui ont un classement, dans l'ordre d'affichage.
-  static const List<String> timeClasses = ['bullet', 'blitz', 'rapid'];
+  static const List<String> timeClasses = RatingHistoryService.ratedTimeClasses;
+
+  /// Classement de chaque cadence avant la période
+  /// ([RatingHistoryService.startingRatings]) : point de départ des courbes
+  /// et des variations.
+  final Map<String, RatingPoint> starts;
 
   late List<RatingSeries> _series;
   late List<RatingTrend> _trends;
 
-  RatingHistoryViewModel(super.games, {super.timeClassFilter, super.colorFilter, super.openingFilter}) {
+  RatingHistoryViewModel(
+    super.games, {
+    this.starts = const {},
+    super.timeClassFilter,
+    super.colorFilter,
+    super.openingFilter,
+  }) {
     _compute();
   }
 
@@ -39,12 +50,13 @@ class RatingHistoryViewModel extends FilteredStatsViewModel {
 
   void _compute() {
     final shown = _shownTimeClasses;
-    _series = RatingHistoryService.series(games, shown);
+    _series = RatingHistoryService.series(games, shown, starts: starts);
     _trends = !showsTrend
         ? const []
         : [
             for (final timeClass in shown)
-              if (RatingHistoryService.trend(games, timeClass, matchesFilters) case final trend
+              if (RatingHistoryService.trend(games, timeClass, matchesFilters, startRating: starts[timeClass]?.rating)
+                  case final trend
                   when trend.games > 0)
                 trend,
           ];

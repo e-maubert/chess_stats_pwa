@@ -193,5 +193,35 @@ void main() {
       expect(await broken.updateGames('alice'), hasLength(4));
       await broken.purge();
     });
+
+    test('lastRatedBefore : remonte avant les mois chargés et s\'arrête dès que tout est trouvé', () async {
+      CountryGame rated(String timeClass, int rating, DateTime end) => CountryGame(
+            country: 'FR',
+            opponent: 'bob',
+            timeClass: timeClass,
+            result: 'win',
+            playerColor: 'white',
+            opening: 'Sicilian-Defense',
+            rating: rating,
+            endTime: end,
+            url: 'https://chess.com/$timeClass/$rating',
+          );
+      // Mois chargés : août à novembre 2026. Bullet en mai et en mars,
+      // rapide en juillet.
+      final may = YearMonth(2026, 5), march = YearMonth(2026, 3), july = YearMonth(2026, 7);
+      source.extra[may] = [rated('bullet', 1376, DateTime.utc(2026, 5, 25)), rated('bullet', 1300, DateTime.utc(2026, 5, 2))];
+      source.extra[march] = [rated('bullet', 1200, DateTime.utc(2026, 3, 1))];
+      source.extra[july] = [rated('rapid', 1809, DateTime.utc(2026, 7, 6))];
+
+      final found = await repository.lastRatedBefore('Alice', {'bullet', 'rapid'});
+      expect(found['bullet']!.rating, 1376); // la plus récente, pas celle de mars
+      expect(found['rapid']!.rating, 1809);
+      // Paquets de 3 mois : juillet → mai, puis arrêt.
+      expect(source.requests, ['Alice 2026-07', 'Alice 2026-06', 'Alice 2026-05']);
+
+      source.requests.clear();
+      expect(await repository.lastRatedBefore('Alice', {'blitz'}, maxMonths: 4), isEmpty);
+      expect(source.requests.length, 1); // seul avril manquait, les autres sont stockés
+    });
   });
 }

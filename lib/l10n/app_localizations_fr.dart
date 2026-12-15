@@ -132,7 +132,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ratingCurrent => 'Classement actuel';
 
   @override
-  String get ratingSincePeriodStart => 'depuis la 1re partie de la période';
+  String get ratingSincePeriodStart => 'depuis le début de la période';
 
   @override
   String get noRatingData => 'Aucune partie classée pour cette cadence';

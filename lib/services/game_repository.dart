@@ -54,6 +54,34 @@ class GameRepository {
     return GameStoragePolicy.merge(const [], [for (final games in months.values) ...games]);
   }
 
+  /// Dernière partie classée de chaque cadence de [timeClasses] jouée avant
+  /// les mois de la plus longue période : sert de point de départ à
+  /// l'évolution du classement quand la partie précédente est plus ancienne
+  /// que les parties chargées. Remonte mois par mois (par paquets de
+  /// [batch]) sur [maxMonths] mois au plus, et s'arrête dès que toutes les
+  /// cadences sont trouvées ; une cadence absente n'a pas été trouvée.
+  Future<Map<String, CountryGame>> lastRatedBefore(
+    String player,
+    Set<String> timeClasses, {
+    int maxMonths = 12,
+    int batch = 3,
+  }) async {
+    final found = <String, CountryGame>{};
+    var month = GameStoragePolicy.monthsNeeded(_now()).first;
+    for (var searched = 0; searched < maxMonths && found.length < timeClasses.length; searched += batch) {
+      final months = [for (var i = 1; i <= batch && searched + i <= maxMonths; i++) month.add(-i)];
+      month = months.last;
+      final games = (await _ensureMonths(player, months)).values.expand((games) => games);
+      for (final game in games) {
+        if (!game.rated || game.rating == null || game.endTime == null) continue;
+        if (!timeClasses.contains(game.timeClass)) continue;
+        final previous = found[game.timeClass];
+        if (previous == null || game.endTime!.isAfter(previous.endTime!)) found[game.timeClass] = game;
+      }
+    }
+    return found;
+  }
+
   /// Coups (PGN) des [games] de [player] (identité de la partie → coups),
   /// téléchargés de nouveau : le stockage ne les garde pas. Les parties
   /// sans coups lisibles (variantes…) sont absentes.

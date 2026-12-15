@@ -125,6 +125,66 @@ void main() {
     });
   });
 
+  group("classement d'avant la période", () {
+    // Cas bobgeorges : une seule partie rapide dans la période, la
+    // précédente datant de plusieurs mois.
+    CountryGame r(int rating, DateTime end, {bool rated = true, String timeClass = 'rapid'}) => CountryGame(
+          country: 'FR',
+          opponent: 'x',
+          timeClass: timeClass,
+          result: 'win',
+          playerColor: 'white',
+          opening: 'Italian-Game',
+          rating: rating,
+          endTime: end,
+          rated: rated,
+        );
+    final from = DateTime(2026, 11, 15);
+    final all = [
+      r(1810, DateTime(2026, 6, 20)),
+      r(1809, DateTime(2026, 9, 6)), // dernière partie classée avant la période
+      r(1900, DateTime(2026, 10, 1), rated: false), // amicale : ignorée
+      r(1500, DateTime(2026, 9, 1), timeClass: 'blitz'),
+      r(1851, DateTime(2026, 12, 12)), // seule partie de la période
+    ];
+
+    test('startingRatings : dernière partie classée avant le début, par cadence', () {
+      final starts = RatingHistoryService.startingRatings(all, from);
+      expect(starts['rapid']!.rating, 1809);
+      expect(starts['rapid']!.time, from);
+      expect(starts['blitz']!.rating, 1500);
+      expect(starts.containsKey('bullet'), isFalse);
+    });
+
+    test('une seule partie dans la période : variation depuis le classement précédent', () {
+      final inPeriod = all.where((game) => !game.endTime!.isBefore(from)).toList();
+      final starts = RatingHistoryService.startingRatings(all, from);
+      final series = RatingHistoryService.series(inPeriod, ['blitz', 'rapid'], starts: starts);
+      // Blitz : aucune partie dans la période => pas de courbe.
+      expect(series.single.timeClass, 'rapid');
+      expect(series.single.points.map((p) => p.rating), [1809, 1851]);
+      expect(series.single.current, 1851);
+      expect(series.single.change, 42);
+
+      final viewModel = RatingHistoryViewModel(inPeriod, starts: starts);
+      expect(viewModel.series.single.change, 42);
+    });
+
+    test('missingStarts : cadences jouées dans la période sans classement de départ', () {
+      final games = [...all, r(1400, DateTime(2026, 12, 7), timeClass: 'bullet'), r(1000, DateTime(2026, 12, 1), timeClass: 'daily')];
+      final starts = RatingHistoryService.startingRatings(games, from);
+      // Rapide : départ connu ; blitz : pas joué dans la période ; daily : pas de courbe.
+      expect(RatingHistoryService.missingStarts(games, from, starts.keys.toSet()), {'bullet'});
+    });
+
+    test('tendance : la 1re partie de la période se compare au classement précédent', () {
+      final inPeriod = [r(1851, DateTime(2026, 12, 12))];
+      final trend = RatingHistoryService.trend(inPeriod, 'rapid', (_) => true, startRating: 1809);
+      expect(trend.points, 42);
+      expect(trend.games, 1);
+    });
+  });
+
   test('toJson / fromJson conserve classement, date et partie classée', () {
     final game = g('blitz', 1500, 1, rated: false);
     final copy = CountryGame.fromJson(game.toJson());

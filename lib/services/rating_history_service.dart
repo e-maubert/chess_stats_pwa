@@ -41,22 +41,60 @@ class RatingHistoryService {
   /// Classement après chaque partie classée de la cadence [timeClass],
   /// dans l'ordre chronologique. Les parties sans classement ou sans date
   /// sont ignorées.
-  static List<RatingPoint> history(List<CountryGame> games, String timeClass) {
+  ///
+  /// [start] : classement d'avant la période (voir [startingRatings]),
+  /// ajouté en tête s'il y a au moins une partie : la courbe part du début
+  /// de la période et la variation compte aussi sa première partie.
+  static List<RatingPoint> history(List<CountryGame> games, String timeClass, {RatingPoint? start}) {
     final points = [
-      for (final game in games)
-        if (game.rated &&
-            game.timeClass == timeClass &&
-            game.rating != null &&
-            game.endTime != null)
-          RatingPoint(game.endTime!, game.rating!),
+      for (final game in _rated(games, timeClass)) RatingPoint(game.endTime!, game.rating!),
     ];
-    points.sort((a, b) => a.time.compareTo(b.time));
+    if (start != null && points.isNotEmpty) points.insert(0, start);
     return points;
   }
 
-  /// Variation depuis la première partie de la période : chess.com ne donne que
-  /// le classement après chaque partie, la première partie sert donc de
-  /// point de départ. 0 s'il n'y a pas de point.
+  /// Classement de chaque cadence au début de la période qui commence à
+  /// [from] : celui de la dernière partie classée jouée avant, parmi
+  /// [allGames] (toutes les parties chargées, pas seulement celles de la
+  /// période). Le point est daté de [from]. Cadence absente : aucune partie
+  /// classée avant [from] dans [allGames].
+  static Map<String, RatingPoint> startingRatings(List<CountryGame> allGames, DateTime from) {
+    final before = <String, CountryGame>{};
+    for (final game in allGames) {
+      if (!_isRated(game) || !game.endTime!.isBefore(from)) continue;
+      final previous = before[game.timeClass];
+      if (previous == null || game.endTime!.isAfter(previous.endTime!)) before[game.timeClass] = game;
+    }
+    return {for (final entry in before.entries) entry.key: RatingPoint(from, entry.value.rating!)};
+  }
+
+  /// Cadences à classement (bullet, blitz, rapide) jouées en partie classée
+  /// depuis [from] dont le classement de départ n'est pas dans [known] : il
+  /// faut le chercher dans des parties plus anciennes.
+  static Set<String> missingStarts(List<CountryGame> games, DateTime from, Set<String> known) => {
+        for (final game in games)
+          if (_isRated(game) &&
+              ratedTimeClasses.contains(game.timeClass) &&
+              !game.endTime!.isBefore(from) &&
+              !known.contains(game.timeClass))
+            game.timeClass,
+      };
+
+  /// Cadences qui ont une courbe de classement.
+  static const List<String> ratedTimeClasses = ['bullet', 'blitz', 'rapid'];
+
+  static bool _isRated(CountryGame game) => game.rated && game.rating != null && game.endTime != null;
+
+  /// Parties classées de [timeClass], de la plus ancienne à la plus récente.
+  static List<CountryGame> _rated(List<CountryGame> games, String timeClass) => [
+        for (final game in games)
+          if (_isRated(game) && game.timeClass == timeClass) game,
+      ]..sort((a, b) => a.endTime!.compareTo(b.endTime!));
+
+  /// Variation entre le premier et le dernier point : chess.com ne donne
+  /// que le classement après chaque partie, le point de départ est donc le
+  /// classement d'avant la période s'il est connu, sinon la première partie
+  /// de la période. 0 s'il n'y a pas de point.
   static int change(List<RatingPoint> points) =>
       points.isEmpty ? 0 : points.last.rating - points.first.rating;
 
@@ -66,19 +104,25 @@ class RatingHistoryService {
   /// chess.com ne donne que le classement après chaque partie : l'écart se
   /// calcule avec la partie classée précédente de la même cadence, parmi
   /// TOUTES les parties (avant filtre, même si elle a été jouée avec l'autre
-  /// couleur). La première partie de la période n'a donc pas d'écart et
+  /// couleur). La première partie de la période se compare à [startRating]
+  /// (classement d'avant la période) ; sans lui, elle n'a pas d'écart et
   /// n'est pas comptée.
-  static RatingTrend trend(List<CountryGame> games, String timeClass, bool Function(CountryGame) include) {
-    final rated = [
-      for (final game in games)
-        if (game.rated && game.timeClass == timeClass && game.rating != null && game.endTime != null) game,
-    ]..sort((a, b) => a.endTime!.compareTo(b.endTime!));
+  static RatingTrend trend(
+    List<CountryGame> games,
+    String timeClass,
+    bool Function(CountryGame) include, {
+    int? startRating,
+  }) {
+    final rated = _rated(games, timeClass);
     var points = 0;
     var count = 0;
-    for (var i = 1; i < rated.length; i++) {
-      if (!include(rated[i])) continue;
-      points += rated[i].rating! - rated[i - 1].rating!;
-      count++;
+    int? previous = startRating;
+    for (final game in rated) {
+      if (previous != null && include(game)) {
+        points += game.rating! - previous;
+        count++;
+      }
+      previous = game.rating!;
     }
     return RatingTrend(
       timeClass,
@@ -89,10 +133,16 @@ class RatingHistoryService {
   }
 
   /// Une courbe par cadence de [timeClasses] (dans cet ordre), en ignorant
-  /// les cadences sans partie classée.
-  static List<RatingSeries> series(List<CountryGame> games, List<String> timeClasses) => [
+  /// les cadences sans partie classée. [starts] : classements d'avant la
+  /// période ([startingRatings]).
+  static List<RatingSeries> series(
+    List<CountryGame> games,
+    List<String> timeClasses, {
+    Map<String, RatingPoint> starts = const {},
+  }) =>
+      [
         for (final timeClass in timeClasses)
-          if (history(games, timeClass) case final points when points.isNotEmpty)
+          if (history(games, timeClass, start: starts[timeClass]) case final points when points.isNotEmpty)
             RatingSeries(timeClass, points),
       ];
 }

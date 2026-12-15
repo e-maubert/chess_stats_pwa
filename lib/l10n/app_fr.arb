@@ -68,7 +68,7 @@
   "openingColumn": "Ouverture",
   "ratingEvolution": "Évolution du classement",
   "ratingCurrent": "Classement actuel",
-  "ratingSincePeriodStart": "depuis la 1re partie de la période",
+  "ratingSincePeriodStart": "depuis le début de la période",
   "noRatingData": "Aucune partie classée pour cette cadence",
   "countryResultRates": "V {win} · N {draw} · D {loss}",
   "@countryResultRates": {

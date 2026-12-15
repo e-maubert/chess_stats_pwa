@@ -315,6 +315,7 @@ class _StatsScaffold extends StatelessWidget {
           Expanded(
             child: StatsDisplay(
               games: viewModel.gamesIn(period, ratedOnly: ratedOnly),
+              ratingStarts: viewModel.ratingStartsIn(period),
               countryGames: viewModel.countryGamesIn(period, ratedOnly: ratedOnly),
               phaseGames: viewModel.phaseGamesIn(period, ratedOnly: ratedOnly),
               phaseProgress: viewModel.phaseProgress,

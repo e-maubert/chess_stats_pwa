@@ -131,7 +131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ratingCurrent => 'Current rating';
 
   @override
-  String get ratingSincePeriodStart => 'since the first game of the period';
+  String get ratingSincePeriodStart => 'since the start of the period';
 
   @override
   String get noRatingData => 'No rated games for this time control';
