@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rouleau façon machine à sous : les [options] défilent verticalement
 /// plusieurs fois en ralentissant, puis s'arrêtent sur [selected]. Les noms

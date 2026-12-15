@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'country_stats_service.dart';
 

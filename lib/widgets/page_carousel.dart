@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Pages qui se suivent dans une diapositive, changées par des flèches et
 /// des points cliquables (pas au glisser : le glisser et les appuis

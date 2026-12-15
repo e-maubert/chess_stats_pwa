@@ -12,7 +12,7 @@ import 'package:chess_stats_pwa/services/player_link_service.dart';
 import 'package:chess_stats_pwa/services/recap_seen_service.dart';
 import 'package:chess_stats_pwa/widgets/improvement_display.dart';
 import 'package:chess_stats_pwa/widgets/stats_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';

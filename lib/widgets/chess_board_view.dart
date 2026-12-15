@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Flèche dessinée sur l'échiquier, d'une case à une autre (ex. `e2`, `e4`).
 class BoardArrow {

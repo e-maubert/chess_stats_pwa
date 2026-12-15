@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Une tuile de [StatTiles] : icône, chiffre et libellé court. Avec
 /// [accent] (ex. [AppTheme.winBadge]), l'icône est blanche sur une pastille

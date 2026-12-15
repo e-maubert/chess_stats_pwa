@@ -7,7 +7,7 @@ import 'package:chess_stats_pwa/services/changelog_service.dart';
 import 'package:chess_stats_pwa/services/layout_service.dart';
 import 'package:chess_stats_pwa/theme/app_theme.dart';
 import 'package:chess_stats_pwa/viewmodels/changelog_viewmodel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
