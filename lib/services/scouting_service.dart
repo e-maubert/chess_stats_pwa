@@ -200,30 +200,46 @@ class ColorRepertoire {
 /// qui le punit, ou position gagnante lâchée.
 enum BlunderFocus { hangingPiece, fork, backRankMate, thrownWin }
 
+/// Un type de gaffe qui revient chez le joueur : ses gaffes de ce type et
+/// celle à montrer (la plus récente, avec la réponse qui la punit si
+/// possible).
+class BlunderGroup {
+  final BlunderFocus focus;
+  final int count;
+  final GameBlunder example;
+
+  const BlunderGroup(this.focus, this.count, this.example);
+}
+
 /// Ses gaffes sur ses parties récentes analysées au moteur.
 class BlunderInsight {
   /// Parties analysées et gaffes trouvées.
   final int games;
   final int blunders;
 
-  /// Type de gaffe le plus fréquent (au moins
-  /// [ScoutingService.minFocusBlunders]) ; null si aucun ne ressort.
-  final BlunderFocus? focus;
+  /// Types de gaffe qui reviennent (au moins
+  /// [ScoutingService.minFocusBlunders] chacun), du plus fréquent au moins
+  /// fréquent ; vide si aucun ne ressort.
+  final List<BlunderGroup> groups;
 
-  /// Gaffes de ce type.
-  final int focusCount;
-
-  /// Une de ses gaffes à montrer (la plus récente du type [focus], avec la
-  /// réponse qui la punit si possible).
-  final GameBlunder example;
+  /// Une de ses gaffes, montrée quand aucun type ne ressort.
+  final GameBlunder anyExample;
 
   const BlunderInsight({
     required this.games,
     required this.blunders,
-    required this.focus,
-    required this.focusCount,
-    required this.example,
+    required this.groups,
+    required this.anyExample,
   });
+
+  /// Type de gaffe le plus fréquent ; null si aucun ne ressort.
+  BlunderFocus? get focus => groups.firstOrNull?.focus;
+
+  /// Gaffes de ce type.
+  int get focusCount => groups.firstOrNull?.count ?? 0;
+
+  /// Gaffe à montrer : celle du type le plus fréquent, sinon une autre.
+  GameBlunder get example => groups.firstOrNull?.example ?? anyExample;
 
   /// Gaffes par partie.
   double get perGame => blunders / games;
@@ -448,6 +464,7 @@ class ScoutingService {
   /// null avec trop peu de parties ou de gaffes.
   static BlunderInsight? blunders(BlunderStats stats) {
     if (stats.games < minBlunderGames || stats.total < minBlunders) return null;
+    final thrown = thrownGames(stats);
     final groups = [
       for (final (motif, list) in stats.byMotif)
         (
@@ -458,21 +475,38 @@ class ScoutingService {
           },
           list
         ),
-      if (stats.thrownWins.isNotEmpty) (BlunderFocus.thrownWin, stats.thrownWins),
+      if (thrown.isNotEmpty) (BlunderFocus.thrownWin, thrown),
     ];
-    (BlunderFocus, List<GameBlunder>)? best;
-    for (final group in groups) {
-      if (group.$2.length >= minFocusBlunders && (best == null || group.$2.length > best.$2.length)) best = group;
-    }
-    final candidates = best?.$2 ?? stats.blunders;
+    // Du plus fréquent au moins fréquent ; à égalité, l'ordre ci-dessus
+    // (motifs d'abord : ils disent quoi viser).
+    final frequent = [
+      for (final (index, group) in groups.indexed)
+        if (group.$2.length >= minFocusBlunders) (index, group),
+    ]..sort((a, b) {
+        final byCount = b.$2.$2.length.compareTo(a.$2.$2.length);
+        return byCount != 0 ? byCount : a.$1.compareTo(b.$1);
+      });
     return BlunderInsight(
       games: stats.games,
       blunders: stats.total,
-      focus: best?.$1,
-      focusCount: best?.$2.length ?? 0,
-      example: candidates.firstWhere((b) => b.blunder.replyUci != null, orElse: () => candidates.first),
+      groups: [
+        for (final (_, (focus, list)) in frequent) BlunderGroup(focus, list.length, _example(list)),
+      ],
+      anyExample: _example(stats.blunders),
     );
   }
+
+  /// La plus récente de [blunders] dont la réponse qui la punit est connue,
+  /// sinon la plus récente.
+  static GameBlunder _example(List<GameBlunder> blunders) =>
+      blunders.firstWhere((b) => b.blunder.replyUci != null, orElse: () => blunders.first);
+
+  /// Gaffes qui ont lâché une position gagnante dans une partie finalement
+  /// nulle ou perdue : une position gagnante lâchée puis gagnée quand même
+  /// n'est pas une partie gagnée lâchée (sinon un joueur qui gagne souvent,
+  /// donc souvent en position gagnante, aurait toujours ce défaut).
+  static List<GameBlunder> thrownGames(BlunderStats stats) =>
+      stats.thrownWins.where((b) => b.game.result != 'win').toList();
 
   /// Conseils au plus dans le plan de jeu.
   static const int planSize = 4;

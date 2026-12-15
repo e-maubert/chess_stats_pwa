@@ -1618,19 +1618,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get scoutBlunderTipHangingPiece =>
-      'À chaque coup, regarde ce qu\'il vient de laisser sans défense : il oublie souvent ses pièces.';
+      'À chaque coup, regarde ce que ton adversaire vient de laisser sans défense : ses pièces restent souvent en prise.';
 
   @override
   String get scoutBlunderTipFork =>
-      'Cherche les fourchettes : il laisse souvent deux cibles attaquables d\'un seul coup.';
+      'Cherche les fourchettes : ton adversaire laisse souvent deux cibles attaquables d\'un seul coup.';
 
   @override
   String get scoutBlunderTipBackRank =>
-      'Vise sa dernière rangée : il oublie souvent de donner de l\'air à son roi.';
+      'Vise sa dernière rangée : ton adversaire oublie souvent de donner de l\'air à son roi.';
 
   @override
   String get scoutBlunderTipThrownWin =>
-      'Même mal parti, ne lâche rien : il gaffe souvent en position gagnante.';
+      'Même mal parti, ne lâche rien : ton adversaire gaffe souvent en position gagnante.';
 
   @override
   String get scoutBlunderTipNone =>
@@ -1822,6 +1822,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get scoutOpeningNext => 'Ouverture suivante';
+
+  @override
+  String get scoutBlunderPrevious => 'Type de gaffe précédent';
+
+  @override
+  String get scoutBlunderNext => 'Type de gaffe suivant';
+
+  @override
+  String scoutBlunderPage(int index, int count) {
+    return 'Type de gaffe $index sur $count';
+  }
+
+  @override
+  String scoutBlunderGroupCount(int count, int blunders) {
+    return '$count de ses $blunders gaffes';
+  }
 
   @override
   String scoutOpeningPage(int index, int count) {

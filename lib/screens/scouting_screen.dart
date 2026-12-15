@@ -166,32 +166,57 @@ class ScoutingScreen extends StatelessWidget {
   }
 
   /// Diapo « Ses gaffes » : type de gaffe le plus fréquent (sinon, combien
-  /// par partie), une de ses gaffes sur l'échiquier et le conseil.
+  /// par partie), une de ses gaffes sur l'échiquier et le conseil. Plusieurs
+  /// types qui reviennent : un carrousel, une page par type (du plus
+  /// fréquent au moins fréquent) avec sa part des gaffes, un exemple et son
+  /// conseil.
   StorySlide _blunderSlide(AppLocalizations l10n, BlunderInsight insight, String Function(double) percent) {
     final perGame = NumberFormat.decimalPatternDigits(locale: l10n.localeName, decimalDigits: 1).format(insight.perGame);
+    String title(BlunderFocus focus) => switch (focus) {
+          BlunderFocus.hangingPiece => l10n.scoutBlunderHangingPiece,
+          BlunderFocus.fork => l10n.scoutBlunderFork,
+          BlunderFocus.backRankMate => l10n.scoutBlunderBackRank,
+          BlunderFocus.thrownWin => l10n.scoutBlunderThrownWin,
+        };
+    String tip(BlunderFocus focus) => switch (focus) {
+          BlunderFocus.hangingPiece => l10n.scoutBlunderTipHangingPiece,
+          BlunderFocus.fork => l10n.scoutBlunderTipFork,
+          BlunderFocus.backRankMate => l10n.scoutBlunderTipBackRank,
+          BlunderFocus.thrownWin => l10n.scoutBlunderTipThrownWin,
+        };
+    final groups = insight.groups;
+    if (groups.length > 1) {
+      return StorySlide(
+        label: l10n.scoutBlundersLabel,
+        highlight: PageCarousel(
+          previousTooltip: l10n.scoutBlunderPrevious,
+          nextTooltip: l10n.scoutBlunderNext,
+          pageLabel: l10n.scoutBlunderPage,
+          pages: [
+            for (final (index, group) in groups.indexed)
+              _BlunderPage(
+                title: '${index + 1}. ${title(group.focus)}',
+                share: group.count / insight.blunders,
+                shareText: l10n.scoutBlunderGroupCount(group.count, insight.blunders),
+                example: group.example,
+                tip: tip(group.focus),
+              ),
+          ],
+        ),
+        details: [l10n.scoutBlundersCount(insight.blunders, insight.games), l10n.scoutBlundersPerGame(perGame)],
+      );
+    }
     final focus = insight.focus;
     return StorySlide(
       label: l10n.scoutBlundersLabel,
-      value: switch (focus) {
-        BlunderFocus.hangingPiece => l10n.scoutBlunderHangingPiece,
-        BlunderFocus.fork => l10n.scoutBlunderFork,
-        BlunderFocus.backRankMate => l10n.scoutBlunderBackRank,
-        BlunderFocus.thrownWin => l10n.scoutBlunderThrownWin,
-        null => l10n.scoutBlundersPerGame(perGame),
-      },
+      value: focus == null ? l10n.scoutBlundersPerGame(perGame) : title(focus),
       smallValue: focus == null,
       caption: focus == null
           ? l10n.scoutBlundersCount(insight.blunders, insight.games)
           : l10n.scoutBlundersFocusCount(insight.focusCount, insight.blunders, insight.games),
       highlight: _BlunderExample(example: insight.example),
       details: [if (focus != null) l10n.scoutBlundersPerGame(perGame)],
-      tip: switch (focus) {
-        BlunderFocus.hangingPiece => l10n.scoutBlunderTipHangingPiece,
-        BlunderFocus.fork => l10n.scoutBlunderTipFork,
-        BlunderFocus.backRankMate => l10n.scoutBlunderTipBackRank,
-        BlunderFocus.thrownWin => l10n.scoutBlunderTipThrownWin,
-        null => l10n.scoutBlunderTipNone,
-      },
+      tip: focus == null ? l10n.scoutBlunderTipNone : tip(focus),
     );
   }
 
@@ -799,6 +824,61 @@ class _BlunderExample extends StatelessWidget {
         ),
         line(AppTheme.boardMistakeArrow, l10n.scoutBlunderPlayed(played)),
         if (reply != null) line(AppTheme.boardBestArrow, l10n.scoutBlunderPunish(reply)),
+      ],
+    );
+  }
+}
+
+/// Page du carrousel des gaffes : type de gaffe, sa part de toutes ses
+/// gaffes (jauge), un exemple sur l'échiquier et le conseil.
+class _BlunderPage extends StatelessWidget {
+  final String title;
+  final double share;
+  final String shareText;
+  final GameBlunder example;
+  final String tip;
+
+  const _BlunderPage({
+    required this.title,
+    required this.share,
+    required this.shareText,
+    required this.example,
+    required this.tip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: _OpeningPage.boardSize,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: share.clamp(0.0, 1.0),
+              minHeight: 8,
+              color: color,
+              backgroundColor: color.withValues(alpha: 0.2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(shareText, style: const TextStyle(fontSize: 13), textAlign: TextAlign.center),
+        const SizedBox(height: 10),
+        _BlunderExample(example: example),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Text(
+            tip,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+            textAlign: TextAlign.center,
+          ),
+        ),
       ],
     );
   }
