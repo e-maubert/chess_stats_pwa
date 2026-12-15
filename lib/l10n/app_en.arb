@@ -1307,6 +1307,22 @@
   "scoutOpeningNothing": "No move stands out in this opening.",
   "scoutOpeningPrevious": "Previous opening",
   "scoutOpeningNext": "Next opening",
+  "scoutBlunderPrevious": "Previous blunder type",
+  "scoutBlunderNext": "Next blunder type",
+  "scoutBlunderPage": "Blunder type {index} of {count}",
+  "@scoutBlunderPage": {
+    "placeholders": {
+      "index": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "scoutBlunderGroupCount": "{count} of their {blunders} blunders",
+  "@scoutBlunderGroupCount": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "blunders": {"type": "int"}
+    }
+  },
   "scoutOpeningPage": "Opening {index} of {count}",
   "@scoutOpeningPage": {
     "placeholders": {

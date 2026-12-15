@@ -33,7 +33,11 @@ final _now = DateTime.utc(2026, 11, 23, 12);
 /// Analyse factice : chaque partie a une gaffe (fourchette), 1.f3 punie
 /// par 1…e5.
 class _FakeRunner extends GameAnalysisRunner {
-  _FakeRunner(GameRepository repository) : super(username: 'hikaru', repository: repository);
+  /// Vrai : une partie sur deux, la gaffe laisse une pièce en prise au lieu
+  /// d'une fourchette (deux types de gaffe qui reviennent).
+  final bool mixed;
+
+  _FakeRunner(GameRepository repository, {this.mixed = false}) : super(username: 'hikaru', repository: repository);
 
   @override
   Future<void> run(
@@ -44,17 +48,17 @@ class _FakeRunner extends GameAnalysisRunner {
     void Function(int index)? onStart,
     void Function(double progress)? onProgress,
   }) async {
-    for (final game in games) {
+    for (final (index, game) in games.indexed) {
       onResult(
         game,
-        const GameMoveAnalysis(MoveQualityCounts.empty, [
+        GameMoveAnalysis(MoveQualityCounts.empty, [
           Blunder(
             fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
             ply: 0,
             uci: 'f2f3',
             replyUci: 'e7e5',
             cost: BlunderCost.other,
-            motif: BlunderMotif.fork,
+            motif: mixed && index.isOdd ? BlunderMotif.hangingPiece : BlunderMotif.fork,
             phase: GamePhase.opening,
           ),
         ]),
@@ -83,7 +87,7 @@ List<CountryGame> _games(int count,
         ),
     ];
 
-Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool blunders = false}) async {
+Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool blunders = false, bool mixed = false}) async {
   final repository = GameRepository(
     store: GameStore(newDatabaseFactoryMemory()),
     source: _EmptySource(),
@@ -101,7 +105,8 @@ Future<void> _pump(WidgetTester tester, List<CountryGame> games, {bool blunders 
         upToDate: true,
         // Pas d'appel réseau : profil sans photo, l'initiale s'affiche.
         loadProfile: (_) async => null,
-        analysisRunner: blunders ? (context) => _FakeRunner(context.read<GameRepository>()) : (_) => null,
+        analysisRunner:
+            blunders ? (context) => _FakeRunner(context.read<GameRepository>(), mixed: mixed) : (_) => null,
       ),
     ),
   ));
@@ -246,6 +251,27 @@ void main() {
     expect(find.text('Sa gaffe : 1.f3'), findsOneWidget);
     expect(find.textContaining('La punition : 1'), findsOneWidget);
     expect(find.textContaining('Cherche les fourchettes'), findsOneWidget);
+  });
+
+  testWidgets('ses gaffes : plusieurs types qui reviennent, une page chacun', (tester) async {
+    await _pump(tester, _games(12, result: 'win'), blunders: true, mixed: true);
+    await _next(tester);
+    await _next(tester);
+    await _next(tester);
+    expect(find.text('Ses gaffes les plus fréquentes'), findsOneWidget);
+    expect(find.text('12 gaffes sur ses 12 dernières parties'), findsOneWidget);
+    // À égalité (6 et 6), les pièces en prise d'abord.
+    expect(find.text('1. Pièces en prise'), findsOneWidget);
+    expect(find.text('6 de ses 12 gaffes'), findsOneWidget);
+    expect(find.textContaining('ses pièces restent souvent en prise'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Type de gaffe suivant'));
+    await tester.tap(find.byTooltip('Type de gaffe suivant'));
+    await tester.pumpAndSettle();
+    expect(find.text('2. Fourchettes'), findsOneWidget);
+    expect(find.textContaining('Cherche les fourchettes'), findsOneWidget);
+    // Toujours sur la diapo des gaffes.
+    expect(find.text('Ses gaffes les plus fréquentes'), findsOneWidget);
   });
 
   testWidgets('sans partie : message et accès aux stats', (tester) async {

@@ -1824,6 +1824,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoutOpeningNext => 'Next opening';
 
   @override
+  String get scoutBlunderPrevious => 'Previous blunder type';
+
+  @override
+  String get scoutBlunderNext => 'Next blunder type';
+
+  @override
+  String scoutBlunderPage(int index, int count) {
+    return 'Blunder type $index of $count';
+  }
+
+  @override
+  String scoutBlunderGroupCount(int count, int blunders) {
+    return '$count of their $blunders blunders';
+  }
+
+  @override
   String scoutOpeningPage(int index, int count) {
     return 'Opening $index of $count';
   }

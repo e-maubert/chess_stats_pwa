@@ -387,9 +387,12 @@ void main() {
           phase: GamePhase.middlegame,
           thrownWin: thrownWin,
         );
-    BlunderStats stats(int games, List<Blunder> blunders) => BlunderStats(games, [
-          for (final (i, b) in blunders.indexed) (game: games0[i % games0.length], blunder: b),
-        ]);
+    BlunderStats stats(int analysed, List<Blunder> blunders, {String result = 'win'}) {
+      final played = result == 'win' ? games0 : games(3, result: result);
+      return BlunderStats(analysed, [
+        for (final (i, b) in blunders.indexed) (game: played[i % played.length], blunder: b),
+      ]);
+    }
 
     test('type le plus fréquent et exemple avec la réponse qui punit', () {
       final insight = ScoutingService.blunders(stats(12, [
@@ -409,11 +412,37 @@ void main() {
       expect(insight.example.blunder.motif, BlunderMotif.fork);
     });
 
-    test('positions gagnantes lâchées comptées comme un type', () {
+    test('parties gagnées lâchées (nulles ou perdues) comptées comme un type', () {
+      for (final result in ['resigned', 'agreed']) {
+        final insight = ScoutingService.blunders(stats(10, [
+          for (var i = 0; i < 4; i++) blunder(thrownWin: true),
+          blunder(motif: BlunderMotif.fork),
+        ], result: result))!;
+        expect(insight.focus, BlunderFocus.thrownWin);
+        expect(insight.focusCount, 4);
+      }
+    });
+
+    test('position gagnante lâchée mais partie gagnée quand même : pas comptée', () {
       final insight = ScoutingService.blunders(stats(10, [
         for (var i = 0; i < 4; i++) blunder(thrownWin: true),
-        blunder(motif: BlunderMotif.fork),
+        for (var i = 0; i < 3; i++) blunder(motif: BlunderMotif.fork),
       ]))!;
+      expect(insight.focus, BlunderFocus.fork);
+      expect(insight.focusCount, 3);
+    });
+
+    test('tous les types qui reviennent, du plus fréquent au moins fréquent', () {
+      final insight = ScoutingService.blunders(stats(12, [
+        for (var i = 0; i < 3; i++) blunder(motif: BlunderMotif.hangingPiece),
+        for (var i = 0; i < 5; i++) blunder(thrownWin: true),
+        for (var i = 0; i < 4; i++) blunder(motif: BlunderMotif.fork),
+        blunder(motif: BlunderMotif.backRankMate),
+      ], result: 'resigned'))!;
+      expect(insight.groups.map((g) => g.focus),
+          [BlunderFocus.thrownWin, BlunderFocus.fork, BlunderFocus.hangingPiece]); // mat du couloir : 1 seul
+      expect(insight.groups.map((g) => g.count), [5, 4, 3]);
+      expect(insight.groups[1].example.blunder.motif, BlunderMotif.fork);
       expect(insight.focus, BlunderFocus.thrownWin);
     });
 

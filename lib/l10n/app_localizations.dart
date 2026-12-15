@@ -2167,6 +2167,30 @@ abstract class AppLocalizations {
   /// **'Next opening'**
   String get scoutOpeningNext;
 
+  /// No description provided for @scoutBlunderPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous blunder type'**
+  String get scoutBlunderPrevious;
+
+  /// No description provided for @scoutBlunderNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next blunder type'**
+  String get scoutBlunderNext;
+
+  /// No description provided for @scoutBlunderPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Blunder type {index} of {count}'**
+  String scoutBlunderPage(int index, int count);
+
+  /// No description provided for @scoutBlunderGroupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of their {blunders} blunders'**
+  String scoutBlunderGroupCount(int count, int blunders);
+
   /// No description provided for @scoutOpeningPage.
   ///
   /// In en, this message translates to:
