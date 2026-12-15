@@ -2083,6 +2083,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like';
 
   @override
+  String get changelogV1190 =>
+      '\"How to beat this player\" comes alive: their photo, a time-control roulette and their current form, animated\nTheir openings to browse, replayed on the board\nTheir most frequent blunders, with examples\nA clearer game plan: tap a tip to see the details again\nMore accurate rating history, even after a long break';
+
+  @override
   String get changelogV1180 =>
       'Monthly recap completely redesigned: more visual and more animated\nYour activity as a calendar and your playing hours on a clock face\nYour winning streaks build up, level after level\nHead-to-head with your most-faced opponent, and your best win to replay';
 
