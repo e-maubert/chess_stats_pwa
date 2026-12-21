@@ -884,13 +884,40 @@
   "profileGames": "{count, plural, =1{Sur 1 partie analysée} other{Sur {count} parties analysées}}",
   "profileHowAccuracy": "Chaque coup est évalué par Stockfish (ou la base d'ouvertures Lichess). On mesure combien il te fait perdre de chances de gain, puis on le convertit en précision sur 100 avec la formule de Lichess : un coup parfait vaut 100, un coup qui fait perdre 10 points de chances de gain environ 64, une gaffe qui en fait perdre 30 environ 25.",
   "profileTapHint": "Touche une catégorie pour voir comment elle est calculée",
-  "profileLevelBase": "Comparaison avec les joueurs de ton niveau (bientôt) : {games, plural, =0{aucune partie} =1{1 partie} other{{games} parties}} de joueurs classés {min}–{max} en {timeClass} déjà réunies",
+  "profileLevel": "Joueurs de ton niveau (moyenne)",
+  "profileLevelShort": "Joueurs de\nton niveau",
+  "profileLevelBase": "Joueurs de ton niveau : {players, plural, =1{1 joueur} other{{players} joueurs}} dont la médiane des classements en {timeClass} sur 3 mois est entre {min} et {max} (la tienne : {rating}), sur {games, plural, =1{1 partie} other{{games} parties}}",
   "@profileLevelBase": {
     "placeholders": {
+      "players": {"type": "int"},
       "games": {"type": "int"},
       "min": {"type": "int"},
       "max": {"type": "int"},
+      "rating": {"type": "int"},
       "timeClass": {"type": "String"}
+    }
+  },
+  "profileLevelTooFew": "Comparaison avec les joueurs de ton niveau ({min}–{max} en {timeClass}) : {players, plural, =0{aucun joueur} =1{1 seul joueur} other{seulement {players} joueurs}} dans la base pour l'instant, il en faut {needed}. La courbe apparaîtra au fil des parties analysées.",
+  "@profileLevelTooFew": {
+    "placeholders": {
+      "players": {"type": "int"},
+      "needed": {"type": "int"},
+      "min": {"type": "int"},
+      "max": {"type": "int"},
+      "timeClass": {"type": "String"}
+    }
+  },
+  "profileAxisLevel": "Joueurs de ton niveau : {score}",
+  "@profileAxisLevel": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "profileHowLevel": "Joueurs de ton niveau : même calcul sur les parties classées des autres joueurs de la base dans ta cadence, ceux dont la médiane des classements sur 3 mois est à {width} points ou moins de la tienne (la médiane résiste aux pointes et aux chutes de forme). Les {perPlayer} parties les plus récentes de chacun au plus, pour qu'aucun ne pèse plus que les autres.",
+  "@profileHowLevel": {
+    "placeholders": {
+      "width": {"type": "int"},
+      "perPlayer": {"type": "int"}
     }
   },
   "profileAxisScores": "Toi : {player} · Adversaires : {opponents}",

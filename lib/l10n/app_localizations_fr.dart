@@ -2243,15 +2243,50 @@ class AppLocalizationsFr extends AppLocalizations {
       'Touche une catégorie pour voir comment elle est calculée';
 
   @override
-  String profileLevelBase(int games, int min, int max, String timeClass) {
+  String get profileLevel => 'Joueurs de ton niveau (moyenne)';
+
+  @override
+  String get profileLevelShort => 'Joueurs de\nton niveau';
+
+  @override
+  String profileLevelBase(
+      int players, int games, int min, int max, int rating, String timeClass) {
     String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: '$players joueurs',
+      one: '1 joueur',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       games,
       locale: localeName,
       other: '$games parties',
       one: '1 partie',
-      zero: 'aucune partie',
     );
-    return 'Comparaison avec les joueurs de ton niveau (bientôt) : $_temp0 de joueurs classés $min–$max en $timeClass déjà réunies';
+    return 'Joueurs de ton niveau : $_temp0 dont la médiane des classements en $timeClass sur 3 mois est entre $min et $max (la tienne : $rating), sur $_temp1';
+  }
+
+  @override
+  String profileLevelTooFew(
+      int players, int needed, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: 'seulement $players joueurs',
+      one: '1 seul joueur',
+      zero: 'aucun joueur',
+    );
+    return 'Comparaison avec les joueurs de ton niveau ($min–$max en $timeClass) : $_temp0 dans la base pour l\'instant, il en faut $needed. La courbe apparaîtra au fil des parties analysées.';
+  }
+
+  @override
+  String profileAxisLevel(String score) {
+    return 'Joueurs de ton niveau : $score';
+  }
+
+  @override
+  String profileHowLevel(int width, int perPlayer) {
+    return 'Joueurs de ton niveau : même calcul sur les parties classées des autres joueurs de la base dans ta cadence, ceux dont la médiane des classements sur 3 mois est à $width points ou moins de la tienne (la médiane résiste aux pointes et aux chutes de forme). Les $perPlayer parties les plus récentes de chacun au plus, pour qu\'aucun ne pèse plus que les autres.';
   }
 
   @override

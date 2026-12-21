@@ -113,7 +113,9 @@ class _ProfileBody extends StatelessWidget {
     final opponentColor = _Radar.opponentColor(scheme);
     final viewModel = context.watch<BlunderStatsViewModel>();
     final timeClass = viewModel.timeClass;
-    final chart = AspectRatio(aspectRatio: 1.25, child: _Radar(profile: profile));
+    final level = viewModel.levelScores;
+    final levelColor = AppTheme.levelLine(context);
+    final chart = AspectRatio(aspectRatio: 1.25, child: _Radar(profile: profile, level: level));
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -123,10 +125,11 @@ class _ProfileBody extends StatelessWidget {
           children: [
             _Legend(color: playerColor, label: l10n.profileYou),
             _Legend(color: opponentColor, label: l10n.profileOpponents),
+            if (level != null) _Legend(color: levelColor, label: l10n.profileLevel),
           ],
         ),
         const SizedBox(height: 12),
-        _ScoreTable(profile: profile),
+        _ScoreTable(profile: profile, level: level),
         if (profile.strongest != null || profile.weakest != null) const SizedBox(height: 12),
         if (profile.strongest case final strong?)
           _Highlight(
@@ -171,16 +174,23 @@ class _ProfileBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text('${l10n.profileGames(profile.games)} · ${l10n.profileTapHint}',
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-        if (viewModel.levelCount case final count? when viewModel.level != null && timeClass != null)
-          Text(
-            l10n.profileLevelBase(
-              count.games,
-              viewModel.level!.min,
-              viewModel.level!.max - 1,
-              // En milieu de phrase : « en blitz ».
-              (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n)).toLowerCase(),
+        if ((viewModel.level, viewModel.levelRating, timeClass) case (final base?, final rating?, final timeClass?))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              () {
+                const width = BlunderStatsViewModel.levelWidth;
+                // En milieu de phrase : « en blitz ».
+                final cadence =
+                    (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n))
+                        .toLowerCase();
+                return level != null
+                    ? l10n.profileLevelBase(base.players, base.games, rating - width, rating + width, rating, cadence)
+                    : l10n.profileLevelTooFew(
+                        base.players, BlunderStatsViewModel.minLevelPlayers, rating - width, rating + width, cadence);
+              }(),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
       ],
     );
@@ -190,7 +200,10 @@ class _ProfileBody extends StatelessWidget {
 class _Radar extends StatelessWidget {
   final PlayerProfile profile;
 
-  const _Radar({required this.profile});
+  /// Moyenne des joueurs du même niveau ; null si inconnue.
+  final ProfileScores? level;
+
+  const _Radar({required this.profile, this.level});
 
   /// Marges autour du diagramme, pour les titres des branches.
   static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 44, vertical: 14);
@@ -237,6 +250,14 @@ class _Radar extends StatelessWidget {
             borderWidth: 1.5,
             entryRadius: 0,
           ),
+          if (level case final level?)
+            RadarDataSet(
+              dataEntries: entries(level),
+              fillColor: Colors.transparent,
+              borderColor: AppTheme.levelLine(context),
+              borderWidth: 2,
+              entryRadius: 0,
+            ),
           RadarDataSet(
             dataEntries: entries(profile.player),
             fillColor: scheme.primary.withValues(alpha: 0.25),
@@ -295,6 +316,7 @@ class _Radar extends StatelessWidget {
             children: [
               Positioned.fill(child: Padding(padding: _padding, child: radar)),
               ...dots(profile.opponents, opponentColor(scheme), 4),
+              if (level case final level?) ...dots(level, AppTheme.levelLine(context), 5),
               ...dots(profile.player, scheme.primary, 6),
               for (final tick in ticks)
                 place(
@@ -310,7 +332,7 @@ class _Radar extends StatelessWidget {
                     style: profile.player[axis] == null
                         ? titleStyle?.copyWith(color: scheme.onSurfaceVariant)
                         : titleStyle,
-                    onTap: () => showAxisExplanation(context, profile, axis),
+                    onTap: () => showAxisExplanation(context, profile, axis, level: level),
                   ),
                 ),
             ],
@@ -395,9 +417,11 @@ class _Legend extends StatelessWidget {
 class _ScoreTable extends StatelessWidget {
   final PlayerProfile profile;
 
-  const _ScoreTable({required this.profile});
+  /// Moyenne des joueurs du même niveau (troisième colonne) ; null si
+  /// inconnue.
+  final ProfileScores? level;
 
-  static const double _scoreWidth = 88;
+  const _ScoreTable({required this.profile, this.level});
 
   @override
   Widget build(BuildContext context) {
@@ -409,17 +433,20 @@ class _ScoreTable extends StatelessWidget {
     final header = theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant);
     final body = theme.textTheme.bodyMedium;
     final strong = body?.copyWith(fontWeight: FontWeight.bold, color: scheme.primary);
+    // Colonnes plus étroites avec la troisième, pour tenir sur mobile.
+    final scoreWidth = level == null ? 88.0 : 76.0;
     Widget score(String text, TextStyle? style) =>
-        SizedBox(width: _scoreWidth, child: Text(text, style: style, textAlign: TextAlign.end));
+        SizedBox(width: scoreWidth, child: Text(text, style: style, textAlign: TextAlign.end));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(children: [
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             const Spacer(),
             score(l10n.profileYou, header),
             score(l10n.profileOpponentsShort, header),
+            if (level != null) score(l10n.profileLevelShort, header),
           ]),
         ),
         for (final axis in ProfileAxis.values) ...[
@@ -433,7 +460,7 @@ class _ScoreTable extends StatelessWidget {
             ),
           InkWell(
             borderRadius: BorderRadius.circular(6),
-            onTap: () => showAxisExplanation(context, profile, axis),
+            onTap: () => showAxisExplanation(context, profile, axis, level: level),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Row(children: [
@@ -446,6 +473,7 @@ class _ScoreTable extends StatelessWidget {
                 ),
                 score(format(profile.player[axis]), strong),
                 score(format(profile.opponents[axis]), body),
+                if (level case final level?) score(format(level[axis]), body),
               ]),
             ),
           ),
@@ -455,8 +483,10 @@ class _ScoreTable extends StatelessWidget {
   }
 }
 
-/// Fenêtre « comment c'est calculé » de la branche [axis], avec les notes.
-Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, ProfileAxis axis) {
+/// Fenêtre « comment c'est calculé » de la branche [axis], avec les notes
+/// (et celle des joueurs du même niveau [level], si connue).
+Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, ProfileAxis axis,
+    {ProfileScores? level}) {
   final l10n = AppLocalizations.of(context)!;
   final number = NumberFormat('0', Localizations.localeOf(context).toString());
   String format(double? value) => value == null ? '—' : number.format(value);
@@ -503,6 +533,11 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                   l10n.profileAxisScores(format(profile.player[axis]), format(profile.opponents[axis])),
                   style: theme.textTheme.titleMedium,
                 ),
+                if (level != null)
+                  Text(
+                    l10n.profileAxisLevel(format(level[axis])),
+                    style: theme.textTheme.titleSmall?.copyWith(color: AppTheme.levelLine(context)),
+                  ),
                 if (axis == ProfileAxis.blunderFree) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -524,6 +559,8 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                   source,
                   l10n.profileScale,
                   l10n.profileHowOpponents,
+                  if (level != null)
+                    l10n.profileHowLevel(BlunderStatsViewModel.levelWidth, BlunderStatsViewModel.gameCount),
                 ])
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: common)),
               ],

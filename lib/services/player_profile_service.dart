@@ -344,6 +344,16 @@ class PlayerProfileService {
     );
   }
 
+  /// Médiane (arrondie) des classements [ratings], les inconnus (null)
+  /// ignorés : niveau d'un joueur, qui résiste aux pointes et aux chutes de
+  /// forme ; null sans classement.
+  static int? medianRating(Iterable<int?> ratings) {
+    final sorted = ratings.nonNulls.toList()..sort();
+    if (sorted.isEmpty) return null;
+    final middle = sorted.length ~/ 2;
+    return sorted.length.isOdd ? sorted[middle] : ((sorted[middle - 1] + sorted[middle]) / 2).round();
+  }
+
   /// Résultat de l'adversaire quand le joueur obtient [result].
   static String opponentResult(String result) => switch (result) {
         'win' => 'loss',
@@ -382,48 +392,117 @@ class PlayerProfileService {
   static double? _share(int count, int total, int minimum) => total < minimum ? null : 100 * count / total;
 
   /// Notes d'un camp sur plusieurs parties.
-  static ProfileScores scores(List<SideAccuracy> sides, [List<SideMoments> moments = const []]) {
+  static ProfileScores scores(List<SideAccuracy> sides, [List<SideMoments> moments = const []]) =>
+      scoresOf(ProfileTotals.of(sides, moments));
+
+  /// Notes tirées des composantes additionnées [totals] (d'un joueur, ou de
+  /// plusieurs : joueurs du même niveau).
+  static ProfileScores scoresOf(ProfileTotals totals) {
     final result = <ProfileAxis, double?>{};
     final moves = <ProfileAxis, int>{};
     for (final phase in GamePhase.values) {
       final axis = ProfileAxis.values[phase.index];
-      var sum = 0.0, count = 0;
-      for (final side in sides) {
-        sum += side.sums[phase.index];
-        count += side.counts[phase.index];
-      }
+      final count = totals.counts[phase.index];
       moves[axis] = count;
-      result[axis] = count >= minPhaseMoves ? sum / count : null;
+      result[axis] = count >= minPhaseMoves ? totals.sums[phase.index] / count : null;
     }
-    final timed = sides.where((side) => side.hasClock).toList();
-    var pressureSum = 0.0, pressureCount = 0;
-    for (final side in timed) {
+    final pressureCount = totals.pressureCount;
+    moves[ProfileAxis.time] = pressureCount;
+    if (totals.timedGames < minClockGames) {
+      result[ProfileAxis.time] = null;
+    } else {
+      final calm = 100 * (totals.timedGames - totals.pressuredGames) / totals.timedGames;
+      result[ProfileAxis.time] =
+          pressureCount >= minPressureMoves ? (calm + totals.pressureSum / pressureCount) / 2 : calm;
+    }
+    moves[ProfileAxis.conversion] = totals.winning;
+    moves[ProfileAxis.defense] = totals.losing;
+    moves[ProfileAxis.tactics] = totals.chances;
+    moves[ProfileAxis.blunderFree] = totals.moves;
+    result[ProfileAxis.conversion] = _share(totals.converted, totals.winning, minMomentGames);
+    result[ProfileAxis.defense] = _share(totals.saved, totals.losing, minMomentGames);
+    result[ProfileAxis.tactics] = _share(totals.taken, totals.chances, minChances);
+    result[ProfileAxis.blunderFree] = totals.momentGames < minMomentGames || totals.moves == 0
+        ? null
+        : blunderScore(totals.blunders, totals.moves);
+    return ProfileScores(result, moves, blunders: totals.blunders, playedMoves: totals.moves);
+  }
+}
+
+/// Composantes du profil additionnées sur plusieurs parties (d'un camp, ou
+/// de plusieurs joueurs) : tout ce qu'il faut pour les notes
+/// ([PlayerProfileService.scoresOf]).
+class ProfileTotals {
+  /// Précisions des coups additionnées et coups notés, par phase.
+  final List<double> sums;
+  final List<int> counts;
+
+  /// Idem pour les coups joués sous pression du temps.
+  final double pressureSum;
+  final int pressureCount;
+
+  /// Parties avec pendule, et parmi elles celles passées sous le seuil de
+  /// pression du temps.
+  final int timedGames;
+  final int pressuredGames;
+
+  /// Parties avec moments décisifs (évaluations connues).
+  final int momentGames;
+  final int winning, converted, losing, saved, chances, taken, moves, blunders;
+
+  const ProfileTotals({
+    required this.sums,
+    required this.counts,
+    this.pressureSum = 0,
+    this.pressureCount = 0,
+    this.timedGames = 0,
+    this.pressuredGames = 0,
+    this.momentGames = 0,
+    this.winning = 0,
+    this.converted = 0,
+    this.losing = 0,
+    this.saved = 0,
+    this.chances = 0,
+    this.taken = 0,
+    this.moves = 0,
+    this.blunders = 0,
+  });
+
+  /// Somme des parties [sides] et des moments décisifs [moments].
+  factory ProfileTotals.of(List<SideAccuracy> sides, [List<SideMoments> moments = const []]) {
+    final sums = List.filled(GamePhase.values.length, 0.0);
+    final counts = List.filled(GamePhase.values.length, 0);
+    var pressureSum = 0.0;
+    var pressureCount = 0, timed = 0, pressured = 0;
+    for (final side in sides) {
+      for (var phase = 0; phase < sums.length; phase++) {
+        sums[phase] += side.sums[phase];
+        counts[phase] += side.counts[phase];
+      }
+      if (!side.hasClock) continue;
+      timed++;
+      if (side.pressured) pressured++;
       pressureSum += side.pressureSum;
       pressureCount += side.pressureCount;
     }
-    moves[ProfileAxis.time] = pressureCount;
-    if (timed.length < minClockGames) {
-      result[ProfileAxis.time] = null;
-    } else {
-      final calm = 100 * timed.where((side) => !side.pressured).length / timed.length;
-      result[ProfileAxis.time] =
-          pressureCount >= minPressureMoves ? (calm + pressureSum / pressureCount) / 2 : calm;
-    }
-    final winning = moments.where((game) => game.winning).length;
-    final losing = moments.where((game) => game.losing).length;
-    final chances = moments.fold(0, (sum, game) => sum + game.chances);
-    moves[ProfileAxis.conversion] = winning;
-    moves[ProfileAxis.defense] = losing;
-    moves[ProfileAxis.tactics] = chances;
-    final playedMoves = moments.fold(0, (sum, game) => sum + game.moves);
-    final blunders = moments.fold(0, (sum, game) => sum + game.blunders);
-    moves[ProfileAxis.blunderFree] = playedMoves;
-    result[ProfileAxis.conversion] =
-        _share(moments.where((game) => game.converted).length, winning, minMomentGames);
-    result[ProfileAxis.defense] = _share(moments.where((game) => game.saved).length, losing, minMomentGames);
-    result[ProfileAxis.tactics] = _share(moments.fold(0, (sum, game) => sum + game.taken), chances, minChances);
-    result[ProfileAxis.blunderFree] =
-        moments.length < minMomentGames || playedMoves == 0 ? null : blunderScore(blunders, playedMoves);
-    return ProfileScores(result, moves, blunders: blunders, playedMoves: playedMoves);
+    int count(bool Function(SideMoments game) test) => moments.where(test).length;
+    int sum(int Function(SideMoments game) value) => moments.fold(0, (total, game) => total + value(game));
+    return ProfileTotals(
+      sums: sums,
+      counts: counts,
+      pressureSum: pressureSum,
+      pressureCount: pressureCount,
+      timedGames: timed,
+      pressuredGames: pressured,
+      momentGames: moments.length,
+      winning: count((game) => game.winning),
+      converted: count((game) => game.converted),
+      losing: count((game) => game.losing),
+      saved: count((game) => game.saved),
+      chances: sum((game) => game.chances),
+      taken: sum((game) => game.taken),
+      moves: sum((game) => game.moves),
+      blunders: sum((game) => game.blunders),
+    );
   }
 }
