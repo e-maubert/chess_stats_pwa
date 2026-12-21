@@ -2575,6 +2575,12 @@ abstract class AppLocalizations {
   /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
   String get changelogV1150;
 
+  /// No description provided for @changelogV1200.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare yourself with players at your level in \"Your profile\" and \"Move quality\"\nNew \"Compare with\" filter: your opponents, players at your level, or just you\n\"Move quality\": the comparison\'s average as a ring around yours\nA single comparison curve on the radar, easier to read'**
+  String get changelogV1200;
+
   /// No description provided for @changelogV1190.
   ///
   /// In en, this message translates to:

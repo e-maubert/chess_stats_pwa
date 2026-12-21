@@ -2082,6 +2082,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nouvelle carte « Qualité des coups » : chacun de tes coups classé, de Génial à Gaffe\nL\'analyse se lance toute seule, directement dans ton navigateur\nAnalyse davantage de parties quand tu le souhaites';
 
   @override
+  String get changelogV1200 =>
+      'Compare-toi aux joueurs de ton niveau sur « Ton profil » et « Qualité des coups »\nNouveau filtre « Comparer à » : tes adversaires, les joueurs de ton niveau, ou toi seul\n« Qualité des coups » : la moyenne de la comparaison en anneau autour du tien\nUne seule courbe de comparaison sur le radar, plus facile à lire';
+
+  @override
   String get changelogV1190 =>
       '« Comment battre ce joueur » plus vivant : sa photo, la roulette des cadences et sa forme du moment animée\nSes ouvertures à feuilleter, rejouées sur l\'échiquier\nSes gaffes les plus fréquentes, exemples à l\'appui\nUn plan de jeu plus clair : touche un conseil pour revoir le détail\nÉvolution du classement plus juste, même après une longue pause';
 
