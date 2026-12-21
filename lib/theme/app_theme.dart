@@ -52,6 +52,10 @@ class AppTheme {
   static Color negativeText(BuildContext context) =>
       _isDark(context) ? Colors.red.shade300 : Colors.red.shade700;
 
+  /// Trait des adversaires sur un graphique, un peu estompé pour laisser
+  /// ressortir celui du joueur.
+  static Color opponentLine(ColorScheme scheme) => scheme.onSurfaceVariant.withValues(alpha: 0.8);
+
   /// Courbe « Joueurs de ton niveau » du diagramme « Ton profil » : orangée,
   /// distincte du joueur (couleur principale) et de ses adversaires (gris).
   static Color levelLine(BuildContext context) =>

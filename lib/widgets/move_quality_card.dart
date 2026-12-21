@@ -15,6 +15,7 @@ import '../services/position_evaluator.dart';
 import '../services/shared_eval_store.dart';
 import '../theme/app_theme.dart';
 import 'stats_filter_selectors.dart';
+import 'visibility_trigger.dart';
 import '../viewmodels/blunder_stats_viewmodel.dart';
 import '../services/player_profile_service.dart';
 import '../services/improvement_scope_service.dart';
@@ -128,7 +129,7 @@ class MoveQualityCard extends StatelessWidget {
           )
         else ...[
           // Analyse lancée dès que la carte apparaît à l'écran.
-          _VisibilityTrigger(onVisible: viewModel.startIfNew),
+          VisibilityTrigger(onVisible: viewModel.startIfNew),
           if (counts.total > 0) ...[
             _viewSelector(context, l10n),
             const SizedBox(height: 16),
@@ -434,49 +435,3 @@ class MoveQualityCard extends StatelessWidget {
 /// Part de l'anneau : couleur, nom, nombre de coups du joueur et de ses
 /// adversaires.
 typedef _Entry = ({Color color, String label, int count, int opponent});
-
-/// Appelle [onVisible] la première fois que cet endroit de la page est à
-/// l'écran (au premier affichage ou en faisant défiler la page).
-class _VisibilityTrigger extends StatefulWidget {
-  final VoidCallback onVisible;
-
-  const _VisibilityTrigger({required this.onVisible});
-
-  @override
-  State<_VisibilityTrigger> createState() => _VisibilityTriggerState();
-}
-
-class _VisibilityTriggerState extends State<_VisibilityTrigger> {
-  ScrollPosition? _position;
-  bool _done = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _position?.removeListener(_check);
-    _position = Scrollable.maybeOf(context)?.position;
-    _position?.addListener(_check);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-  }
-
-  void _check() {
-    if (_done || !mounted) return;
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached || !box.hasSize) return;
-    final top = box.localToGlobal(Offset.zero).dy;
-    if (top >= 0 && top < MediaQuery.sizeOf(context).height) {
-      _done = true;
-      _position?.removeListener(_check);
-      widget.onVisible();
-    }
-  }
-
-  @override
-  void dispose() {
-    _position?.removeListener(_check);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}

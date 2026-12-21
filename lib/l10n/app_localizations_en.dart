@@ -2712,6 +2712,121 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get qualityTrendTitle => 'How your play is evolving';
+
+  @override
+  String qualityTrendIntro(String timeClass, int weeks, int perWeek) {
+    return 'Your accuracy and your opponents\' over the last $weeks weeks, for the selected filters, in $timeClass. Games already analysed are reused; $perWeek a week are enough to see a trend.';
+  }
+
+  @override
+  String get qualityTrendNoGames => 'No games for these filters.';
+
+  @override
+  String get qualityTrendLoading => 'Reading games already analysed…';
+
+  @override
+  String get qualityTrendYourAccuracy => 'Your accuracy';
+
+  @override
+  String get qualityTrendOpponentAccuracy => 'Your opponents\' accuracy';
+
+  @override
+  String get qualityTrendOpponentRating => 'Their average rating';
+
+  @override
+  String get qualityTrendStable => 'stable';
+
+  @override
+  String get qualityTrendNoTrend => 'not enough weeks';
+
+  @override
+  String get qualityTrendYou => 'You';
+
+  @override
+  String get qualityTrendOpponents => 'Opponents';
+
+  @override
+  String qualityTrendFewGames(int count) {
+    return 'Fewer than $count games';
+  }
+
+  @override
+  String qualityTrendRatingUp(int points) {
+    return 'Note: their average rating also rose by $points points, which alone can explain better accuracy.';
+  }
+
+  @override
+  String qualityTrendRatingDown(int points) {
+    return 'Note: their average rating also dropped by $points points, which alone can explain lower accuracy.';
+  }
+
+  @override
+  String get qualityTrendRatingTitle => 'Your opponents\' average rating';
+
+  @override
+  String qualityTrendWeek(String date, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return 'Week of $date · $_temp0';
+  }
+
+  @override
+  String qualityTrendGames(int analysed, int reused) {
+    String _temp0 = intl.Intl.pluralLogic(
+      analysed,
+      locale: localeName,
+      other: '$analysed games analysed',
+      one: '1 game analysed',
+    );
+    return '$_temp0 over the period, $reused of them analysed before.';
+  }
+
+  @override
+  String qualityTrendAnalyse(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '1 game',
+    );
+    return 'Analyse $_temp0 to fill the weeks';
+  }
+
+  @override
+  String qualityTrendVerdictUnknown(int weeks) {
+    return 'Games analysed over at least $weeks weeks are needed to see a trend.';
+  }
+
+  @override
+  String get qualityTrendVerdictStable =>
+      'Neither your play nor your opponents\' changes clearly over the period.';
+
+  @override
+  String get qualityTrendVerdictPlayerDown =>
+      'Your play is slipping: your opponents don\'t play better than at the start of the period.';
+
+  @override
+  String get qualityTrendVerdictOpponentsUp =>
+      'Your play holds up: it\'s your opponents who play better than at the start of the period.';
+
+  @override
+  String get qualityTrendVerdictBoth =>
+      'Your play is slipping and your opponents play better than at the start of the period.';
+
+  @override
+  String get qualityTrendVerdictPlayerUp =>
+      'You play better than at the start of the period.';
+
+  @override
+  String get qualityTrendVerdictOpponentsDown =>
+      'Your opponents play worse than at the start of the period, your play doesn\'t change.';
+
+  @override
   String get moveQualityTitle => 'Move quality';
 
   @override

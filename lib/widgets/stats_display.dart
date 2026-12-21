@@ -8,6 +8,7 @@ import 'color_stats_card.dart';
 import 'country_stats_card.dart';
 import 'game_phase_card.dart';
 import 'move_quality_card.dart';
+import 'quality_trend_card.dart';
 import 'opening_stats_card.dart';
 import 'playing_days_card.dart';
 import 'playing_hours_card.dart';
@@ -53,7 +54,7 @@ class _StatsDisplayState extends State<StatsDisplay> {
   // Une clé par carte : en passant d'une à deux colonnes (fenêtre
   // redimensionnée), chaque carte est déplacée sans être recréée et garde
   // ses filtres et son tri.
-  final List<GlobalKey> _cardKeys = List.generate(10, (_) => GlobalKey());
+  final List<GlobalKey> _cardKeys = List.generate(11, (_) => GlobalKey());
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +66,10 @@ class _StatsDisplayState extends State<StatsDisplay> {
       [RatingHistoryCard(key: _cardKeys[1], games: games, starts: widget.ratingStarts)],
       [TimeManagementCard(key: _cardKeys[3], games: games)],
       [GamePhaseCard(key: _cardKeys[7], games: widget.phaseGames, progress: widget.phaseProgress)],
-      [MoveQualityCard(key: _cardKeys[9], games: games)],
+      [
+        MoveQualityCard(key: _cardKeys[9], games: games),
+        QualityTrendCard(key: _cardKeys[10], games: games),
+      ],
       [OpeningStatsCard(key: _cardKeys[5], games: games)],
       [
         PlayingHoursCard(key: _cardKeys[4], games: games),
