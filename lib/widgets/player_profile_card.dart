@@ -442,7 +442,7 @@ class _ScoreTable extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(children: [
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             const Spacer(),
             score(l10n.profileYou, header),
             score(l10n.profileOpponentsShort, header),

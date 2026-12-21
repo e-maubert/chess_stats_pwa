@@ -2246,7 +2246,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileLevel => 'Joueurs de ton niveau (moyenne)';
 
   @override
-  String get profileLevelShort => 'Ton niveau';
+  String get profileLevelShort => 'Joueurs de\nton niveau';
 
   @override
   String profileLevelBase(

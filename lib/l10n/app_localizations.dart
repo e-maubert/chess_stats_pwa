@@ -2830,7 +2830,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileLevelShort.
   ///
   /// In en, this message translates to:
-  /// **'Your level'**
+  /// **'Players at\nyour level'**
   String get profileLevelShort;
 
   /// No description provided for @profileLevelBase.
