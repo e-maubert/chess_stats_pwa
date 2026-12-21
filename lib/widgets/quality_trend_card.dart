@@ -61,18 +61,28 @@ class QualityTrendCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Titre et cadence affichée : la précision ne se compare que dans
+        // une même cadence.
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(l10n.qualityTrendTitle,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l10n.qualityTrendTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              if (timeClass != null) _timeClassBadge(context, timeClass, l10n),
+            ],
+          ),
         ),
         if (timeClass == null)
           Text(l10n.qualityTrendNoGames, style: muted)
         else ...[
-          Text(
-            l10n.qualityTrendIntro(_cadence(timeClass, l10n), viewModel.weekCount, QualityTrendService.perWeek),
-            style: muted,
-          ),
+          Text(l10n.qualityTrendIntro(viewModel.weekCount, QualityTrendService.perWeek), style: muted),
+          if (viewModel.timeClass == null) ...[
+            const SizedBox(height: 4),
+            Text(l10n.qualityTrendMainTimeClass(_cadence(timeClass, l10n)), style: muted),
+          ],
           VisibilityTrigger(onVisible: viewModel.load),
           const SizedBox(height: 16),
           if (hasData) ...[
@@ -111,6 +121,21 @@ class QualityTrendCard extends StatelessWidget {
             _button(viewModel.more, Icons.add, l10n.moveQualityMore(viewModel.nextBatch)),
         ],
       ],
+    );
+  }
+
+  /// Pastille de la cadence affichée, à sa couleur.
+  static Widget _timeClassBadge(BuildContext context, String timeClass, AppLocalizations l10n) {
+    final color = AppTheme.timeClassColor(context, timeClass);
+    final label = timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        border: Border.all(color: color, width: 1.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.bold)),
     );
   }
 

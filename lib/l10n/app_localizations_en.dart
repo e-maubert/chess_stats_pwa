@@ -2715,8 +2715,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qualityTrendTitle => 'How your play is evolving';
 
   @override
-  String qualityTrendIntro(String timeClass, int weeks, int perWeek) {
-    return 'Your accuracy and your opponents\' over the last $weeks weeks, for the selected filters, in $timeClass. Games already analysed are reused; $perWeek a week are enough to see a trend.';
+  String qualityTrendIntro(int weeks, int perWeek) {
+    return 'Your accuracy and your opponents\' over the last $weeks weeks, for the selected filters. Games already analysed are reused; $perWeek a week are enough to see a trend.';
+  }
+
+  @override
+  String qualityTrendMainTimeClass(String timeClass) {
+    return 'One time control at a time, since accuracy doesn\'t compare across them: here your most played one ($timeClass). For another one, pick it in the \"Time control\" filter.';
   }
 
   @override

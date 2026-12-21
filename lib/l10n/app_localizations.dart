@@ -3458,8 +3458,14 @@ abstract class AppLocalizations {
   /// No description provided for @qualityTrendIntro.
   ///
   /// In en, this message translates to:
-  /// **'Your accuracy and your opponents\' over the last {weeks} weeks, for the selected filters, in {timeClass}. Games already analysed are reused; {perWeek} a week are enough to see a trend.'**
-  String qualityTrendIntro(String timeClass, int weeks, int perWeek);
+  /// **'Your accuracy and your opponents\' over the last {weeks} weeks, for the selected filters. Games already analysed are reused; {perWeek} a week are enough to see a trend.'**
+  String qualityTrendIntro(int weeks, int perWeek);
+
+  /// No description provided for @qualityTrendMainTimeClass.
+  ///
+  /// In en, this message translates to:
+  /// **'One time control at a time, since accuracy doesn\'t compare across them: here your most played one ({timeClass}). For another one, pick it in the \"Time control\" filter.'**
+  String qualityTrendMainTimeClass(String timeClass);
 
   /// No description provided for @qualityTrendNoGames.
   ///

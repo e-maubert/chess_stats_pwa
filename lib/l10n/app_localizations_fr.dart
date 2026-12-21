@@ -2718,8 +2718,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get qualityTrendTitle => 'Évolution de ta qualité de jeu';
 
   @override
-  String qualityTrendIntro(String timeClass, int weeks, int perWeek) {
-    return 'Ta précision et celle de tes adversaires sur les $weeks dernières semaines, selon les filtres, en $timeClass. Les parties déjà analysées sont reprises ; $perWeek par semaine suffisent pour voir une tendance.';
+  String qualityTrendIntro(int weeks, int perWeek) {
+    return 'Ta précision et celle de tes adversaires sur les $weeks dernières semaines, selon les filtres. Les parties déjà analysées sont reprises ; $perWeek par semaine suffisent pour voir une tendance.';
+  }
+
+  @override
+  String qualityTrendMainTimeClass(String timeClass) {
+    return 'Une seule cadence à la fois, la précision ne se comparant pas d\'une cadence à l\'autre : ici ta cadence la plus jouée ($timeClass). Pour une autre, choisis-la dans le filtre « Cadence ».';
   }
 
   @override
