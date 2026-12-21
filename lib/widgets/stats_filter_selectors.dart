@@ -26,6 +26,80 @@ class FilterLabels {
       };
 }
 
+/// Section « Comparer à » du panneau des filtres : adversaires (par
+/// défaut) ou joueurs du même niveau ; toucher le choix sélectionné le
+/// désélectionne (le joueur seul). Choix empilés, en pleine largeur :
+/// des libellés de longueurs très différentes (et bientôt un troisième
+/// choix) y restent lisibles, sans être réduits.
+class ComparisonSelector extends StatelessWidget {
+  const ComparisonSelector({super.key});
+
+  /// Libellé d'un choix.
+  static String labelOf(ComparisonTarget target, AppLocalizations l10n) => switch (target) {
+        ComparisonTarget.none => l10n.comparisonNone,
+        ComparisonTarget.opponents => l10n.comparisonOpponents,
+        ComparisonTarget.level => l10n.comparisonLevel,
+      };
+
+  /// Choix proposés (« aucune » s'obtient en désélectionnant).
+  static const List<ComparisonTarget> choices = [ComparisonTarget.opponents, ComparisonTarget.level];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final viewModel = context.watch<ComparisonViewModel>();
+    const height = OptionToggle.height;
+    final radius = BorderRadius.circular(height / 2);
+    return Semantics(
+      label: l10n.comparisonLabel,
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, target) in choices.indexed) ...[
+            if (index > 0) const SizedBox(height: 6),
+            Semantics(
+              button: true,
+              selected: target == viewModel.target,
+              child: Material(
+                color: target == viewModel.target ? colors.secondaryContainer : Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: radius,
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                child: InkWell(
+                  borderRadius: radius,
+                  onTap: () => viewModel.toggle(target),
+                  child: SizedBox(
+                    height: height,
+                    child: Center(
+                      child: Text(
+                        labelOf(target, l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: target == viewModel.target ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            l10n.comparisonHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Panneau des filtres, sous la période : parties classées
 /// seulement (par défaut) ou toutes les parties.
 class RatedSelector extends StatelessWidget {

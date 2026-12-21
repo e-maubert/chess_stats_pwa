@@ -2276,12 +2276,7 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'only 1 player',
       zero: 'no players',
     );
-    return 'Comparison with players at your level ($min–$max in $timeClass): $_temp0 in the database so far, $needed are needed. The line will appear as more games get analysed.';
-  }
-
-  @override
-  String profileAxisLevel(String score) {
-    return 'Players at your level: $score';
+    return 'Comparison with players at your level ($min–$max in $timeClass): $_temp0 in the database so far, $needed are needed. Comparing with your opponents meanwhile.';
   }
 
   @override
@@ -2614,6 +2609,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get moveQualityOpponentsRing =>
       'Outer ring: your opponents in the same games';
+
+  @override
+  String get comparisonLabel => 'Compare with';
+
+  @override
+  String get comparisonOpponents => 'Opponents';
+
+  @override
+  String get comparisonLevel => 'Same-level players';
+
+  @override
+  String get comparisonSummaryLevel => 'vs same level';
+
+  @override
+  String get profileIntroLevel =>
+      'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, blunders, time), compared with the average of players at your level.';
+
+  @override
+  String get profileLevelUnavailable =>
+      'Players at your level aren\'t available right now: comparing with your opponents.';
+
+  @override
+  String profileAxisScoresLevel(String player, String opponents) {
+    return 'You: $player · Players at your level: $opponents';
+  }
+
+  @override
+  String profileBlunderRatesLevel(String mine, String theirs) {
+    return 'You: $mine · Players at your level: $theirs';
+  }
+
+  @override
+  String profileAxisCasesLevel(int player, int opponents) {
+    return 'Based on $player situations for you and $opponents for players at your level';
+  }
+
+  @override
+  String get moveQualityLevelSoon =>
+      'Players at your level aren\'t available for this card yet: comparing with your opponents.';
+
+  @override
+  String get comparisonNone => 'None';
+
+  @override
+  String get comparisonSummaryNone => 'no comparison';
+
+  @override
+  String get comparisonHint => 'Tap the selected choice to show only you.';
+
+  @override
+  String get profileIntroAlone =>
+      'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, blunders, time).';
+
+  @override
+  String profileAxisScoreAlone(String player) {
+    return 'You: $player';
+  }
+
+  @override
+  String profileBlunderRateAlone(String mine) {
+    return 'You: $mine';
+  }
+
+  @override
+  String profileAxisCasesAlone(int player) {
+    return 'Based on $player situations';
+  }
 
   @override
   String get moveQualityTitle => 'Move quality';

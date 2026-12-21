@@ -11,6 +11,7 @@ void main() {
         timeClass: TimeClassViewModel(),
         color: PlayerColorViewModel(),
         opening: OpeningFilterViewModel(),
+        comparison: ComparisonViewModel(),
       );
 
   test('valeurs par défaut : aucun filtre modifié', () {
@@ -26,6 +27,8 @@ void main() {
     filters.color.select(PlayerColorViewModel.black);
     filters.opening.select('SicilianDefense');
     expect(filters.activeCount, 5);
+    filters.comparison!.select(ComparisonTarget.level);
+    expect(filters.activeCount, 6);
   });
 
   test('remise à zéro : tous les filtres reviennent à leur valeur par défaut', () {
@@ -35,6 +38,7 @@ void main() {
     filters.timeClass.select('rapid');
     filters.color.select(PlayerColorViewModel.white);
     filters.opening.select('FrenchDefense');
+    filters.comparison!.select(ComparisonTarget.level);
 
     filters.resetAll();
 
@@ -44,5 +48,20 @@ void main() {
     expect(filters.timeClass.timeClass, isNull);
     expect(filters.color.color, isNull);
     expect(filters.opening.opening, isNull);
+    expect(filters.comparison!.target, ComparisonTarget.opponents);
+  });
+
+  test('comparaison : toucher le choix sélectionné le désélectionne', () {
+    final comparison = ComparisonViewModel();
+    expect(comparison.target, ComparisonTarget.opponents);
+    comparison.toggle(ComparisonTarget.opponents);
+    expect(comparison.target, ComparisonTarget.none);
+    expect(comparison.isActive, isTrue);
+    comparison.toggle(ComparisonTarget.level);
+    expect(comparison.target, ComparisonTarget.level);
+    comparison.toggle(ComparisonTarget.level);
+    expect(comparison.target, ComparisonTarget.none);
+    comparison.reset();
+    expect(comparison.target, ComparisonTarget.opponents);
   });
 }

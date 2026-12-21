@@ -2276,12 +2276,7 @@ class AppLocalizationsFr extends AppLocalizations {
       one: '1 seul joueur',
       zero: 'aucun joueur',
     );
-    return 'Comparaison avec les joueurs de ton niveau ($min–$max en $timeClass) : $_temp0 dans la base pour l\'instant, il en faut $needed. La courbe apparaîtra au fil des parties analysées.';
-  }
-
-  @override
-  String profileAxisLevel(String score) {
-    return 'Joueurs de ton niveau : $score';
+    return 'Comparaison avec les joueurs de ton niveau ($min–$max en $timeClass) : $_temp0 dans la base pour l\'instant, il en faut $needed. En attendant, comparaison avec tes adversaires.';
   }
 
   @override
@@ -2616,6 +2611,74 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get moveQualityOpponentsRing =>
       'Anneau extérieur : tes adversaires dans les mêmes parties';
+
+  @override
+  String get comparisonLabel => 'Comparer à';
+
+  @override
+  String get comparisonOpponents => 'Adversaires';
+
+  @override
+  String get comparisonLevel => 'Joueurs de même niveau';
+
+  @override
+  String get comparisonSummaryLevel => 'vs même niveau';
+
+  @override
+  String get profileIntroLevel =>
+      'Ta note sur 100 pour la précision de tes coups dans chaque phase et dans les moments décisifs (conversion, défense, tactique, gaffes, temps), comparée à la moyenne des joueurs de ton niveau.';
+
+  @override
+  String get profileLevelUnavailable =>
+      'Joueurs de ton niveau indisponibles pour l\'instant : comparaison avec tes adversaires.';
+
+  @override
+  String profileAxisScoresLevel(String player, String opponents) {
+    return 'Toi : $player · Joueurs de ton niveau : $opponents';
+  }
+
+  @override
+  String profileBlunderRatesLevel(String mine, String theirs) {
+    return 'Toi : $mine · Joueurs de ton niveau : $theirs';
+  }
+
+  @override
+  String profileAxisCasesLevel(int player, int opponents) {
+    return 'Calculé sur $player situations pour toi et $opponents pour les joueurs de ton niveau';
+  }
+
+  @override
+  String get moveQualityLevelSoon =>
+      'Joueurs de ton niveau pas encore disponibles pour cette carte : comparaison avec tes adversaires.';
+
+  @override
+  String get comparisonNone => 'Aucune';
+
+  @override
+  String get comparisonSummaryNone => 'sans comparaison';
+
+  @override
+  String get comparisonHint =>
+      'Touche le choix sélectionné pour n\'afficher que toi.';
+
+  @override
+  String get profileIntroAlone =>
+      'Ta note sur 100 pour la précision de tes coups dans chaque phase et dans les moments décisifs (conversion, défense, tactique, gaffes, temps).';
+
+  @override
+  String profileAxisScoreAlone(String player) {
+    return 'Toi : $player';
+  }
+
+  @override
+  String profileBlunderRateAlone(String mine) {
+    return 'Toi : $mine';
+  }
+
+  @override
+  String profileAxisCasesAlone(int player) {
+    return 'Calculé sur $player situations';
+  }
 
   @override
   String get moveQualityTitle => 'Qualité des coups';

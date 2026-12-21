@@ -20,6 +20,7 @@ StatsFilters _filters(BuildContext context) => StatsFilters(
       timeClass: context.read<TimeClassViewModel>(),
       color: context.read<PlayerColorViewModel>(),
       opening: context.read<OpeningFilterViewModel>(),
+      comparison: context.read<ComparisonViewModel?>(),
     );
 
 /// Onglet « Axes d'amélioration » affiché (false hors de la page d'un
@@ -67,6 +68,7 @@ class StatsFilterPanel extends StatelessWidget {
     context.watch<TimeClassViewModel>();
     context.watch<PlayerColorViewModel>();
     context.watch<OpeningFilterViewModel>();
+    final comparison = context.watch<ComparisonViewModel?>();
     final filters = _filters(context);
     // Onglet « Axes d'amélioration » : période et « classées » fixes (3 mois,
     // parties classées), grisées ; cadence, couleur et ouverture utilisées
@@ -121,6 +123,12 @@ class StatsFilterPanel extends StatelessWidget {
                 label: l10n.openingFilterLabel,
                 child: OpeningSelector(games: games, improvement: improvement),
               ),
+              // Pas un filtre (les parties restent les mêmes) : section à part.
+              if (comparison != null) ...[
+                const Divider(height: 8),
+                const SizedBox(height: 12),
+                _FilterSection(label: l10n.comparisonLabel, child: const ComparisonSelector()),
+              ],
               if (more.isNotEmpty) ...[
                 const Divider(height: 8),
                 const SizedBox(height: 12),
@@ -198,6 +206,7 @@ class StatsFilterButton extends StatelessWidget {
     context.watch<TimeClassViewModel>();
     context.watch<PlayerColorViewModel>();
     context.watch<OpeningFilterViewModel>();
+    context.watch<ComparisonViewModel?>();
     final count = _filters(context).activeCount;
     return IconButton(
       icon: Badge.count(count: count, isLabelVisible: count > 0, child: const Icon(Icons.menu)),
@@ -228,6 +237,7 @@ class StatsFilterSummary extends StatelessWidget {
     final chosenTimeClass = context.watch<TimeClassViewModel>().timeClass;
     final color = context.watch<PlayerColorViewModel>().color;
     final opening = context.watch<OpeningFilterViewModel>().opening;
+    final comparison = context.watch<ComparisonViewModel?>()?.target;
 
     final improvement = _improvementTab(context);
     // Onglet « Axes d'amélioration » : la cadence analysée, même non choisie.
@@ -241,6 +251,8 @@ class StatsFilterSummary extends StatelessWidget {
         opening == OpeningFilterService.others
             ? l10n.openingFilterOthers
             : l10n.openingFamilyName(OpeningNameService.key(opening), OpeningNameService.fallback(opening)),
+      if (comparison == ComparisonTarget.level) l10n.comparisonSummaryLevel,
+      if (comparison == ComparisonTarget.none) l10n.comparisonSummaryNone,
     ];
 
     return SizedBox(
