@@ -13,6 +13,7 @@ import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/services/move_classification_service.dart';
+import 'package:chess_stats_pwa/services/player_profile_service.dart';
 import 'package:chess_stats_pwa/services/shared_eval_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -270,6 +271,54 @@ void main() {
       expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
       expect(calls, ['get_game_evals', 'get_game_scores', 'report_game_score']);
       expect(bodies.last, {'game_id': 'live/123456789', 'engine': 'sf19-lite/100ms/d18', 'version': 1, 'color': 'w'});
+    });
+  });
+
+  group('Joueurs du même niveau', () {
+    Map<String, Object> row({Object s1 = 820.5}) => {
+          'players': 12, 'games': 20, 's0': 900, 's1': s1, 's2': '300.25', //
+          'n0': 10, 'n1': 10, 'n2': 4, 'ps': 50, 'pn': 1, 'timed': 20, 'pressured': 5,
+          'winning': 10, 'converted': 7, 'losing': 8, 'saved': 2, 'chances': 30, 'taken': 15,
+          'moves': 600, 'blunders': 18,
+        };
+
+    test('lit la ligne de level_profile, sommes en texte comprises', () {
+      final level = LevelProfile.fromJson(row(s1: '820.5'))!;
+      expect(level.players, 12);
+      expect(level.games, 20);
+      expect(level.totals.sums, [900, 820.5, 300.25]);
+      expect(level.totals.momentGames, 20);
+      final scores = level.scores;
+      expect(scores[ProfileAxis.conversion], closeTo(70, 1e-9));
+      expect(scores[ProfileAxis.tactics], closeTo(50, 1e-9));
+      // Moins de 15 coups notés en finale : pas de note.
+      expect(scores[ProfileAxis.endgame], isNull);
+      expect(LevelProfile.fromJson({'players': 1}), isNull);
+    });
+
+    test('appelle level_profile avec le niveau demandé', () async {
+      Map<String, dynamic>? sent;
+      final store = SharedEvalStore(
+        url: 'https://example.supabase.co',
+        key: 'key',
+        client: MockClient((request) async {
+          expect(request.url.path, '/rest/v1/rpc/level_profile');
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(jsonEncode([row()]), 200);
+        }),
+      );
+      final level = await store.levelProfile(
+          timeClass: 'blitz', rating: 1500, width: 150, days: 90, perPlayer: 30, exclude: _alice);
+      expect(level?.players, 12);
+      expect(sent, {
+        'time_class': 'blitz',
+        'version': PlayerProfileService.statsVersion,
+        'rating': 1500,
+        'width': 150,
+        'days': 90,
+        'per_player': 30,
+        'exclude': _alice,
+      });
     });
   });
 }

@@ -47,34 +47,47 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Avancement de l'analyse en cours (0 à 1).
   final ValueNotifier<double> progress = ValueNotifier(0);
 
-  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared);
+  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared, this.levelRating);
 
-  /// Largeur des tranches de classement de la base commune.
-  static const int levelWidth = 100;
+  /// Écart maximal (points) entre la médiane des classements du joueur et
+  /// celle des joueurs de la base comparés : la forme fait varier le
+  /// classement d'une centaine de points, une fenêtre plus étroite ne
+  /// serait que du bruit.
+  static const int levelWidth = 150;
 
-  /// Tranche de classement du joueur (classement de la partie visée la plus
-  /// récente) : de [min] (compris) à [max] (non compris) ; null sans
-  /// classement connu.
-  ({int min, int max})? get level {
-    final rating = targets.firstOrNull?.rating;
-    if (rating == null) return null;
-    final min = rating ~/ levelWidth * levelWidth;
-    return (min: min, max: min + levelWidth);
+  /// Joueurs de la base minimum pour tracer leur moyenne.
+  static const int minLevelPlayers = 10;
+
+  /// Niveau du joueur : médiane de ses classements dans la cadence
+  /// [timeClass] sur la période analysée ; null sans classement connu.
+  final int? levelRating;
+
+  LevelProfile? _level;
+
+  /// Joueurs de la base du même niveau ([levelRating] ± [levelWidth]) ;
+  /// null tant qu'inconnu, ou sans base.
+  LevelProfile? get level => _level;
+
+  /// Notes moyennes des joueurs du même niveau, s'ils sont au moins
+  /// [minLevelPlayers] ; null sinon.
+  ProfileScores? get levelScores {
+    final level = _level;
+    return level == null || level.players < minLevelPlayers ? null : level.scores;
   }
 
-  ({int games, int players})? _levelCount;
-
-  /// Parties classées de joueurs de ce [level] dans la cadence [timeClass]
-  /// déjà dans la base commune (futures comparaisons par niveau) ; null
-  /// tant qu'inconnu, ou sans base.
-  ({int games, int players})? get levelCount => _levelCount;
-
-  Future<void> _loadLevelCount() async {
-    final shared = _shared, level = this.level, timeClass = this.timeClass;
-    if (shared == null || level == null || timeClass == null || _levelCount != null) return;
-    final count = await shared.levelCount(timeClass, level.min, level.max);
-    if (count == null || _disposed) return;
-    _levelCount = count;
+  Future<void> _loadLevel() async {
+    final shared = _shared, rating = levelRating, timeClass = this.timeClass;
+    if (shared == null || rating == null || timeClass == null || _level != null) return;
+    final level = await shared.levelProfile(
+      timeClass: timeClass,
+      rating: rating,
+      width: levelWidth,
+      days: ImprovementScopeService.period.days,
+      perPlayer: gameCount,
+      exclude: targets.firstOrNull?.playerId,
+    );
+    if (level == null || _disposed) return;
+    _level = level;
     _notify();
   }
 
@@ -105,6 +118,10 @@ class BlunderStatsViewModel extends ChangeNotifier {
       timeClass,
       targets,
       shared,
+      PlayerProfileService.medianRating([
+        for (final game in ImprovementScopeService.periodGames(games, now))
+          if (game.timeClass == timeClass) game.rating
+      ]),
     );
   }
 
@@ -190,7 +207,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
         _running = false;
         _notify();
         // Après l'analyse : les parties qu'elle vient d'envoyer comptent.
-        unawaited(_loadLevelCount());
+        unawaited(_loadLevel());
       }
     }
   }

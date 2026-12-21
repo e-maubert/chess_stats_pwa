@@ -235,26 +235,90 @@ class SharedEvalStore {
     }
   }
 
-  /// Parties classées et joueurs de la base pour la cadence [timeClass] et
-  /// un classement de [ratingMin] (compris) à [ratingMax] (non compris) ;
-  /// null si la base ne répond pas.
-  Future<({int games, int players})?> levelCount(String timeClass, int ratingMin, int ratingMax) async {
+  /// Composantes additionnées des parties classées des joueurs de la base
+  /// du même niveau ([LevelProfile]) : cadence [timeClass], médiane de leurs
+  /// classements sur les [days] derniers jours à [width] points au plus de
+  /// [rating], les [perPlayer] parties les plus récentes de chacun, sans le
+  /// joueur [exclude] (identifiant chess.com) ; null si la base ne répond
+  /// pas.
+  Future<LevelProfile?> levelProfile({
+    required String timeClass,
+    required int rating,
+    required int width,
+    required int days,
+    required int perPlayer,
+    String? exclude,
+  }) async {
     try {
-      final response = await _rpc.call('level_count', {
+      final response = await _rpc.call('level_profile', {
         'time_class': timeClass,
-        'rating_min': ratingMin,
-        'rating_max': ratingMax,
         'version': PlayerProfileService.statsVersion,
+        'rating': rating,
+        'width': width,
+        'days': days,
+        'per_player': perPlayer,
+        if (exclude != null) 'exclude': exclude,
       });
       if (response.statusCode != 200) return null;
       final rows = jsonDecode(response.body);
-      if (rows is! List || rows.isEmpty || rows.first is! Map) return null;
-      final games = rows.first['games'], players = rows.first['players'];
-      return games is int && players is int ? (games: games, players: players) : null;
+      return rows is List && rows.isNotEmpty ? LevelProfile.fromJson(rows.first) : null;
     } catch (_) {
       return null;
     }
   }
+}
+
+/// Joueurs de la base du même niveau : leur nombre, celui de leurs parties
+/// et leurs composantes additionnées.
+class LevelProfile {
+  final int players;
+  final int games;
+  final ProfileTotals totals;
+
+  const LevelProfile(this.players, this.games, this.totals);
+
+  /// Ligne de la fonction `level_profile` ; null si illisible.
+  static LevelProfile? fromJson(Object? json) {
+    if (json is! Map) return null;
+    // Les sommes (numeric) peuvent arriver en texte.
+    num? read(String key) => switch (json[key]) {
+          final num value => value,
+          final String value => num.tryParse(value),
+          _ => null,
+        };
+    const keys = [
+      'players', 'games', 's0', 's1', 's2', 'n0', 'n1', 'n2', 'ps', 'pn', 'timed', 'pressured', //
+      'winning', 'converted', 'losing', 'saved', 'chances', 'taken', 'moves', 'blunders',
+    ];
+    final values = {for (final key in keys) key: read(key)};
+    if (values.values.any((value) => value == null)) return null;
+    int integer(String key) => values[key]!.toInt();
+    double decimal(String key) => values[key]!.toDouble();
+    return LevelProfile(
+      integer('players'),
+      integer('games'),
+      ProfileTotals(
+        sums: [decimal('s0'), decimal('s1'), decimal('s2')],
+        counts: [integer('n0'), integer('n1'), integer('n2')],
+        pressureSum: decimal('ps'),
+        pressureCount: integer('pn'),
+        timedGames: integer('timed'),
+        pressuredGames: integer('pressured'),
+        momentGames: integer('games'),
+        winning: integer('winning'),
+        converted: integer('converted'),
+        losing: integer('losing'),
+        saved: integer('saved'),
+        chances: integer('chances'),
+        taken: integer('taken'),
+        moves: integer('moves'),
+        blunders: integer('blunders'),
+      ),
+    );
+  }
+
+  /// Notes moyennes de ces joueurs.
+  ProfileScores get scores => PlayerProfileService.scoresOf(totals);
 }
 
 /// Composantes du profil d'un camp dans une partie : précision des coups et

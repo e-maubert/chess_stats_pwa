@@ -2243,15 +2243,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileTapHint => 'Tap a category to see how it\'s calculated';
 
   @override
-  String profileLevelBase(int games, int min, int max, String timeClass) {
+  String get profileLevel => 'Players at your level (average)';
+
+  @override
+  String get profileLevelShort => 'Your level';
+
+  @override
+  String profileLevelBase(
+      int players, int games, int min, int max, int rating, String timeClass) {
     String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: '$players players',
+      one: '1 player',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       games,
       locale: localeName,
       other: '$games games',
       one: '1 game',
-      zero: 'no games',
     );
-    return 'Comparison with players at your level (coming soon): $_temp0 by $timeClass players rated $min–$max collected so far';
+    return 'Players at your level: $_temp0 whose median $timeClass rating over 3 months is between $min and $max (yours: $rating), over $_temp1';
+  }
+
+  @override
+  String profileLevelTooFew(
+      int players, int needed, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: 'only $players players',
+      one: 'only 1 player',
+      zero: 'no players',
+    );
+    return 'Comparison with players at your level ($min–$max in $timeClass): $_temp0 in the database so far, $needed are needed. The line will appear as more games get analysed.';
+  }
+
+  @override
+  String profileAxisLevel(String score) {
+    return 'Players at your level: $score';
+  }
+
+  @override
+  String profileHowLevel(int width, int perPlayer) {
+    return 'Players at your level: the same calculation on the rated games of the other players in the database in your time control, those whose median rating over 3 months is within $width points of yours (the median is not thrown off by peaks and slumps). At most the $perPlayer most recent games of each, so that no one weighs more than the others.';
   }
 
   @override

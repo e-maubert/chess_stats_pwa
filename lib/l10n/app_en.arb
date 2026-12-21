@@ -1572,13 +1572,40 @@
   },
   "profileHowAccuracy": "Each move is evaluated by Stockfish (or the Lichess opening database). We measure how much of your winning chances it loses, then turn that into an accuracy out of 100 with the Lichess formula: a perfect move scores 100, a move losing 10 points of winning chances about 64, a blunder losing 30 points about 25.",
   "profileTapHint": "Tap a category to see how it's calculated",
-  "profileLevelBase": "Comparison with players at your level (coming soon): {games, plural, =0{no games} =1{1 game} other{{games} games}} by {timeClass} players rated {min}–{max} collected so far",
+  "profileLevel": "Players at your level (average)",
+  "profileLevelShort": "Your level",
+  "profileLevelBase": "Players at your level: {players, plural, =1{1 player} other{{players} players}} whose median {timeClass} rating over 3 months is between {min} and {max} (yours: {rating}), over {games, plural, =1{1 game} other{{games} games}}",
   "@profileLevelBase": {
     "placeholders": {
+      "players": {"type": "int"},
       "games": {"type": "int"},
       "min": {"type": "int"},
       "max": {"type": "int"},
+      "rating": {"type": "int"},
       "timeClass": {"type": "String"}
+    }
+  },
+  "profileLevelTooFew": "Comparison with players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} in the database so far, {needed} are needed. The line will appear as more games get analysed.",
+  "@profileLevelTooFew": {
+    "placeholders": {
+      "players": {"type": "int"},
+      "needed": {"type": "int"},
+      "min": {"type": "int"},
+      "max": {"type": "int"},
+      "timeClass": {"type": "String"}
+    }
+  },
+  "profileAxisLevel": "Players at your level: {score}",
+  "@profileAxisLevel": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "profileHowLevel": "Players at your level: the same calculation on the rated games of the other players in the database in your time control, those whose median rating over 3 months is within {width} points of yours (the median is not thrown off by peaks and slumps). At most the {perPlayer} most recent games of each, so that no one weighs more than the others.",
+  "@profileHowLevel": {
+    "placeholders": {
+      "width": {"type": "int"},
+      "perPlayer": {"type": "int"}
     }
   },
   "profileAxisScores": "You: {player} · Opponents: {opponents}",

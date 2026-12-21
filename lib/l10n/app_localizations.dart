@@ -2821,11 +2821,43 @@ abstract class AppLocalizations {
   /// **'Tap a category to see how it\'s calculated'**
   String get profileTapHint;
 
+  /// No description provided for @profileLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level (average)'**
+  String get profileLevel;
+
+  /// No description provided for @profileLevelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Your level'**
+  String get profileLevelShort;
+
   /// No description provided for @profileLevelBase.
   ///
   /// In en, this message translates to:
-  /// **'Comparison with players at your level (coming soon): {games, plural, =0{no games} =1{1 game} other{{games} games}} by {timeClass} players rated {min}–{max} collected so far'**
-  String profileLevelBase(int games, int min, int max, String timeClass);
+  /// **'Players at your level: {players, plural, =1{1 player} other{{players} players}} whose median {timeClass} rating over 3 months is between {min} and {max} (yours: {rating}), over {games, plural, =1{1 game} other{{games} games}}'**
+  String profileLevelBase(
+      int players, int games, int min, int max, int rating, String timeClass);
+
+  /// No description provided for @profileLevelTooFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison with players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} in the database so far, {needed} are needed. The line will appear as more games get analysed.'**
+  String profileLevelTooFew(
+      int players, int needed, int min, int max, String timeClass);
+
+  /// No description provided for @profileAxisLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level: {score}'**
+  String profileAxisLevel(String score);
+
+  /// No description provided for @profileHowLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level: the same calculation on the rated games of the other players in the database in your time control, those whose median rating over 3 months is within {width} points of yours (the median is not thrown off by peaks and slumps). At most the {perPlayer} most recent games of each, so that no one weighs more than the others.'**
+  String profileHowLevel(int width, int perPlayer);
 
   /// No description provided for @profileAxisScores.
   ///

@@ -345,4 +345,51 @@ void main() {
       expect(PlayerProfileService.chartTicks.map((tick) => value(tick.toDouble())), [closeTo(100 / 3, 0.001), closeTo(200 / 3, 0.001)]);
     });
   });
+
+  group('Comparaison par niveau', () {
+    test('médiane des classements, inconnus ignorés', () {
+      expect(PlayerProfileService.medianRating([]), isNull);
+      expect(PlayerProfileService.medianRating([null]), isNull);
+      expect(PlayerProfileService.medianRating([1600, 1400, null, 1500]), 1500);
+      // Une pointe ou une chute ne déplace pas la médiane.
+      expect(PlayerProfileService.medianRating([1480, 1500, 1520, 1650, 1350]), 1500);
+      expect(PlayerProfileService.medianRating([1400, 1501]), 1451);
+    });
+
+    test('les composantes additionnées donnent les mêmes notes que les parties', () {
+      final sides = [
+        for (var i = 0; i < 6; i++)
+          SideAccuracy(
+            sums: [900.0 + i, 1500.0, 400.0],
+            counts: [10, 20, 6],
+            pressureSum: i.isEven ? 120 : 0,
+            pressureCount: i.isEven ? 2 : 0,
+            hasClock: i != 5,
+          )
+      ];
+      final moments = [
+        for (var i = 0; i < 6; i++)
+          SideMoments(
+            winning: i < 5,
+            converted: i < 3,
+            losing: i > 0,
+            saved: i == 1,
+            chances: 3,
+            taken: i.isEven ? 2 : 1,
+            moves: 40,
+            blunders: i % 3,
+          )
+      ];
+      final direct = PlayerProfileService.scores(sides, moments);
+      final totals = ProfileTotals.of(sides, moments);
+      expect(totals.timedGames, 5);
+      expect(totals.pressuredGames, 3);
+      final pooled = PlayerProfileService.scoresOf(totals);
+      for (final axis in ProfileAxis.values) {
+        expect(pooled[axis], direct[axis], reason: axis.name);
+      }
+      expect(direct[ProfileAxis.conversion], closeTo(60, 1e-9));
+      expect(direct[ProfileAxis.time], closeTo((40 + 60) / 2, 1e-9));
+    });
+  });
 }
