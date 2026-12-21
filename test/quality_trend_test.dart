@@ -113,23 +113,29 @@ void main() {
       expect(weeks.first.player, isNull);
     });
 
-    List<TrendWeek> trend(double Function(int week) player, double Function(int week) opponent) => [
+    List<TrendWeek> trend(double Function(int week) player, double Function(int week) opponent,
+            {double Function(int week)? rating}) =>
+        [
           for (var i = 0; i < _weeks; i++)
-            TrendWeek(_now, 10, player(i), opponent(i), 1500),
+            TrendWeek(_now, 10, player(i), opponent(i), rating?.call(i) ?? 1500),
         ];
 
-    test('conclusion', () {
-      expect(QualityTrendService.verdict(trend((_) => 80, (w) => 76 + w * 0.5)), TrendVerdict.opponentsUp);
-      expect(QualityTrendService.verdict(trend((w) => 84 - w * 0.5, (_) => 78)), TrendVerdict.playerDown);
-      expect(QualityTrendService.verdict(trend((w) => 84 - w * 0.5, (w) => 76 + w * 0.5)), TrendVerdict.both);
-      expect(QualityTrendService.verdict(trend((w) => 78 + w * 0.5, (_) => 78)), TrendVerdict.playerUp);
-      expect(QualityTrendService.verdict(trend((_) => 80, (_) => 78)), TrendVerdict.stable);
+    test('conclusion : le joueur, ses adversaires et leur classement', () {
+      expect(QualityTrendService.verdict(trend((_) => 80, (w) => 76 + w * 0.5)),
+          (player: Trend.stable, opponents: Trend.up, rating: Trend.stable));
+      expect(QualityTrendService.verdict(trend((w) => 84 - w * 0.5, (_) => 78)),
+          (player: Trend.down, opponents: Trend.stable, rating: Trend.stable));
+      expect(QualityTrendService.verdict(trend((w) => 78 + w * 0.5, (_) => 78)),
+          (player: Trend.up, opponents: Trend.stable, rating: Trend.stable));
+      // Même précision, classement en baisse : à classement égal, plus forts.
+      expect(QualityTrendService.verdict(trend((_) => 80, (_) => 78, rating: (w) => 1560 - w * 10.0)),
+          (player: Trend.stable, opponents: Trend.stable, rating: Trend.down));
       // Trop peu de semaines analysées.
       final few = [
         for (var i = 0; i < _weeks; i++)
           TrendWeek(_now, i < 3 ? 10 : 0, i < 3 ? 80 : null, i < 3 ? 78 : null, null),
       ];
-      expect(QualityTrendService.verdict(few), TrendVerdict.unknown);
+      expect(QualityTrendService.verdict(few), isNull);
     });
 
     test('1 mois : 4 semaines, les 2 premières comparées aux 2 dernières', () {
@@ -137,8 +143,8 @@ void main() {
       expect(QualityTrendService.weekCount(90), 13);
       final month = [for (var i = 0; i < 4; i++) TrendWeek(_now, 10, 84.0 - i, 78, 1500)];
       expect(QualityTrendService.edges(month, (week) => week.player), (from: 83.5, to: 81.5));
-      expect(QualityTrendService.verdict(month), TrendVerdict.playerDown);
-      expect(QualityTrendService.verdict(month.take(3).toList()), TrendVerdict.unknown);
+      expect(QualityTrendService.verdict(month)?.player, Trend.down);
+      expect(QualityTrendService.verdict(month.take(3).toList()), isNull);
     });
   });
 

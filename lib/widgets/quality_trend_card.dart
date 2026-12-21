@@ -78,7 +78,7 @@ class QualityTrendCard extends StatelessWidget {
           if (hasData) ...[
             _tiles(context, weeks, l10n),
             const SizedBox(height: 12),
-            _verdict(context, weeks, viewModel.verdict, l10n),
+            _verdict(context, viewModel.verdict, l10n),
             const SizedBox(height: 16),
             _legend(context, l10n),
             const SizedBox(height: 8),
@@ -204,33 +204,37 @@ class QualityTrendCard extends StatelessWidget {
     );
   }
 
-  Widget _verdict(BuildContext context, List<TrendWeek> weeks, TrendVerdict verdict, AppLocalizations l10n) {
+  /// Conclusion en deux phrases : le jeu du joueur, puis celui de ses
+  /// adversaires rapporté à leur classement (à classement plus bas, jouer
+  /// aussi bien, c'est être plus fort).
+  Widget _verdict(BuildContext context, TrendVerdict? verdict, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    // Adversaires d'un autre niveau qu'au début : leur précision a pu
-    // changer pour cette raison, à signaler.
-    final rating = QualityTrendService.edges(weeks, (week) => week.opponentRating);
-    final ratingChange = rating == null ? 0 : (rating.to - rating.from).round();
-    // Seulement si leur précision a bougé dans le même sens.
-    final ratingUp = ratingChange >= QualityTrendService.ratingThreshold;
-    final ratingDown = ratingChange <= -QualityTrendService.ratingThreshold;
-    final ratingNote = ratingUp && (verdict == TrendVerdict.opponentsUp || verdict == TrendVerdict.both)
-        ? l10n.qualityTrendRatingUp(ratingChange)
-        : ratingDown && verdict == TrendVerdict.opponentsDown
-            ? l10n.qualityTrendRatingDown(-ratingChange)
-            : null;
-    final text = switch (verdict) {
-      TrendVerdict.unknown => l10n.qualityTrendVerdictUnknown(QualityTrendService.minWeeks),
-      TrendVerdict.stable => l10n.qualityTrendVerdictStable,
-      TrendVerdict.playerDown => l10n.qualityTrendVerdictPlayerDown,
-      TrendVerdict.opponentsUp => l10n.qualityTrendVerdictOpponentsUp,
-      TrendVerdict.both => l10n.qualityTrendVerdictBoth,
-      TrendVerdict.playerUp => l10n.qualityTrendVerdictPlayerUp,
-      TrendVerdict.opponentsDown => l10n.qualityTrendVerdictOpponentsDown,
-    };
+    final String text;
+    String? detail;
+    if (verdict == null) {
+      text = l10n.qualityTrendVerdictUnknown(QualityTrendService.minWeeks);
+    } else {
+      text = switch (verdict.player) {
+        Trend.down => l10n.qualityTrendPlayerDown,
+        Trend.stable => l10n.qualityTrendPlayerStable,
+        Trend.up => l10n.qualityTrendPlayerUp,
+      };
+      detail = switch ((verdict.opponents, verdict.rating)) {
+        (Trend.up, Trend.up) => l10n.qualityTrendOpponentsUpRatingUp,
+        (Trend.up, Trend.stable) => l10n.qualityTrendOpponentsUpRatingStable,
+        (Trend.up, Trend.down) => l10n.qualityTrendOpponentsUpRatingDown,
+        (Trend.stable, Trend.up) => l10n.qualityTrendOpponentsStableRatingUp,
+        (Trend.stable, Trend.stable) => l10n.qualityTrendOpponentsStableRatingStable,
+        (Trend.stable, Trend.down) => l10n.qualityTrendOpponentsStableRatingDown,
+        (Trend.down, Trend.up) => l10n.qualityTrendOpponentsDownRatingUp,
+        (Trend.down, Trend.stable) => l10n.qualityTrendOpponentsDownRatingStable,
+        (Trend.down, Trend.down) => l10n.qualityTrendOpponentsDownRatingDown,
+      };
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(verdict == TrendVerdict.unknown ? Icons.info_outline : Icons.lightbulb_outline,
+        Icon(verdict == null ? Icons.info_outline : Icons.lightbulb_outline,
             size: 18, color: theme.colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
@@ -238,9 +242,9 @@ class QualityTrendCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(text, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-              if (ratingNote != null) ...[
+              if (detail != null) ...[
                 const SizedBox(height: 2),
-                Text(ratingNote,
+                Text(detail,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ],

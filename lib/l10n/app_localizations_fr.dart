@@ -2755,16 +2755,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String qualityTrendRatingUp(int points) {
-    return 'À noter : leur classement moyen a aussi monté de $points points, ce qui peut à lui seul expliquer une meilleure précision.';
-  }
-
-  @override
-  String qualityTrendRatingDown(int points) {
-    return 'À noter : leur classement moyen a aussi baissé de $points points, ce qui peut à lui seul expliquer une précision plus faible.';
-  }
-
-  @override
   String get qualityTrendRatingTitle => 'Classement moyen de tes adversaires';
 
   @override
@@ -2801,33 +2791,57 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String qualityTrendVerdictUnknown(int weeks) {
-    return 'Il faut des parties analysées sur au moins $weeks semaines pour voir une tendance.';
-  }
+  String get qualityTrendPlayerDown =>
+      'Ton jeu baisse depuis le début de la période.';
 
   @override
-  String get qualityTrendVerdictStable =>
-      'Ni ton jeu ni celui de tes adversaires ne bouge nettement sur la période.';
+  String get qualityTrendPlayerStable =>
+      'Ton jeu ne bouge pas nettement sur la période.';
 
   @override
-  String get qualityTrendVerdictPlayerDown =>
-      'C\'est ton jeu qui baisse : tes adversaires ne jouent pas mieux qu\'au début de la période.';
-
-  @override
-  String get qualityTrendVerdictOpponentsUp =>
-      'Ton jeu tient : ce sont tes adversaires qui jouent mieux qu\'au début de la période.';
-
-  @override
-  String get qualityTrendVerdictBoth =>
-      'Ton jeu baisse et tes adversaires jouent mieux qu\'au début de la période.';
-
-  @override
-  String get qualityTrendVerdictPlayerUp =>
+  String get qualityTrendPlayerUp =>
       'Tu joues mieux qu\'au début de la période.';
 
   @override
-  String get qualityTrendVerdictOpponentsDown =>
-      'Tes adversaires jouent moins bien qu\'au début de la période, ton jeu ne bouge pas.';
+  String get qualityTrendOpponentsUpRatingUp =>
+      'Tes adversaires jouent mieux, mais leur classement a aussi monté : rien d\'anormal.';
+
+  @override
+  String get qualityTrendOpponentsUpRatingStable =>
+      'Tes adversaires jouent mieux à classement égal : ils sont plus forts qu\'avant.';
+
+  @override
+  String get qualityTrendOpponentsUpRatingDown =>
+      'Tes adversaires ont un classement plus bas mais jouent mieux : à classement égal, ils sont nettement plus forts.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingUp =>
+      'Tes adversaires ont un classement plus haut mais ne jouent pas mieux : à classement égal, ils sont un peu moins forts.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingStable =>
+      'Tes adversaires jouent comme au début de la période, à classement égal.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingDown =>
+      'Tes adversaires ont un classement plus bas mais jouent aussi bien : à classement égal, ils sont plus forts qu\'avant.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingUp =>
+      'Tes adversaires ont un classement plus haut mais jouent moins bien : à classement égal, ils sont nettement moins forts.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingStable =>
+      'Tes adversaires jouent moins bien à classement égal : ils sont moins forts qu\'avant.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingDown =>
+      'Tes adversaires jouent moins bien, mais leur classement a aussi baissé : rien d\'anormal.';
+
+  @override
+  String qualityTrendVerdictUnknown(int weeks) {
+    return 'Il faut des parties analysées sur au moins $weeks semaines pour voir une tendance.';
+  }
 
   @override
   String get moveQualityTitle => 'Qualité des coups';

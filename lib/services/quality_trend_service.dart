@@ -22,29 +22,12 @@ class TrendWeek {
   const TrendWeek(this.start, this.games, this.player, this.opponent, this.opponentRating);
 }
 
-/// Ce que montre l'évolution, du début à la fin de la période.
-enum TrendVerdict {
-  /// Pas assez de semaines analysées pour conclure.
-  unknown,
+/// Sens d'une évolution du début à la fin de la période.
+enum Trend { down, stable, up }
 
-  /// Rien ne bouge nettement.
-  stable,
-
-  /// Le joueur joue moins bien, ses adversaires pas mieux.
-  playerDown,
-
-  /// Ses adversaires jouent mieux, lui pas moins bien.
-  opponentsUp,
-
-  /// Les deux : le joueur baisse et ses adversaires montent.
-  both,
-
-  /// Le joueur joue mieux.
-  playerUp,
-
-  /// Ses adversaires jouent moins bien, lui pas mieux.
-  opponentsDown,
-}
+/// Ce que montre l'évolution : la précision du joueur, celle de ses
+/// adversaires et leur classement moyen (stable s'il est inconnu).
+typedef TrendVerdict = ({Trend player, Trend opponents, Trend rating});
 
 /// Évolution de la précision du joueur et de ses adversaires, semaine par
 /// semaine, sur la période choisie. Au moins [perWeek] parties par semaine
@@ -208,19 +191,27 @@ class QualityTrendService {
     return from == null || to == null ? null : (from: from, to: to);
   }
 
-  /// Ce que montre l'évolution de [weeks].
-  static TrendVerdict verdict(List<TrendWeek> weeks) {
-    final player = edges(weeks, (week) => week.player);
-    final opponent = edges(weeks, (week) => week.opponent);
-    if (player == null || opponent == null) return TrendVerdict.unknown;
-    final p = player.to - player.from, o = opponent.to - opponent.from;
-    final playerDown = p <= -threshold, playerUp = p >= threshold;
-    final opponentsUp = o >= threshold, opponentsDown = o <= -threshold;
-    if (playerDown && opponentsUp) return TrendVerdict.both;
-    if (playerDown) return TrendVerdict.playerDown;
-    if (opponentsUp) return TrendVerdict.opponentsUp;
-    if (playerUp) return TrendVerdict.playerUp;
-    if (opponentsDown) return TrendVerdict.opponentsDown;
-    return TrendVerdict.stable;
+  /// Sens de l'évolution de [value] sur [weeks], nette au-delà de
+  /// [threshold] ; null si trop peu de semaines analysées.
+  static Trend? trend(List<TrendWeek> weeks, double? Function(TrendWeek week) value, double threshold) {
+    final edges = QualityTrendService.edges(weeks, value);
+    if (edges == null) return null;
+    final change = edges.to - edges.from;
+    return change >= threshold
+        ? Trend.up
+        : change <= -threshold
+            ? Trend.down
+            : Trend.stable;
   }
+
+  /// Ce que montre l'évolution de [weeks] ; null si trop peu de semaines
+  /// analysées.
+  static TrendVerdict? verdict(List<TrendWeek> weeks) {
+    final player = trend(weeks, (week) => week.player, threshold);
+    final opponents = trend(weeks, (week) => week.opponent, threshold);
+    if (player == null || opponents == null) return null;
+    final rating = trend(weeks, (week) => week.opponentRating, ratingThreshold) ?? Trend.stable;
+    return (player: player, opponents: opponents, rating: rating);
+  }
+
 }

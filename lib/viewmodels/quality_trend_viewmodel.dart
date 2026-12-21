@@ -124,7 +124,8 @@ class QualityTrendViewModel extends FilteredStatsViewModel {
   List<TrendWeek> get weeks =>
       QualityTrendService.weeks(_games, (game) => _results[_key(game)], now, weekCount);
 
-  TrendVerdict get verdict => QualityTrendService.verdict(weeks);
+  /// Ce que montre l'évolution ; null si trop peu de semaines analysées.
+  TrendVerdict? get verdict => QualityTrendService.verdict(weeks);
 
   /// Carte visible : relit les analyses gardées (sans calcul).
   void load() {

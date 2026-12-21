@@ -2752,16 +2752,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String qualityTrendRatingUp(int points) {
-    return 'Note: their average rating also rose by $points points, which alone can explain better accuracy.';
-  }
-
-  @override
-  String qualityTrendRatingDown(int points) {
-    return 'Note: their average rating also dropped by $points points, which alone can explain lower accuracy.';
-  }
-
-  @override
   String get qualityTrendRatingTitle => 'Your opponents\' average rating';
 
   @override
@@ -2798,33 +2788,57 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String qualityTrendVerdictUnknown(int weeks) {
-    return 'Games analysed over at least $weeks weeks are needed to see a trend.';
-  }
+  String get qualityTrendPlayerDown =>
+      'Your play has slipped since the start of the period.';
 
   @override
-  String get qualityTrendVerdictStable =>
-      'Neither your play nor your opponents\' changes clearly over the period.';
+  String get qualityTrendPlayerStable =>
+      'Your play doesn\'t change clearly over the period.';
 
   @override
-  String get qualityTrendVerdictPlayerDown =>
-      'Your play is slipping: your opponents don\'t play better than at the start of the period.';
-
-  @override
-  String get qualityTrendVerdictOpponentsUp =>
-      'Your play holds up: it\'s your opponents who play better than at the start of the period.';
-
-  @override
-  String get qualityTrendVerdictBoth =>
-      'Your play is slipping and your opponents play better than at the start of the period.';
-
-  @override
-  String get qualityTrendVerdictPlayerUp =>
+  String get qualityTrendPlayerUp =>
       'You play better than at the start of the period.';
 
   @override
-  String get qualityTrendVerdictOpponentsDown =>
-      'Your opponents play worse than at the start of the period, your play doesn\'t change.';
+  String get qualityTrendOpponentsUpRatingUp =>
+      'Your opponents play better, but their rating rose too: nothing unusual.';
+
+  @override
+  String get qualityTrendOpponentsUpRatingStable =>
+      'Your opponents play better at the same rating: they\'re stronger than before.';
+
+  @override
+  String get qualityTrendOpponentsUpRatingDown =>
+      'Your opponents have a lower rating but play better: at the same rating, they\'re much stronger.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingUp =>
+      'Your opponents have a higher rating but don\'t play better: at the same rating, they\'re a bit weaker.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingStable =>
+      'Your opponents play as they did at the start of the period, at the same rating.';
+
+  @override
+  String get qualityTrendOpponentsStableRatingDown =>
+      'Your opponents have a lower rating but play just as well: at the same rating, they\'re stronger than before.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingUp =>
+      'Your opponents have a higher rating but play worse: at the same rating, they\'re much weaker.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingStable =>
+      'Your opponents play worse at the same rating: they\'re weaker than before.';
+
+  @override
+  String get qualityTrendOpponentsDownRatingDown =>
+      'Your opponents play worse, but their rating dropped too: nothing unusual.';
+
+  @override
+  String qualityTrendVerdictUnknown(int weeks) {
+    return 'Games analysed over at least $weeks weeks are needed to see a trend.';
+  }
 
   @override
   String get moveQualityTitle => 'Move quality';
