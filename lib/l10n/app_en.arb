@@ -1889,6 +1889,10 @@
   "openingReplayPlay": "Replay the opening",
   "openingReplayPause": "Pause",
   "openingReplayMistake": "Position to improve",
+  "moveQualityOpponentsShort": "Opp.",
+  "@moveQualityOpponentsShort": {"description": "Short header of the opponents column in the move quality legend"},
+  "moveQualityOpponentsRing": "Outer ring: your opponents in the same games",
+  "@moveQualityOpponentsRing": {"description": "Explains the thin outer ring of the move quality chart"},
   "moveQualityTitle": "Move quality",
   "moveQualityIntro": "Your latest games matching the filters, analysed {count} at a time by the Stockfish engine right in your browser.",
   "@moveQualityIntro": {

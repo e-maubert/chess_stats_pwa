@@ -70,6 +70,7 @@ class EvalStore {
       final counts = record?['counts'];
       if (counts is! Map) return null;
       final blunders = record?['blunders'];
+      final opponentCounts = record?['opponentCounts'];
       return GameMoveAnalysis(
         MoveQualityCounts.fromJson(Map<String, dynamic>.from(counts)),
         [
@@ -77,6 +78,7 @@ class EvalStore {
             for (final json in blunders.whereType<Map>()) Blunder.fromJson(Map<String, dynamic>.from(json)),
         ].whereType<Blunder>().toList(),
         GameAccuracy.fromJson(record?['accuracy']),
+        opponentCounts is Map ? MoveQualityCounts.fromJson(Map<String, dynamic>.from(opponentCounts)) : null,
       );
     } catch (_) {
       return null;
@@ -91,6 +93,7 @@ class EvalStore {
         'counts': analysis.counts.toJson(),
         'blunders': [for (final blunder in analysis.blunders) blunder.toJson()],
         'accuracy': analysis.accuracy?.toJson(),
+        if (analysis.opponentCounts case final opponent?) 'opponentCounts': opponent.toJson(),
         'end': end?.millisecondsSinceEpoch,
       });
     } catch (_) {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/blunder.dart';
 import '../models/country_game.dart';
 import '../models/move_quality.dart';
 import '../services/chess_engine.dart';
@@ -26,7 +27,7 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
 
   /// Résultat par partie ([EvalStore.moveQualityKey]) ; null = coups
   /// illisibles ou indisponibles.
-  final Map<String, MoveQualityCounts?> _results = {};
+  final Map<String, GameMoveAnalysis?> _results = {};
 
   int _limit = batchSize;
   List<CountryGame>? _matching;
@@ -110,8 +111,19 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
   /// Qualité des coups, toutes parties visées confondues.
   MoveQualityCounts get counts => MoveQualityCounts.sum([
         for (final game in targets)
-          if (_results[_key(game)] != null) _results[_key(game)]!,
+          if (_results[_key(game)] case final analysis?) analysis.counts,
       ]);
+
+  /// Qualité des coups des adversaires dans les mêmes parties, toutes
+  /// confondues (leur moyenne, coup par coup).
+  MoveQualityCounts get opponentCounts => MoveQualityCounts.sum([
+        for (final game in targets)
+          if (_results[_key(game)]?.opponentCounts case final counts?) counts,
+      ]);
+
+  /// Analyse gardée réutilisable : avec la qualité des coups de
+  /// l'adversaire (sinon refaite, rapide si la base partagée a la partie).
+  static bool _usable(GameMoveAnalysis analysis) => analysis.opponentCounts != null;
 
   /// Gaffes par partie analysée, en moyenne ; null tant qu'aucune partie
   /// n'est analysée.
@@ -165,8 +177,8 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
       final key = _key(game);
       if (_results.containsKey(key)) continue;
       final analysis = await _runner.stored(game);
-      if (analysis != null && !_disposed) {
-        _results[key] = analysis.counts;
+      if (analysis != null && _usable(analysis) && !_disposed) {
+        _results[key] = analysis;
         found = true;
       }
     }
@@ -195,13 +207,14 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
       await _runner.run(
         pending,
         cancelled: cancelled,
+        usable: _usable,
         onStart: (index) {
           _current = index + 1;
           _notify();
         },
         onProgress: (value) => progress.value = value,
         onResult: (game, analysis) {
-          _results[_key(game)] = analysis?.counts;
+          _results[_key(game)] = analysis;
           _notify();
         },
       );

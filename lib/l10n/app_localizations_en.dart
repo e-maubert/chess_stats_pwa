@@ -2609,6 +2609,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openingReplayMistake => 'Position to improve';
 
   @override
+  String get moveQualityOpponentsShort => 'Opp.';
+
+  @override
+  String get moveQualityOpponentsRing =>
+      'Outer ring: your opponents in the same games';
+
+  @override
   String get moveQualityTitle => 'Move quality';
 
   @override

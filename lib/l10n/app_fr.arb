@@ -994,6 +994,8 @@
   "openingReplayPlay": "Rejouer l'ouverture",
   "openingReplayPause": "Pause",
   "openingReplayMistake": "Position à corriger",
+  "moveQualityOpponentsShort": "Adv.",
+  "moveQualityOpponentsRing": "Anneau extérieur : tes adversaires dans les mêmes parties",
   "moveQualityTitle": "Qualité des coups",
   "moveQualityIntro": "Vos dernières parties selon les filtres, analysées par tranches de {count} par le moteur Stockfish, directement dans votre navigateur.",
   "moveQualityProgress": "Analyse de la partie {current} sur {total}… {percent}",
