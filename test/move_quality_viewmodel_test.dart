@@ -6,6 +6,7 @@ import 'package:chess_stats_pwa/models/move_quality.dart';
 import 'package:chess_stats_pwa/models/year_month.dart';
 import 'package:chess_stats_pwa/services/chess_engine.dart';
 import 'package:chess_stats_pwa/services/eval_store.dart';
+import 'package:chess_stats_pwa/services/game_analysis_runner.dart';
 import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
@@ -104,6 +105,8 @@ void main() {
     // 2 coups des blancs (e4, Nf3) par partie.
     expect(viewModel.counts.total, 30);
     expect(viewModel.blundersPerGame, viewModel.counts[MoveQuality.blunder] / 15);
+    // 1 coup des noirs (e5) par partie : celui de l'adversaire.
+    expect(viewModel.opponentCounts.total, 15);
     expect(viewModel.nextBatch, 8);
 
     viewModel.more();
@@ -150,6 +153,36 @@ void main() {
     await _settle(viewModel);
     expect(viewModel.analysedGames, 15);
     viewModel.dispose();
+  });
+
+  test("analyse gardée sans les coups de l'adversaire : refaite", () async {
+    final game = games.firstWhere((game) => game.endTime!.day == 20 && game.timeClass == 'blitz');
+    const counts = MoveQualityCounts({MoveQuality.perfect: 2});
+    await store.putMoveAnalysis(GameAnalysisRunner.key(game), const GameMoveAnalysis(counts));
+    final viewModel = create()..start();
+    await _settle(viewModel);
+    expect(viewModel.targets.first, game);
+    expect(viewModel.analysedGames, 15);
+    expect(viewModel.opponentCounts.total, 15);
+    final kept = await store.getMoveAnalysis(GameAnalysisRunner.key(game));
+    expect(kept!.opponentCounts!.total, 1);
+    viewModel.dispose();
+  });
+
+  test("coups de l'adversaire gardés et relus", () async {
+    final key = EvalStore.moveQualityKey('g', white: true);
+    await store.putMoveAnalysis(
+      key,
+      const GameMoveAnalysis(
+        MoveQualityCounts({MoveQuality.perfect: 3}),
+        [],
+        null,
+        MoveQualityCounts({MoveQuality.blunder: 1, MoveQuality.decent: 2}),
+      ),
+    );
+    final kept = (await store.getMoveAnalysis(key))!;
+    expect(kept.opponentCounts![MoveQuality.blunder], 1);
+    expect(kept.opponentCounts!.total, 3);
   });
 
   test('purge : parties trop anciennes et anciennes règles', () async {

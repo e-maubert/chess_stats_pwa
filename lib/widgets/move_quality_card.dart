@@ -55,6 +55,7 @@ class MoveQualityCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final targets = viewModel.targets;
     final counts = viewModel.counts;
+    final opponents = viewModel.opponentCounts;
     final view = context.watch<MoveQualityViewViewModel>().view;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +77,7 @@ class MoveQualityCard extends StatelessWidget {
           if (counts.total > 0) ...[
             _viewSelector(context, l10n),
             const SizedBox(height: 16),
-            _ring(context, _entries(view, counts, l10n), counts.total, l10n),
+            _ring(context, _entries(view, counts, opponents, l10n), counts.total, opponents.total, l10n),
             if (view == MoveQualityView.simple && viewModel.blundersPerGame != null) ...[
               const SizedBox(height: 12),
               Center(
@@ -178,11 +179,12 @@ class MoveQualityCard extends StatelessWidget {
     );
   }
 
-  /// Parts de l'anneau (couleur, nom, nombre de coups) dans la vue [view],
-  /// sans celles à zéro.
-  static List<({Color color, String label, int count})> _entries(
+  /// Parts de l'anneau (couleur, nom, nombre de coups du joueur et de ses
+  /// adversaires) dans la vue [view], sans celles à zéro des deux côtés.
+  static List<_Entry> _entries(
     MoveQualityView view,
     MoveQualityCounts counts,
+    MoveQualityCounts opponents,
     AppLocalizations l10n,
   ) =>
       switch (view) {
@@ -191,48 +193,73 @@ class MoveQualityCard extends StatelessWidget {
               (
                 color: AppTheme.moveQualityGroupColor(group),
                 label: groupLabel(group, l10n),
-                count: counts.ofGroup(group)
+                count: counts.ofGroup(group),
+                opponent: opponents.ofGroup(group),
               ),
           ],
         MoveQualityView.detailed => [
             for (final quality in MoveQuality.values)
-              (color: AppTheme.moveQualityColor(quality), label: label(quality, l10n), count: counts[quality]),
+              (
+                color: AppTheme.moveQualityColor(quality),
+                label: label(quality, l10n),
+                count: counts[quality],
+                opponent: opponents[quality],
+              ),
           ],
       }
-          .where((entry) => entry.count > 0)
+          .where((entry) => entry.count > 0 || entry.opponent > 0)
           .toList();
 
-  /// Anneau (total au centre) et légende : à côté sur grand écran, dessous
-  /// sur mobile.
+  /// Anneau du joueur (total au centre), entouré d'un anneau fin pour la
+  /// moyenne de ses adversaires dans les mêmes parties, et légende : à côté
+  /// sur grand écran, dessous sur mobile.
   Widget _ring(
     BuildContext context,
-    List<({Color color, String label, int count})> present,
+    List<_Entry> entries,
     int total,
+    int opponentTotal,
     AppLocalizations l10n,
   ) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final muted = textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final withOpponents = opponentTotal > 0;
+    String percent(int count, int of) => '${(count * 100 / of).toStringAsFixed(1)}%';
+    PieChart pie(double center, double radius, double space, Iterable<PieChartSectionData> sections) => PieChart(
+          PieChartData(
+            sectionsSpace: space,
+            centerSpaceRadius: center,
+            startDegreeOffset: -90,
+            sections: sections.toList(),
+          ),
+        );
     final ring = SizedBox(
-      width: 180,
-      height: 180,
+      width: 200,
+      height: 200,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          PieChart(
-            PieChartData(
-              sectionsSpace: 1.5,
-              centerSpaceRadius: 58,
-              startDegreeOffset: -90,
-              sections: [
-                for (final entry in present)
+          if (withOpponents)
+            pie(92, 6, 1, [
+              for (final entry in entries)
+                if (entry.opponent > 0)
                   PieChartSectionData(
-                    value: entry.count.toDouble(),
-                    color: entry.color,
-                    radius: 28,
+                    value: entry.opponent.toDouble(),
+                    color: entry.color.withValues(alpha: AppTheme.opponentRingOpacity),
+                    radius: 6,
                     showTitle: false,
                   ),
-              ],
-            ),
-          ),
+            ]),
+          pie(58, 28, 1.5, [
+            for (final entry in entries)
+              if (entry.count > 0)
+                PieChartSectionData(
+                  value: entry.count.toDouble(),
+                  color: entry.color,
+                  radius: 28,
+                  showTitle: false,
+                ),
+          ]),
           ExcludeSemantics(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -245,35 +272,64 @@ class MoveQualityCard extends StatelessWidget {
         ],
       ),
     );
+    Widget row({required Widget dot, required Widget label, required Widget count, required Widget mine, Widget? theirs}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(width: 12, child: dot),
+              const SizedBox(width: 8),
+              SizedBox(width: 130, child: label),
+              SizedBox(width: 36, child: count),
+              SizedBox(width: 52, child: mine),
+              if (withOpponents) SizedBox(width: 52, child: theirs),
+            ],
+          ),
+        );
+    Widget right(String text, TextStyle? style) => Text(text, textAlign: TextAlign.right, style: style);
     final legend = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final entry in present)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(color: entry.color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(width: 130, child: Text(entry.label, style: textTheme.bodyMedium)),
-                SizedBox(
-                  width: 36,
-                  child: Text('${entry.count}',
-                      textAlign: TextAlign.right, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-                ),
-                SizedBox(
-                  width: 48,
-                  child: Text('${(entry.count * 100 / total).toStringAsFixed(1)}%',
-                      textAlign: TextAlign.right, style: textTheme.bodySmall),
-                ),
-              ],
-            ),
+        if (withOpponents)
+          row(
+            dot: const SizedBox(),
+            label: const SizedBox(),
+            count: const SizedBox(),
+            mine: right(l10n.profileYou, muted),
+            theirs: right(l10n.moveQualityOpponentsShort, muted),
           ),
+        for (final entry in entries)
+          row(
+            dot: Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(color: entry.color, shape: BoxShape.circle),
+            ),
+            label: Text(entry.label, style: textTheme.bodyMedium),
+            count: right('${entry.count}', textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+            mine: right(percent(entry.count, total), textTheme.bodySmall),
+            theirs: right(percent(entry.opponent, opponentTotal), muted),
+          ),
+        if (withOpponents) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 14,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: AppTheme.opponentRingOpacity),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(l10n.moveQualityOpponentsRing, style: muted),
+            ],
+          ),
+        ],
       ],
     );
     return Center(
@@ -309,6 +365,10 @@ class MoveQualityCard extends StatelessWidget {
         MoveQuality.blunder => l10n.moveQualityBlunder,
       };
 }
+
+/// Part de l'anneau : couleur, nom, nombre de coups du joueur et de ses
+/// adversaires.
+typedef _Entry = ({Color color, String label, int count, int opponent});
 
 /// Appelle [onVisible] la première fois que cet endroit de la page est à
 /// l'écran (au premier affichage ou en faisant défiler la page).

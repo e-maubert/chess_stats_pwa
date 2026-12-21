@@ -95,7 +95,8 @@ class GameMoveAnalyzer {
     return positions;
   }
 
-  /// Qualité des coups, gaffes et précision du joueur [white], à partir des
+  /// Qualité des coups, gaffes et précision du joueur [white] (et qualité
+  /// des coups de son adversaire), à partir des
   /// évaluations [positions] des positions de [replay] (tiré de [moveText]).
   GameMoveAnalysis classify(
     GameReplay replay,
@@ -115,6 +116,7 @@ class GameMoveAnalyzer {
       MoveQualityCounts.of(qualities),
       blunders,
       PlayerProfileService.gameAccuracy(replay, positions, phases, white: white, baseTime: baseTime),
+      MoveQualityCounts.of(MoveClassificationService.classifyGame(replay, positions, white: !white)),
     );
   }
 

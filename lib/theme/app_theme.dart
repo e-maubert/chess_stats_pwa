@@ -207,6 +207,10 @@ class AppTheme {
 
   static Color moveQualityColor(MoveQuality quality) => _moveQualityColors[quality]!;
 
+  /// Opacité de l'anneau fin des adversaires (carte « Qualité des coups ») :
+  /// mêmes couleurs que l'anneau du joueur, en retrait.
+  static const double opponentRingOpacity = 0.55;
+
   /// Couleurs de la vue simple : bons coups en vert, imprécisions et
   /// erreurs en rouge clair, gaffes en rouge vif (lisibles sur les deux
   /// thèmes).

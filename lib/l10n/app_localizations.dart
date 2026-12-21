@@ -3303,6 +3303,18 @@ abstract class AppLocalizations {
   /// **'Position to improve'**
   String get openingReplayMistake;
 
+  /// Short header of the opponents column in the move quality legend
+  ///
+  /// In en, this message translates to:
+  /// **'Opp.'**
+  String get moveQualityOpponentsShort;
+
+  /// Explains the thin outer ring of the move quality chart
+  ///
+  /// In en, this message translates to:
+  /// **'Outer ring: your opponents in the same games'**
+  String get moveQualityOpponentsRing;
+
   /// No description provided for @moveQualityTitle.
   ///
   /// In en, this message translates to:

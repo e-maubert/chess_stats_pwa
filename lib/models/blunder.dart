@@ -142,5 +142,9 @@ class GameMoveAnalysis {
   /// analyse gardée avant son ajout.
   final GameAccuracy? accuracy;
 
-  const GameMoveAnalysis(this.counts, [this.blunders = const [], this.accuracy]);
+  /// Qualité des coups de l'adversaire dans la même partie ; null pour une
+  /// analyse gardée avant son ajout.
+  final MoveQualityCounts? opponentCounts;
+
+  const GameMoveAnalysis(this.counts, [this.blunders = const [], this.accuracy, this.opponentCounts]);
 }
