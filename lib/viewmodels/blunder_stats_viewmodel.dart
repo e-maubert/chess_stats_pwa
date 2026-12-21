@@ -63,6 +63,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
   final int? levelRating;
 
   LevelProfile? _level;
+  bool _levelRequested = false;
 
   /// Joueurs de la base du même niveau ([levelRating] ± [levelWidth]) ;
   /// null tant qu'inconnu, ou sans base.
@@ -77,7 +78,8 @@ class BlunderStatsViewModel extends ChangeNotifier {
 
   Future<void> _loadLevel() async {
     final shared = _shared, rating = levelRating, timeClass = this.timeClass;
-    if (shared == null || rating == null || timeClass == null || _level != null) return;
+    if (shared == null || rating == null || timeClass == null || _levelRequested) return;
+    _levelRequested = true;
     final level = await shared.levelProfile(
       timeClass: timeClass,
       rating: rating,
@@ -86,7 +88,12 @@ class BlunderStatsViewModel extends ChangeNotifier {
       perPlayer: gameCount,
       exclude: targets.firstOrNull?.playerId,
     );
-    if (level == null || _disposed) return;
+    if (_disposed) return;
+    if (level == null) {
+      // Base injoignable : nouvel essai au prochain lancement de l'analyse.
+      _levelRequested = false;
+      return;
+    }
     _level = level;
     _notify();
   }
@@ -174,6 +181,9 @@ class BlunderStatsViewModel extends ChangeNotifier {
   Future<void> start() async {
     final run = ++_run;
     bool cancelled() => run != _run || _disposed;
+    // Sans attendre l'analyse : le joueur est exclu des joueurs comparés,
+    // ses parties n'y changent rien.
+    unawaited(_loadLevel());
     _failed = false;
     _running = true;
     progress.value = 0;
@@ -206,8 +216,6 @@ class BlunderStatsViewModel extends ChangeNotifier {
       if (run == _run) {
         _running = false;
         _notify();
-        // Après l'analyse : les parties qu'elle vient d'envoyer comptent.
-        unawaited(_loadLevel());
       }
     }
   }

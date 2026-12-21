@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:chess_stats_pwa/models/accuracy_profile.dart';
 import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
@@ -10,14 +12,24 @@ import 'package:chess_stats_pwa/services/game_analysis_runner.dart';
 import 'package:chess_stats_pwa/services/game_repository.dart';
 import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
+import 'package:chess_stats_pwa/services/player_profile_service.dart';
+import 'package:chess_stats_pwa/services/shared_eval_store.dart';
 import 'package:chess_stats_pwa/viewmodels/blunder_stats_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sembast/sembast_memory.dart';
 
 final _now = DateTime.utc(2026, 11, 30, 12);
 
-CountryGame _game(int day, {String timeClass = 'blitz', bool rated = true, int? baseTime = 180}) => CountryGame(
+const _alice = '0a8eca22-9700-11e1-8014-00000000000a';
+
+CountryGame _game(int day,
+        {String timeClass = 'blitz', bool rated = true, int? baseTime = 180, int? rating, String? playerId}) =>
+    CountryGame(
       opponent: 'bob',
+      rating: rating,
+      playerId: playerId,
       timeClass: timeClass,
       result: 'win',
       playerColor: 'white',
@@ -129,6 +141,56 @@ void main() {
       expect(viewModel.stats.total, 3);
       expect(viewModel.stats.byCost.single.$1, BlunderCost.queen);
       expect(viewModel.profile.games, 3);
+      viewModel.dispose();
+    });
+
+    test('joueurs du même niveau : demandés à la base dès le lancement', () async {
+      final store = EvalStore(newDatabaseFactoryMemory());
+      final games = [
+        for (var day = 1; day <= 5; day++) _game(day, rating: 1400 + day * 20, playerId: _alice)
+      ];
+      for (final game in games) {
+        await store.putMoveAnalysis(
+          GameAnalysisRunner.key(game),
+          GameMoveAnalysis(const MoveQualityCounts({MoveQuality.blunder: 1}), [_blunder(BlunderCost.queen)], _accuracy),
+          end: game.endTime,
+        );
+      }
+      Map<String, dynamic>? sent;
+      final shared = SharedEvalStore(
+        url: 'https://example.supabase.co',
+        key: 'key',
+        client: MockClient((request) async {
+          if (!request.url.path.endsWith('/level_profile')) return http.Response('[]', 200);
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode([
+              {
+                'players': 12, 'games': 20, 's0': 1800, 's1': 1600, 's2': 1400, 'n0': 20, 'n1': 20, 'n2': 20, //
+                'ps': 0, 'pn': 0, 'timed': 20, 'pressured': 0, 'winning': 10, 'converted': 7, 'losing': 8,
+                'saved': 2, 'chances': 30, 'taken': 15, 'moves': 600, 'blunders': 18,
+              }
+            ]),
+            200,
+          );
+        }),
+      );
+      final viewModel = BlunderStatsViewModel(
+        games,
+        now: _now,
+        username: 'alice',
+        repository: GameRepository(store: GameStore(newDatabaseFactoryMemory()), source: _NoSource()),
+        store: store,
+        shared: shared,
+        engineFactory: () => throw StateError('moteur inattendu') as ChessEngine,
+      );
+      expect(viewModel.levelRating, 1460);
+      await viewModel.start();
+      await pumpEventQueue();
+      expect(sent?['rating'], 1460);
+      expect(sent?['exclude'], _alice);
+      expect(viewModel.level?.players, 12);
+      expect(viewModel.levelScores?[ProfileAxis.opening], 90);
       viewModel.dispose();
     });
 
