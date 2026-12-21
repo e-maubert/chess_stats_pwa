@@ -3366,7 +3366,7 @@ abstract class AppLocalizations {
   /// No description provided for @moveQualityLevelSoon.
   ///
   /// In en, this message translates to:
-  /// **'Players at your level aren\'t available for this card yet: comparing with your opponents.'**
+  /// **'Players at your level aren\'t available right now: comparing with your opponents.'**
   String get moveQualityLevelSoon;
 
   /// No description provided for @comparisonNone.
@@ -3410,6 +3410,38 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Based on {player} situations'**
   String profileAxisCasesAlone(int player);
+
+  /// No description provided for @moveQualityLevelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get moveQualityLevelShort;
+
+  /// No description provided for @moveQualityLevelRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer ring: players at your level (average)'**
+  String get moveQualityLevelRing;
+
+  /// No description provided for @moveQualityLevelNoTimeClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time control to compare with players at your level: comparing with your opponents meanwhile.'**
+  String get moveQualityLevelNoTimeClass;
+
+  /// No description provided for @moveQualityLevelBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level: {players} players whose median {timeClass} rating over 3 months is between {min} and {max}, over {games} games.'**
+  String moveQualityLevelBase(
+      int players, int games, int min, int max, String timeClass);
+
+  /// No description provided for @moveQualityLevelTooFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} with this data so far, {needed} are needed. Comparing with your opponents meanwhile.'**
+  String moveQualityLevelTooFew(
+      int players, int needed, int min, int max, String timeClass);
 
   /// No description provided for @moveQualityTitle.
   ///

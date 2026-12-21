@@ -1926,7 +1926,7 @@
       }
     }
   },
-  "moveQualityLevelSoon": "Players at your level aren't available for this card yet: comparing with your opponents.",
+  "moveQualityLevelSoon": "Players at your level aren't available right now: comparing with your opponents.",
   "comparisonNone": "None",
   "comparisonSummaryNone": "no comparison",
   "comparisonHint": "Tap the selected choice to show only you.",
@@ -1937,6 +1937,13 @@
   "@profileBlunderRateAlone": {"placeholders": {"mine": {"type": "String"}}},
   "profileAxisCasesAlone": "Based on {player} situations",
   "@profileAxisCasesAlone": {"placeholders": {"player": {"type": "int"}}},
+  "moveQualityLevelShort": "Level",
+  "moveQualityLevelRing": "Outer ring: players at your level (average)",
+  "moveQualityLevelNoTimeClass": "Pick a time control to compare with players at your level: comparing with your opponents meanwhile.",
+  "moveQualityLevelBase": "Players at your level: {players} players whose median {timeClass} rating over 3 months is between {min} and {max}, over {games} games.",
+  "@moveQualityLevelBase": {"placeholders": {"players": {"type": "int"}, "games": {"type": "int"}, "min": {"type": "int"}, "max": {"type": "int"}, "timeClass": {"type": "String"}}},
+  "moveQualityLevelTooFew": "Players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} with this data so far, {needed} are needed. Comparing with your opponents meanwhile.",
+  "@moveQualityLevelTooFew": {"placeholders": {"players": {"type": "int"}, "needed": {"type": "int"}, "min": {"type": "int"}, "max": {"type": "int"}, "timeClass": {"type": "String"}}},
   "moveQualityTitle": "Move quality",
   "moveQualityIntro": "Your latest games matching the filters, analysed {count} at a time by the Stockfish engine right in your browser.",
   "@moveQualityIntro": {

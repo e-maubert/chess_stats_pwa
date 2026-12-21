@@ -185,6 +185,35 @@ void main() {
     expect(kept.opponentCounts!.total, 3);
   });
 
+  test('niveau : cadence choisie, ou la seule des parties visées', () {
+    final viewModel = MoveQualityViewModel(
+      games,
+      username: 'alice',
+      repository: GameRepository(store: GameStore(newDatabaseFactoryMemory()), source: _Source(games)),
+      timeClassFilter: timeClass,
+      levelRatings: const {'blitz': 1500, 'rapid': 1300},
+    );
+    // Les 15 plus récentes sont toutes en blitz.
+    expect(viewModel.levelTimeClass, 'blitz');
+    expect(viewModel.levelRating, 1500);
+    timeClass.select('rapid');
+    expect(viewModel.levelTimeClass, 'rapid');
+    expect(viewModel.levelRating, 1300);
+    viewModel.dispose();
+
+    // Cadences mêlées, aucune choisie : pas de comparaison de niveau.
+    final mixed = MoveQualityViewModel(
+      [_game(1), _game(2, timeClass: 'rapid')],
+      username: 'alice',
+      repository: GameRepository(store: GameStore(newDatabaseFactoryMemory()), source: _Source(const [])),
+      timeClassFilter: TimeClassViewModel(),
+      levelRatings: const {'blitz': 1500},
+    );
+    expect(mixed.levelTimeClass, isNull);
+    expect(mixed.levelRating, isNull);
+    mixed.dispose();
+  });
+
   test('purge : parties trop anciennes et anciennes règles', () async {
     final key = EvalStore.moveQualityKey('old', white: true);
     final recent = EvalStore.moveQualityKey('recent', white: true);

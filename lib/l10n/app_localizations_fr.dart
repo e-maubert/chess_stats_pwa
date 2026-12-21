@@ -2649,7 +2649,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get moveQualityLevelSoon =>
-      'Joueurs de ton niveau pas encore disponibles pour cette carte : comparaison avec tes adversaires.';
+      'Joueurs de ton niveau indisponibles pour l\'instant : comparaison avec tes adversaires.';
 
   @override
   String get comparisonNone => 'Aucune';
@@ -2678,6 +2678,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String profileAxisCasesAlone(int player) {
     return 'Calculé sur $player situations';
+  }
+
+  @override
+  String get moveQualityLevelShort => 'Niv.';
+
+  @override
+  String get moveQualityLevelRing =>
+      'Anneau extérieur : joueurs de ton niveau (moyenne)';
+
+  @override
+  String get moveQualityLevelNoTimeClass =>
+      'Choisis une cadence pour te comparer aux joueurs de ton niveau : en attendant, comparaison avec tes adversaires.';
+
+  @override
+  String moveQualityLevelBase(
+      int players, int games, int min, int max, String timeClass) {
+    return 'Joueurs de ton niveau : $players joueurs dont la médiane des classements en $timeClass sur 3 mois est entre $min et $max, sur $games parties.';
+  }
+
+  @override
+  String moveQualityLevelTooFew(
+      int players, int needed, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: 'seulement $players joueurs',
+      one: '1 seul joueur',
+      zero: 'aucun joueur',
+    );
+    return 'Joueurs de ton niveau ($min–$max en $timeClass) : $_temp0 avec ces données pour l\'instant, il en faut $needed. En attendant, comparaison avec tes adversaires.';
   }
 
   @override

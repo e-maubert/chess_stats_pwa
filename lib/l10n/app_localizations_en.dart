@@ -2647,7 +2647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveQualityLevelSoon =>
-      'Players at your level aren\'t available for this card yet: comparing with your opponents.';
+      'Players at your level aren\'t available right now: comparing with your opponents.';
 
   @override
   String get comparisonNone => 'None';
@@ -2675,6 +2675,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String profileAxisCasesAlone(int player) {
     return 'Based on $player situations';
+  }
+
+  @override
+  String get moveQualityLevelShort => 'Level';
+
+  @override
+  String get moveQualityLevelRing =>
+      'Outer ring: players at your level (average)';
+
+  @override
+  String get moveQualityLevelNoTimeClass =>
+      'Pick a time control to compare with players at your level: comparing with your opponents meanwhile.';
+
+  @override
+  String moveQualityLevelBase(
+      int players, int games, int min, int max, String timeClass) {
+    return 'Players at your level: $players players whose median $timeClass rating over 3 months is between $min and $max, over $games games.';
+  }
+
+  @override
+  String moveQualityLevelTooFew(
+      int players, int needed, int min, int max, String timeClass) {
+    String _temp0 = intl.Intl.pluralLogic(
+      players,
+      locale: localeName,
+      other: 'only $players players',
+      one: 'only 1 player',
+      zero: 'no players',
+    );
+    return 'Players at your level ($min–$max in $timeClass): $_temp0 with this data so far, $needed are needed. Comparing with your opponents meanwhile.';
   }
 
   @override

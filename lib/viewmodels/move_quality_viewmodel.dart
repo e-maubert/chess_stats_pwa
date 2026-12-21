@@ -9,6 +9,8 @@ import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
 import '../services/position_evaluator.dart';
 import '../services/shared_eval_store.dart';
+import '../services/improvement_scope_service.dart';
+import 'blunder_stats_viewmodel.dart';
 import 'filtered_stats_viewmodel.dart';
 
 /// Carte « Qualité des coups » : les dernières parties qui correspondent aux
@@ -24,6 +26,17 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
 
   final String username;
   final GameAnalysisRunner _runner;
+  final SharedEvalStore? _shared;
+
+  /// Niveau du joueur par cadence : médiane de ses classements sur 3 mois
+  /// (parties classées), comme pour le profil ; base de la comparaison avec
+  /// les joueurs du même niveau.
+  final Map<String, int?> levelRatings;
+
+  /// Qualité des coups des joueurs du même niveau, par cadence et niveau
+  /// (null = base injoignable) ; en cours de chargement dans [_levelLoading].
+  final Map<String, LevelMoveQuality?> _levels = {};
+  final Set<String> _levelLoading = {};
 
   /// Résultat par partie ([EvalStore.moveQualityKey]) ; null = coups
   /// illisibles ou indisponibles.
@@ -51,10 +64,12 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
     SharedEvalStore? shared,
     PositionEvaluator? book,
     ChessEngine Function()? engineFactory,
+    this.levelRatings = const {},
     super.timeClassFilter,
     super.colorFilter,
     super.openingFilter,
-  }) : _runner = GameAnalysisRunner(
+  })  : _shared = shared,
+        _runner = GameAnalysisRunner(
           username: username,
           repository: repository,
           store: store,
@@ -130,6 +145,53 @@ class MoveQualityViewModel extends FilteredStatsViewModel {
   double? get blundersPerGame {
     final games = analysedGames;
     return games == 0 ? null : counts[MoveQuality.blunder] / games;
+  }
+
+  /// Cadence de la comparaison avec les joueurs du même niveau : celle
+  /// choisie, sinon celle de toutes les parties visées si elles en ont une
+  /// seule ; null sinon (cadences mêlées, rien à comparer).
+  String? get levelTimeClass {
+    final chosen = timeClass;
+    if (chosen != null) return chosen;
+    final classes = {for (final game in targets) game.timeClass};
+    return classes.length == 1 ? classes.single : null;
+  }
+
+  /// Niveau du joueur dans [levelTimeClass] ; null si inconnu.
+  int? get levelRating => levelRatings[levelTimeClass];
+
+  String? get _levelKey {
+    final timeClass = levelTimeClass, rating = levelRating;
+    return timeClass == null || rating == null ? null : '$timeClass|$rating';
+  }
+
+  /// Joueurs du même niveau ([BlunderStatsViewModel.levelWidth] points
+  /// autour de [levelRating], dans [levelTimeClass]) : null tant qu'inconnus
+  /// ou sans base. Demandés avec [loadLevel].
+  LevelMoveQuality? get level => _levels[_levelKey];
+
+  /// Joueurs du même niveau en cours de chargement.
+  bool get levelLoading => _levelLoading.contains(_levelKey);
+
+  /// Demande la qualité des coups des joueurs du même niveau (une fois par
+  /// cadence et niveau ; de nouveau après un échec).
+  Future<void> loadLevel() async {
+    final shared = _shared, key = _levelKey, timeClass = levelTimeClass, rating = levelRating;
+    if (shared == null || key == null || timeClass == null || rating == null) return;
+    if (_levels[key] != null || _levelLoading.contains(key)) return;
+    _levelLoading.add(key);
+    final level = await shared.levelMoveQuality(
+      timeClass: timeClass,
+      rating: rating,
+      width: BlunderStatsViewModel.levelWidth,
+      days: ImprovementScopeService.period.days,
+      perPlayer: BlunderStatsViewModel.gameCount,
+      exclude: targets.firstOrNull?.playerId,
+    );
+    _levelLoading.remove(key);
+    if (_disposed) return;
+    _levels[key] = level;
+    _notify();
   }
 
   /// Carte visible : lance l'analyse la première fois seulement (pas après
