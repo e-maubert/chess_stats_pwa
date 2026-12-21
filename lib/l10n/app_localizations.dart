@@ -3449,6 +3449,186 @@ abstract class AppLocalizations {
   String moveQualityLevelTooFew(
       int players, int needed, int min, int max, String timeClass);
 
+  /// No description provided for @qualityTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How your play is evolving'**
+  String get qualityTrendTitle;
+
+  /// No description provided for @qualityTrendIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your accuracy and your opponents\' over the last {weeks} weeks, for the selected filters. Games already analysed are reused; {perWeek} a week are enough to see a trend.'**
+  String qualityTrendIntro(int weeks, int perWeek);
+
+  /// No description provided for @qualityTrendMainTimeClass.
+  ///
+  /// In en, this message translates to:
+  /// **'One time control at a time, since accuracy doesn\'t compare across them: here your most played one ({timeClass}). For another one, pick it in the \"Time control\" filter.'**
+  String qualityTrendMainTimeClass(String timeClass);
+
+  /// No description provided for @qualityTrendNoGames.
+  ///
+  /// In en, this message translates to:
+  /// **'No games for these filters.'**
+  String get qualityTrendNoGames;
+
+  /// No description provided for @qualityTrendLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading games already analysed…'**
+  String get qualityTrendLoading;
+
+  /// No description provided for @qualityTrendYourAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your accuracy'**
+  String get qualityTrendYourAccuracy;
+
+  /// No description provided for @qualityTrendOpponentAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents\' accuracy'**
+  String get qualityTrendOpponentAccuracy;
+
+  /// No description provided for @qualityTrendOpponentRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Their average rating'**
+  String get qualityTrendOpponentRating;
+
+  /// No description provided for @qualityTrendStable.
+  ///
+  /// In en, this message translates to:
+  /// **'stable'**
+  String get qualityTrendStable;
+
+  /// No description provided for @qualityTrendNoTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'not enough weeks'**
+  String get qualityTrendNoTrend;
+
+  /// No description provided for @qualityTrendYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get qualityTrendYou;
+
+  /// No description provided for @qualityTrendOpponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponents'**
+  String get qualityTrendOpponents;
+
+  /// No description provided for @qualityTrendFewGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer than {count} games'**
+  String qualityTrendFewGames(int count);
+
+  /// No description provided for @qualityTrendRatingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents\' average rating'**
+  String get qualityTrendRatingTitle;
+
+  /// No description provided for @qualityTrendWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date} · {games, plural, =1{1 game} other{{games} games}}'**
+  String qualityTrendWeek(String date, int games);
+
+  /// No description provided for @qualityTrendGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{analysed, plural, =1{1 game analysed} other{{analysed} games analysed}} over the period, {reused} of them analysed before.'**
+  String qualityTrendGames(int analysed, int reused);
+
+  /// No description provided for @qualityTrendAnalyse.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse {count, plural, =1{1 game} other{{count} games}} to fill the weeks'**
+  String qualityTrendAnalyse(int count);
+
+  /// No description provided for @qualityTrendPlayerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your play has slipped since the start of the period.'**
+  String get qualityTrendPlayerDown;
+
+  /// No description provided for @qualityTrendPlayerStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your play doesn\'t change clearly over the period.'**
+  String get qualityTrendPlayerStable;
+
+  /// No description provided for @qualityTrendPlayerUp.
+  ///
+  /// In en, this message translates to:
+  /// **'You play better than at the start of the period.'**
+  String get qualityTrendPlayerUp;
+
+  /// No description provided for @qualityTrendOpponentsUpRatingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents play better, but their rating rose too: nothing unusual.'**
+  String get qualityTrendOpponentsUpRatingUp;
+
+  /// No description provided for @qualityTrendOpponentsUpRatingStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents play better at the same rating: they\'re stronger than before.'**
+  String get qualityTrendOpponentsUpRatingStable;
+
+  /// No description provided for @qualityTrendOpponentsUpRatingDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents have a lower rating but play better: at the same rating, they\'re much stronger.'**
+  String get qualityTrendOpponentsUpRatingDown;
+
+  /// No description provided for @qualityTrendOpponentsStableRatingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents have a higher rating but don\'t play better: at the same rating, they\'re a bit weaker.'**
+  String get qualityTrendOpponentsStableRatingUp;
+
+  /// No description provided for @qualityTrendOpponentsStableRatingStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents play as they did at the start of the period, at the same rating.'**
+  String get qualityTrendOpponentsStableRatingStable;
+
+  /// No description provided for @qualityTrendOpponentsStableRatingDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents have a lower rating but play just as well: at the same rating, they\'re stronger than before.'**
+  String get qualityTrendOpponentsStableRatingDown;
+
+  /// No description provided for @qualityTrendOpponentsDownRatingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents have a higher rating but play worse: at the same rating, they\'re much weaker.'**
+  String get qualityTrendOpponentsDownRatingUp;
+
+  /// No description provided for @qualityTrendOpponentsDownRatingStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents play worse at the same rating: they\'re weaker than before.'**
+  String get qualityTrendOpponentsDownRatingStable;
+
+  /// No description provided for @qualityTrendOpponentsDownRatingDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponents play worse, but their rating dropped too: nothing unusual.'**
+  String get qualityTrendOpponentsDownRatingDown;
+
+  /// No description provided for @qualityTrendVerdictUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Games analysed over at least {weeks} weeks are needed to see a trend.'**
+  String qualityTrendVerdictUnknown(int weeks);
+
   /// No description provided for @moveQualityTitle.
   ///
   /// In en, this message translates to:

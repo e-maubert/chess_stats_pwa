@@ -240,7 +240,7 @@ class _Radar extends StatelessWidget {
   static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 44, vertical: 14);
 
   /// Trait des adversaires, un peu estompé pour laisser ressortir le joueur.
-  static Color opponentColor(ColorScheme scheme) => scheme.onSurfaceVariant.withValues(alpha: 0.8);
+  static Color opponentColor(ColorScheme scheme) => AppTheme.opponentLine(scheme);
 
   /// Trait de la référence : adversaires, ou joueurs du même niveau.
   static Color referenceColor(BuildContext context, {required bool byLevel}) =>
