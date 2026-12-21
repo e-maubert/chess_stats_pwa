@@ -2843,15 +2843,9 @@ abstract class AppLocalizations {
   /// No description provided for @profileLevelTooFew.
   ///
   /// In en, this message translates to:
-  /// **'Comparison with players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} in the database so far, {needed} are needed. The line will appear as more games get analysed.'**
+  /// **'Comparison with players at your level ({min}–{max} in {timeClass}): {players, plural, =0{no players} =1{only 1 player} other{only {players} players}} in the database so far, {needed} are needed. Comparing with your opponents meanwhile.'**
   String profileLevelTooFew(
       int players, int needed, int min, int max, String timeClass);
-
-  /// No description provided for @profileAxisLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Players at your level: {score}'**
-  String profileAxisLevel(String score);
 
   /// No description provided for @profileHowLevel.
   ///
@@ -3314,6 +3308,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Outer ring: your opponents in the same games'**
   String get moveQualityOpponentsRing;
+
+  /// No description provided for @comparisonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with'**
+  String get comparisonLabel;
+
+  /// No description provided for @comparisonOpponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponents'**
+  String get comparisonOpponents;
+
+  /// No description provided for @comparisonLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-level players'**
+  String get comparisonLevel;
+
+  /// No description provided for @comparisonSummaryLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'vs same level'**
+  String get comparisonSummaryLevel;
+
+  /// No description provided for @profileIntroLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, blunders, time), compared with the average of players at your level.'**
+  String get profileIntroLevel;
+
+  /// No description provided for @profileLevelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level aren\'t available right now: comparing with your opponents.'**
+  String get profileLevelUnavailable;
+
+  /// No description provided for @profileAxisScoresLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {player} · Players at your level: {opponents}'**
+  String profileAxisScoresLevel(String player, String opponents);
+
+  /// No description provided for @profileBlunderRatesLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {mine} · Players at your level: {theirs}'**
+  String profileBlunderRatesLevel(String mine, String theirs);
+
+  /// No description provided for @profileAxisCasesLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {player} situations for you and {opponents} for players at your level'**
+  String profileAxisCasesLevel(int player, int opponents);
+
+  /// No description provided for @moveQualityLevelSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Players at your level aren\'t available for this card yet: comparing with your opponents.'**
+  String get moveQualityLevelSoon;
+
+  /// No description provided for @comparisonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get comparisonNone;
+
+  /// No description provided for @comparisonSummaryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'no comparison'**
+  String get comparisonSummaryNone;
+
+  /// No description provided for @comparisonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the selected choice to show only you.'**
+  String get comparisonHint;
+
+  /// No description provided for @profileIntroAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score out of 100 for the accuracy of your moves in each phase and in decisive moments (conversion, defence, tactics, blunders, time).'**
+  String get profileIntroAlone;
+
+  /// No description provided for @profileAxisScoreAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {player}'**
+  String profileAxisScoreAlone(String player);
+
+  /// No description provided for @profileBlunderRateAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {mine}'**
+  String profileBlunderRateAlone(String mine);
+
+  /// No description provided for @profileAxisCasesAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {player} situations'**
+  String profileAxisCasesAlone(int player);
 
   /// No description provided for @moveQualityTitle.
   ///

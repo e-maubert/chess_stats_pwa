@@ -69,6 +69,8 @@ class StatsScreen extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => TimeClassViewModel()),
         ChangeNotifierProvider(create: (_) => PlayerColorViewModel()),
         ChangeNotifierProvider(create: (_) => OpeningFilterViewModel()),
+        // « Comparer à » : adversaires par défaut, pour chaque joueur.
+        ChangeNotifierProvider(create: (_) => ComparisonViewModel()),
         // Onglet affiché, et analyse des axes d'amélioration (lancée à la
         // première ouverture de l'onglet).
         ChangeNotifierProvider(create: (_) => StatsTabViewModel(initialTab)),

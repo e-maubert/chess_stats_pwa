@@ -78,3 +78,41 @@ class RatedFilterViewModel extends ChangeNotifier {
   /// Filtre modifié par rapport à sa valeur par défaut.
   bool get isActive => !_ratedOnly;
 }
+
+/// Référence à laquelle les cartes comparent le joueur.
+enum ComparisonTarget {
+  /// Aucune : le joueur seul.
+  none,
+
+  /// Ses adversaires dans les mêmes parties (par défaut).
+  opponents,
+
+  /// Les joueurs de la base partagée du même niveau que lui.
+  level,
+}
+
+/// Section « Comparer à » du panneau des filtres : ce n'est pas un filtre
+/// (les parties restent les mêmes), mais la référence affichée à côté du
+/// joueur dans les cartes qui comparent (profil, qualité des coups). Comme
+/// les filtres, remise à sa valeur par défaut pour chaque joueur consulté.
+class ComparisonViewModel extends ChangeNotifier {
+  ComparisonTarget _target = ComparisonTarget.opponents;
+
+  ComparisonTarget get target => _target;
+
+  void select(ComparisonTarget target) {
+    if (target == _target) return;
+    _target = target;
+    notifyListeners();
+  }
+
+  /// Choix touché dans le panneau : le sélectionne, ou le désélectionne
+  /// (aucune comparaison) s'il l'était déjà.
+  void toggle(ComparisonTarget target) => select(target == _target ? ComparisonTarget.none : target);
+
+  /// Retour à la valeur par défaut (les adversaires).
+  void reset() => select(ComparisonTarget.opponents);
+
+  /// Modifié par rapport à la valeur par défaut.
+  bool get isActive => _target != ComparisonTarget.opponents;
+}

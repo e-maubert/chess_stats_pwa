@@ -55,7 +55,12 @@ class MoveQualityCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final targets = viewModel.targets;
     final counts = viewModel.counts;
-    final opponents = viewModel.opponentCounts;
+    // « Comparer à » : aucune comparaison = le joueur seul, sans anneau des
+    // adversaires. Joueurs du même niveau : pas encore de données pour cette
+    // carte, l'anneau des adversaires reste en attendant.
+    final target = context.watch<ComparisonViewModel?>()?.target;
+    final wantsLevel = target == ComparisonTarget.level;
+    final opponents = target == ComparisonTarget.none ? MoveQualityCounts.empty : viewModel.opponentCounts;
     final view = context.watch<MoveQualityViewViewModel>().view;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,6 +83,10 @@ class MoveQualityCard extends StatelessWidget {
             _viewSelector(context, l10n),
             const SizedBox(height: 16),
             _ring(context, _entries(view, counts, opponents, l10n), counts.total, opponents.total, l10n),
+            if (wantsLevel) ...[
+              const SizedBox(height: 12),
+              Text(l10n.moveQualityLevelSoon, style: muted),
+            ],
             if (view == MoveQualityView.simple && viewModel.blundersPerGame != null) ...[
               const SizedBox(height: 12),
               Center(
