@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/accuracy_profile.dart';
+import '../models/move_quality.dart';
 import 'move_classification_service.dart';
 import 'player_profile_service.dart';
 import 'supabase_rpc.dart';
@@ -161,6 +162,27 @@ class SharedEvalStore {
     };
   }
 
+  /// Nombres de coups [counts] par qualité dans la forme de la table (voir
+  /// 005_level_move_quality.sql).
+  static Map<String, Object> encodeQualities(MoveQualityCounts counts) => {
+        'v': MoveClassificationService.version,
+        'q': [for (final quality in MoveQuality.values) counts[quality]],
+      };
+
+  /// Qualités [stored] (relues dans la table) comparées à [counts] : true
+  /// si identiques, false si différentes, null si [stored] est d'une autre
+  /// version des règles (ni à vérifier ni à signaler) ou absente.
+  static bool? sameQualities(Object? stored, MoveQualityCounts counts) {
+    if (stored is! Map || stored['v'] != MoveClassificationService.version) return null;
+    final kept = stored['q'];
+    final expected = encodeQualities(counts)['q']! as List<int>;
+    if (kept is! List || kept.length != expected.length) return false;
+    for (var i = 0; i < expected.length; i++) {
+      if (kept[i] != expected[i]) return false;
+    }
+    return true;
+  }
+
   /// [stored] (relu dans la table) correspond-il à [expected]
   /// ([encodeStats]) ? Les sommes, arrondies, à 0,05 près.
   static bool sameStats(Object? stored, Map<String, Object> expected) {
@@ -183,12 +205,12 @@ class SharedEvalStore {
 
   /// (identifiant de partie, camp 'w' / 'b') → joueur et composantes
   /// gardées, pour les parties [gameIds] analysées avec [engine].
-  Future<Map<(String, String), ({String playerId, Object? stats})>> loadScores(
+  Future<Map<(String, String), KeptScore>> loadScores(
     Iterable<String> gameIds,
     String engine,
   ) async {
     final ids = gameIds.toSet().toList();
-    final result = <(String, String), ({String playerId, Object? stats})>{};
+    final result = <(String, String), KeptScore>{};
     for (var start = 0; start < ids.length; start += scoresBatchSize) {
       final batch = ids.sublist(start, (start + scoresBatchSize).clamp(0, ids.length));
       try {
@@ -201,7 +223,7 @@ class SharedEvalStore {
         for (final row in (jsonDecode(response.body) as List).whereType<Map>()) {
           final id = row['game_id'], color = row['color'], player = row['player_id'];
           if (id is String && color is String && player is String) {
-            result[(id, color)] = (playerId: player, stats: row['stats']);
+            result[(id, color)] = (playerId: player, stats: row['stats'], qualities: row['qualities']);
           }
         }
       } catch (_) {
@@ -266,7 +288,76 @@ class SharedEvalStore {
       return null;
     }
   }
+
+  /// Qualité des coups additionnée des parties classées des joueurs de la
+  /// base du même niveau ([LevelMoveQuality]), mêmes règles que
+  /// [levelProfile] ; null si la base (ou sa fonction) ne répond pas.
+  Future<LevelMoveQuality?> levelMoveQuality({
+    required String timeClass,
+    required int rating,
+    required int width,
+    required int days,
+    required int perPlayer,
+    String? exclude,
+  }) async {
+    try {
+      final response = await _rpc.call('level_move_quality', {
+        'time_class': timeClass,
+        'version': PlayerProfileService.statsVersion,
+        'quality_version': MoveClassificationService.version,
+        'rating': rating,
+        'width': width,
+        'days': days,
+        'per_player': perPlayer,
+        if (exclude != null) 'exclude': exclude,
+      });
+      if (response.statusCode != 200) return null;
+      final rows = jsonDecode(response.body);
+      return rows is List && rows.isNotEmpty ? LevelMoveQuality.fromJson(rows.first) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 }
+
+/// Qualité des coups des joueurs de la base du même niveau : leur nombre,
+/// celui de leurs parties et les coups additionnés par qualité.
+class LevelMoveQuality {
+  final int players;
+  final int games;
+  final MoveQualityCounts counts;
+
+  const LevelMoveQuality(this.players, this.games, this.counts);
+
+  /// Ligne de la fonction `level_move_quality` ; null si illisible.
+  static LevelMoveQuality? fromJson(Object? json) {
+    if (json is! Map) return null;
+    int? read(Object? value) => switch (value) {
+          final num value => value.toInt(),
+          final String value => int.tryParse(value),
+          _ => null,
+        };
+    final players = read(json['players']), games = read(json['games']);
+    final counts = json['counts'];
+    if (players == null || games == null || counts is! List || counts.length != MoveQuality.values.length) {
+      return null;
+    }
+    final values = [for (final value in counts) read(value)];
+    if (values.contains(null)) return null;
+    return LevelMoveQuality(
+      players,
+      games,
+      MoveQualityCounts({
+        for (final (index, quality) in MoveQuality.values.indexed)
+          if (values[index]! > 0) quality: values[index]!,
+      }),
+    );
+  }
+}
+
+/// Ligne de `game_scores` relue pour vérification : joueur, composantes et
+/// qualités (null si absentes).
+typedef KeptScore = ({String playerId, Object? stats, Object? qualities});
 
 /// Joueurs de la base du même niveau : leur nombre, celui de leurs parties
 /// et leurs composantes additionnées.
@@ -339,6 +430,9 @@ class ScoreRow {
   final DateTime playedOn;
   final SideStats stats;
 
+  /// Nombre de coups du camp par qualité ; null si inconnu.
+  final MoveQualityCounts? qualities;
+
   const ScoreRow({
     required this.gameId,
     required this.engine,
@@ -349,6 +443,7 @@ class ScoreRow {
     required this.rated,
     required this.playedOn,
     required this.stats,
+    this.qualities,
   });
 
   /// Cadences gardées dans la table.
@@ -368,6 +463,7 @@ class ScoreRow {
       'rated': rated,
       'played_on': '${day.year}-${two(day.month)}-${two(day.day)}',
       'stats': SharedEvalStore.encodeStats(stats),
+      if (qualities case final qualities?) 'qualities': SharedEvalStore.encodeQualities(qualities),
     };
   }
 }

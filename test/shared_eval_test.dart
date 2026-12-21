@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:chess_stats_pwa/models/blunder.dart';
 import 'package:chess_stats_pwa/models/country_game.dart';
+import 'package:chess_stats_pwa/models/move_quality.dart';
 import 'package:chess_stats_pwa/models/year_month.dart';
 import 'package:chess_stats_pwa/services/chess_engine.dart';
 import 'package:chess_stats_pwa/services/eval_store.dart';
@@ -232,6 +233,13 @@ void main() {
       ]);
       expect(rows.first['played_on'], '2026-11-05');
       expect(rows.first['time_class'], 'blitz');
+      // Qualité des coups de chaque camp : 2 coups des blancs, 1 des noirs.
+      for (final (row, moves) in [(rows.first, 2), (rows.last, 1)]) {
+        final qualities = row['qualities'] as Map;
+        expect(qualities['v'], MoveClassificationService.version);
+        expect((qualities['q'] as List).length, MoveQuality.values.length);
+        expect((qualities['q'] as List).cast<int>().fold<int>(0, (sum, count) => sum + count), moves);
+      }
     });
 
     test('analyse relue et vérifiée : 2 positions seulement, rien de renvoyé', () async {
@@ -254,7 +262,13 @@ void main() {
       bodies.clear();
       return [
         for (final row in rows)
-          {'game_id': row['game_id'], 'color': row['color'], 'player_id': row['player_id'], 'stats': row['stats']}
+          {
+            'game_id': row['game_id'],
+            'color': row['color'],
+            'player_id': row['player_id'],
+            'stats': row['stats'],
+            'qualities': row['qualities'],
+          }
       ];
     }
 
@@ -271,6 +285,34 @@ void main() {
       expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
       expect(calls, ['get_game_evals', 'get_game_scores', 'report_game_score']);
       expect(bodies.last, {'game_id': 'live/123456789', 'engine': 'sf19-lite/100ms/d18', 'version': 1, 'color': 'w'});
+    });
+
+    test("lignes d'avant les qualités : renvoyées pour les compléter", () async {
+      final rows = await expectedRows();
+      for (final row in rows) {
+        row['qualities'] = null;
+      }
+      expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
+      expect(calls, ['get_game_evals', 'get_game_scores', 'save_game_scores']);
+      expect([for (final row in bodies.last['entries'] as List) row['qualities']], everyElement(isNotNull));
+    });
+
+    test('qualités gardées différentes : signalées', () async {
+      final rows = await expectedRows();
+      final qualities = Map<String, Object?>.from(rows.first['qualities'] as Map);
+      qualities['q'] = [for (final _ in MoveQuality.values) 0];
+      rows.first['qualities'] = qualities;
+      expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
+      expect(calls, ['get_game_evals', 'get_game_scores', 'report_game_score']);
+    });
+
+    test("qualités d'une autre version des règles : ni envoi ni signalement", () async {
+      final rows = await expectedRows();
+      for (final row in rows) {
+        row['qualities'] = {'v': MoveClassificationService.version + 1, 'q': <int>[]};
+      }
+      expect(await run(shared(_enginePositions(), scores: rows)), isNotNull);
+      expect(calls, ['get_game_evals', 'get_game_scores']);
     });
   });
 
@@ -319,6 +361,60 @@ void main() {
         'per_player': 30,
         'exclude': _alice,
       });
+    });
+
+    test('lit la ligne de level_move_quality', () {
+      final level = LevelMoveQuality.fromJson({
+        'players': 11,
+        'games': '250',
+        'counts': [5, 0, 3, 2, 400, 100, 60, 30, 10, 5, 8],
+      })!;
+      expect(level.players, 11);
+      expect(level.games, 250);
+      expect(level.counts.total, 623);
+      expect(level.counts[MoveQuality.blunder], 8);
+      expect(level.counts[MoveQuality.genius], 0);
+      expect(LevelMoveQuality.fromJson({'players': 1, 'games': 1, 'counts': [1, 2]}), isNull);
+    });
+
+    test('appelle level_move_quality avec le niveau demandé', () async {
+      Map<String, dynamic>? sent;
+      final store = SharedEvalStore(
+        url: 'https://example.supabase.co',
+        key: 'key',
+        client: MockClient((request) async {
+          expect(request.url.path, '/rest/v1/rpc/level_move_quality');
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+              jsonEncode([
+                {'players': 12, 'games': 40, 'counts': List.filled(11, 1)}
+              ]),
+              200);
+        }),
+      );
+      final level = await store.levelMoveQuality(
+          timeClass: 'rapid', rating: 1200, width: 150, days: 90, perPlayer: 30, exclude: _alice);
+      expect(level?.counts.total, 11);
+      expect(sent, {
+        'time_class': 'rapid',
+        'version': PlayerProfileService.statsVersion,
+        'quality_version': MoveClassificationService.version,
+        'rating': 1200,
+        'width': 150,
+        'days': 90,
+        'per_player': 30,
+        'exclude': _alice,
+      });
+    });
+
+    test('base injoignable : null', () async {
+      final store = SharedEvalStore(
+        url: 'https://example.supabase.co',
+        key: 'key',
+        client: MockClient((request) async => http.Response('', 404)),
+      );
+      expect(
+          await store.levelMoveQuality(timeClass: 'blitz', rating: 1500, width: 150, days: 90, perPlayer: 30), isNull);
     });
   });
 }

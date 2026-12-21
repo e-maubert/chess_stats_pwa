@@ -81,6 +81,11 @@ class GameReplay {
 /// - Sinon, selon la perte : Très bon, Correct, Imprécis, Erreur, Gaffe.
 /// Un coup forcé (un seul coup légal) n'est pas classé.
 class MoveClassificationService {
+  /// Version des règles de classement : les nombres de coups par qualité
+  /// partagés (game_scores.qualities) n'en mélangent pas deux. À
+  /// incrémenter si un seuil ou une règle change.
+  static const int version = 1;
+
   static const double perfectLoss = 1;
   static const double veryGoodLoss = 2;
   static const double decentLoss = 5;

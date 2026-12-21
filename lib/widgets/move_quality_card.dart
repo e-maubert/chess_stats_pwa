@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chess_stats_pwa/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,10 @@ import '../services/move_quality_view_preference_service.dart';
 import '../services/position_evaluator.dart';
 import '../services/shared_eval_store.dart';
 import '../theme/app_theme.dart';
+import 'stats_filter_selectors.dart';
+import '../viewmodels/blunder_stats_viewmodel.dart';
+import '../services/player_profile_service.dart';
+import '../services/improvement_scope_service.dart';
 import '../viewmodels/move_quality_view_viewmodel.dart';
 import '../viewmodels/move_quality_viewmodel.dart';
 import '../viewmodels/player_games_viewmodel.dart';
@@ -43,10 +49,45 @@ class MoveQualityCard extends StatelessWidget {
           timeClassFilter: context.read<TimeClassViewModel>(),
           colorFilter: context.read<PlayerColorViewModel>(),
           openingFilter: context.read<OpeningFilterViewModel>(),
+          levelRatings: _levelRatings(context),
         ),
         child: Consumer<MoveQualityViewModel>(builder: _content),
       ),
     );
+  }
+
+  /// Niveau du joueur par cadence : médiane de ses classements sur 3 mois
+  /// en parties classées, comme pour le profil (BlunderStatsViewModel).
+  static Map<String, int?> _levelRatings(BuildContext context) {
+    final games = ImprovementScopeService.periodGames(
+      context.read<PlayerGamesViewModel>().games ?? const [],
+      context.read<GameRepository>().now,
+    );
+    return {
+      for (final timeClass in ScoreRow.timeClasses)
+        timeClass: PlayerProfileService.medianRating([
+          for (final game in games)
+            if (game.timeClass == timeClass) game.rating
+        ]),
+    };
+  }
+
+  /// Ligne sous l'anneau quand les joueurs du même niveau sont choisis :
+  /// qui sont-ils, ou pourquoi la comparaison se fait encore avec les
+  /// adversaires ; null pendant le chargement.
+  static String? _levelNote(MoveQualityViewModel viewModel, bool byLevel, AppLocalizations l10n) {
+    final timeClass = viewModel.levelTimeClass, rating = viewModel.levelRating, level = viewModel.level;
+    if (timeClass == null) return l10n.moveQualityLevelNoTimeClass;
+    if (rating == null) return l10n.moveQualityLevelSoon;
+    if (level == null) return viewModel.levelLoading ? null : l10n.moveQualityLevelSoon;
+    const width = BlunderStatsViewModel.levelWidth;
+    // En milieu de phrase : « en blitz ».
+    final cadence =
+        (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n)).toLowerCase();
+    return byLevel
+        ? l10n.moveQualityLevelBase(level.players, level.games, rating - width, rating + width, cadence)
+        : l10n.moveQualityLevelTooFew(
+            level.players, BlunderStatsViewModel.minLevelPlayers, rating - width, rating + width, cadence);
   }
 
   Widget _content(BuildContext context, MoveQualityViewModel viewModel, Widget? child) {
@@ -55,12 +96,21 @@ class MoveQualityCard extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final targets = viewModel.targets;
     final counts = viewModel.counts;
-    // « Comparer à » : aucune comparaison = le joueur seul, sans anneau des
-    // adversaires. Joueurs du même niveau : pas encore de données pour cette
-    // carte, l'anneau des adversaires reste en attendant.
+    // « Comparer à » : aucune comparaison = le joueur seul, sans anneau
+    // extérieur. Joueurs du même niveau : leur anneau s'ils sont assez
+    // nombreux, sinon celui des adversaires en attendant.
     final target = context.watch<ComparisonViewModel?>()?.target;
     final wantsLevel = target == ComparisonTarget.level;
-    final opponents = target == ComparisonTarget.none ? MoveQualityCounts.empty : viewModel.opponentCounts;
+    if (wantsLevel) unawaited(viewModel.loadLevel());
+    final level = viewModel.level;
+    final byLevel =
+        wantsLevel && level != null && level.players >= BlunderStatsViewModel.minLevelPlayers && level.counts.total > 0;
+    final opponents = switch (target) {
+      ComparisonTarget.none => MoveQualityCounts.empty,
+      _ when byLevel => level.counts,
+      _ => viewModel.opponentCounts,
+    };
+    final levelNote = wantsLevel ? _levelNote(viewModel, byLevel, l10n) : null;
     final view = context.watch<MoveQualityViewViewModel>().view;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,10 +132,11 @@ class MoveQualityCard extends StatelessWidget {
           if (counts.total > 0) ...[
             _viewSelector(context, l10n),
             const SizedBox(height: 16),
-            _ring(context, _entries(view, counts, opponents, l10n), counts.total, opponents.total, l10n),
-            if (wantsLevel) ...[
+            _ring(context, _entries(view, counts, opponents, l10n), counts.total, opponents.total, l10n,
+                byLevel: byLevel),
+            if (levelNote != null) ...[
               const SizedBox(height: 12),
-              Text(l10n.moveQualityLevelSoon, style: muted),
+              Text(levelNote, style: muted),
             ],
             if (view == MoveQualityView.simple && viewModel.blundersPerGame != null) ...[
               const SizedBox(height: 12),
@@ -227,8 +278,9 @@ class MoveQualityCard extends StatelessWidget {
     List<_Entry> entries,
     int total,
     int opponentTotal,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    bool byLevel = false,
+  }) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final muted = textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
@@ -307,7 +359,7 @@ class MoveQualityCard extends StatelessWidget {
             label: const SizedBox(),
             count: const SizedBox(),
             mine: right(l10n.profileYou, muted),
-            theirs: right(l10n.moveQualityOpponentsShort, muted),
+            theirs: right(byLevel ? l10n.moveQualityLevelShort : l10n.moveQualityOpponentsShort, muted),
           ),
         for (final entry in entries)
           row(
@@ -330,12 +382,16 @@ class MoveQualityCard extends StatelessWidget {
                 width: 14,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: AppTheme.opponentRingOpacity),
+                  color: byLevel
+                      ? AppTheme.levelLine(context)
+                      : theme.colorScheme.onSurfaceVariant.withValues(alpha: AppTheme.opponentRingOpacity),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(l10n.moveQualityOpponentsRing, style: muted),
+              Flexible(
+                child: Text(byLevel ? l10n.moveQualityLevelRing : l10n.moveQualityOpponentsRing, style: muted),
+              ),
             ],
           ),
         ],

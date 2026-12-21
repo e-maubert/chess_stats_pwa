@@ -3,6 +3,7 @@ import 'dart:async';
 import '../models/accuracy_profile.dart';
 import '../models/blunder.dart';
 import '../models/country_game.dart';
+import '../models/move_quality.dart';
 import 'chess_engine.dart';
 import 'eval_store.dart';
 import 'game_move_analyzer.dart';
@@ -55,10 +56,18 @@ class GameAnalysisRunner {
       EvalStore.moveQualityKey(GameStoragePolicy.identity(game), white: game.playerColor == 'white');
 
   /// Lignes `game_scores` des deux camps de [game] (identifiant [gameId],
-  /// analysée avec [engine]) d'après [accuracy] ; seulement les camps dont
-  /// on connaît l'identifiant chess.com, pour une cadence et une date
-  /// connues.
-  static List<ScoreRow> scoreRows(CountryGame game, String gameId, String engine, GameAccuracy accuracy) {
+  /// analysée avec [engine]) d'après [accuracy] et les nombres de coups par
+  /// qualité de chaque camp ([playerQualities], [opponentQualities], null si
+  /// inconnus) ; seulement les camps dont on connaît l'identifiant
+  /// chess.com, pour une cadence et une date connues.
+  static List<ScoreRow> scoreRows(
+    CountryGame game,
+    String gameId,
+    String engine,
+    GameAccuracy accuracy, {
+    MoveQualityCounts? playerQualities,
+    MoveQualityCounts? opponentQualities,
+  }) {
     final end = game.endTime;
     final evals = accuracy.evals;
     if (end == null || evals == null || !ScoreRow.timeClasses.contains(game.timeClass)) return const [];
@@ -84,6 +93,7 @@ class GameAnalysisRunner {
             result: player ? game.result : PlayerProfileService.opponentResult(game.result),
           ),
         ),
+        qualities: player ? playerQualities : opponentQualities,
       );
     }
 
@@ -135,7 +145,7 @@ class GameAnalysisRunner {
     if (cancelled()) return;
     // Composantes déjà gardées des parties relues, à vérifier.
     final sharedScores = sharedPositions.isEmpty
-        ? const <(String, String), ({String playerId, Object? stats})>{}
+        ? const <(String, String), KeptScore>{}
         : await shared!.loadScores(sharedPositions.keys, engine.id);
     if (cancelled()) return;
     final analyzer = GameMoveAnalyzer(engine, book: _book);
@@ -177,16 +187,29 @@ class GameAnalysisRunner {
       await _store?.putMoveAnalysis(key(game), analysis, end: game.endTime);
       final accuracy = analysis.accuracy;
       if (shared != null && gameId != null && accuracy != null) {
-        final rows = scoreRows(game, gameId, engine.id, accuracy);
+        final rows = scoreRows(
+          game,
+          gameId,
+          engine.id,
+          accuracy,
+          playerQualities: analysis.counts,
+          opponentQualities: analysis.opponentCounts,
+        );
         if (fromShared) {
           final missing = <ScoreRow>[];
           for (final row in rows) {
             final kept = sharedScores[(gameId, row.color)];
+            final qualities = row.qualities;
+            final sameQualities = qualities == null ? null : SharedEvalStore.sameQualities(kept?.qualities, qualities);
             if (kept == null) {
               missing.add(row);
             } else if (kept.playerId != row.playerId ||
-                !SharedEvalStore.sameStats(kept.stats, SharedEvalStore.encodeStats(row.stats))) {
+                !SharedEvalStore.sameStats(kept.stats, SharedEvalStore.encodeStats(row.stats)) ||
+                sameQualities == false) {
               unawaited(shared.reportScore(gameId, engine.id, row.color));
+            } else if (qualities != null && kept.qualities == null) {
+              // Ligne d'avant les qualités : renvoyée pour les compléter.
+              missing.add(row);
             }
           }
           unawaited(shared.saveScores(missing));
