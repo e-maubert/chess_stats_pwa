@@ -2173,6 +2173,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like';
 
   @override
+  String get changelogV1210 =>
+      'New \"How your play is evolving\" card: your accuracy and your opponents\', week after week\nNew \"Draws\" card: how they come about\nLosses avoided or wins missed? Your draws at a glance\nAborted games no longer count as draws';
+
+  @override
   String get changelogV1200 =>
       'Compare yourself with players at your level in \"Your profile\" and \"Move quality\"\nNew \"Compare with\" filter: your opponents, players at your level, or just you\n\"Move quality\": the comparison\'s average as a ring around yours\nA single comparison curve on the radar, easier to read';
 

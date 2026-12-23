@@ -2166,6 +2166,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nouvelle carte « Qualité des coups » : chacun de tes coups classé, de Génial à Gaffe\nL\'analyse se lance toute seule, directement dans ton navigateur\nAnalyse davantage de parties quand tu le souhaites';
 
   @override
+  String get changelogV1210 =>
+      'Nouvelle carte « Évolution de ta qualité de jeu » : ta précision et celle de tes adversaires, semaine après semaine\nNouvelle carte « Parties nulles » : comment elles se terminent\nDéfaites évitées ou victoires manquées ? Le bilan de tes nulles\nLes parties annulées ne comptent plus comme des nulles';
+
+  @override
   String get changelogV1200 =>
       'Compare-toi aux joueurs de ton niveau sur « Ton profil » et « Qualité des coups »\nNouveau filtre « Comparer à » : tes adversaires, les joueurs de ton niveau, ou toi seul\n« Qualité des coups » : la moyenne de la comparaison en anneau autour du tien\nUne seule courbe de comparaison sur le radar, plus facile à lire';
 
