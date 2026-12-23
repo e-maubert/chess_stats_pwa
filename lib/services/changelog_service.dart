@@ -22,6 +22,7 @@ class ChangelogEntry {
 /// (clé `changelogV<version sans points>`) dans chaque fichier `.arb`.
 class ChangelogService {
   static final List<ChangelogEntry> entries = [
+    ChangelogEntry('1.22.0', DateTime(2026, 12, 23), (l10n) => l10n.changelogV1220),
     ChangelogEntry('1.21.0', DateTime(2026, 12, 23), (l10n) => l10n.changelogV1210),
     ChangelogEntry('1.20.0', DateTime(2026, 12, 21), (l10n) => l10n.changelogV1200),
     ChangelogEntry('1.19.0', DateTime(2026, 12, 15), (l10n) => l10n.changelogV1190),

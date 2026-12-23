@@ -2689,6 +2689,12 @@ abstract class AppLocalizations {
   /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
   String get changelogV1150;
 
+  /// No description provided for @changelogV1220.
+  ///
+  /// In en, this message translates to:
+  /// **'New \"Your priorities\" card in \"Improvement areas\": personalised advice, most important first\nAn opening that works less well for you? The app shows you where to start\n\"Your goal\": the next Elo milestone to reach, and how to get there\nYour accuracy compared with players stronger than you'**
+  String get changelogV1220;
+
   /// No description provided for @changelogV1210.
   ///
   /// In en, this message translates to:
