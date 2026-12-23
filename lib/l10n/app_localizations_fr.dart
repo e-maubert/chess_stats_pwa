@@ -2166,6 +2166,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nouvelle carte « Qualité des coups » : chacun de tes coups classé, de Génial à Gaffe\nL\'analyse se lance toute seule, directement dans ton navigateur\nAnalyse davantage de parties quand tu le souhaites';
 
   @override
+  String get changelogV1220 =>
+      'Nouvelle carte « Tes priorités » dans « Axes d\'amélioration » : tes conseils personnalisés, du plus important au moins important\nUne ouverture qui te réussit moins ? L\'app te montre par où commencer\n« Ton objectif » : le prochain palier d\'Elo à atteindre, et comment y arriver\nTa précision comparée à celle de joueurs plus forts que toi';
+
+  @override
   String get changelogV1210 =>
       'Nouvelle carte « Évolution de ta qualité de jeu » : ta précision et celle de tes adversaires, semaine après semaine\nNouvelle carte « Parties nulles » : comment elles se terminent\nDéfaites évitées ou victoires manquées ? Le bilan de tes nulles\nLes parties annulées ne comptent plus comme des nulles';
 
