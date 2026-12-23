@@ -6,6 +6,7 @@ import '../services/layout_service.dart';
 import 'app_footer.dart';
 import 'color_stats_card.dart';
 import 'country_stats_card.dart';
+import 'draw_stats_card.dart';
 import 'game_phase_card.dart';
 import 'move_quality_card.dart';
 import 'quality_trend_card.dart';
@@ -54,7 +55,7 @@ class _StatsDisplayState extends State<StatsDisplay> {
   // Une clé par carte : en passant d'une à deux colonnes (fenêtre
   // redimensionnée), chaque carte est déplacée sans être recréée et garde
   // ses filtres et son tri.
-  final List<GlobalKey> _cardKeys = List.generate(11, (_) => GlobalKey());
+  final List<GlobalKey> _cardKeys = List.generate(12, (_) => GlobalKey());
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +65,11 @@ class _StatsDisplayState extends State<StatsDisplay> {
     final groups = <List<Widget>>[
       [ColorStatsCard(key: _cardKeys[0], games: games)],
       [RatingHistoryCard(key: _cardKeys[1], games: games, starts: widget.ratingStarts)],
-      [TimeManagementCard(key: _cardKeys[3], games: games)],
+      [
+        TimeManagementCard(key: _cardKeys[3], games: games),
+        // Sans aucune nulle sur la période, la carte n'aurait rien à dire.
+        if (games.any((game) => game.result == 'draw')) DrawStatsCard(key: _cardKeys[11], games: games),
+      ],
       [GamePhaseCard(key: _cardKeys[7], games: widget.phaseGames, progress: widget.phaseProgress)],
       [
         MoveQualityCard(key: _cardKeys[9], games: games),

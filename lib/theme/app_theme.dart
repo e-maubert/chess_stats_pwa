@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/move_quality.dart';
+import '../services/draw_outcome_service.dart';
+import '../services/draw_stats_service.dart';
 
 /// Thèmes clair et sombre de l'app, à partir de la même couleur de base.
 class AppTheme {
@@ -225,6 +227,32 @@ class AppTheme {
   };
 
   static Color moveQualityGroupColor(MoveQualityGroup group) => _moveQualityGroupColors[group]!;
+
+  /// Carte « Parties nulles » : une couleur par raison (barre et pastilles),
+  /// mêmes teintes dans les deux thèmes. Ni vert ni rouge, gardés pour le
+  /// bilan ([drawOutcomeColor]) : une raison n'est ni bonne ni mauvaise.
+  static const Map<DrawCause, Color> _drawCauseColors = {
+    DrawCause.repetition: Color(0xFF4F86D9),
+    DrawCause.agreement: Color(0xFF5BB8D6),
+    DrawCause.stalemate: Color(0xFF9B6BD6),
+    DrawCause.playerOutOfTime: Color(0xFFE59A5C),
+    DrawCause.opponentOutOfTime: Color(0xFFD07FBF),
+    DrawCause.insufficientMaterial: Color(0xFFA88865),
+    DrawCause.fiftyMoves: Color(0xFFD9B84A),
+    DrawCause.other: Color(0xFF8C8C8C),
+  };
+
+  static Color drawCauseColor(DrawCause cause) => _drawCauseColors[cause]!;
+
+  /// Bilan des nulles : vert pour une défaite évitée, gris équilibrée, rouge
+  /// pour une victoire manquée (lisibles sur les deux thèmes).
+  static const Map<DrawOutcome, Color> _drawOutcomeColors = {
+    DrawOutcome.defeatAvoided: Color(0xFF43A35A),
+    DrawOutcome.balanced: Color(0xFF8C9AA5),
+    DrawOutcome.winMissed: Color(0xFFD32F2F),
+  };
+
+  static Color drawOutcomeColor(DrawOutcome outcome) => _drawOutcomeColors[outcome]!;
 
   /// Flèches sur l'échiquier (fixes : l'échiquier a les mêmes couleurs dans
   /// les deux thèmes) : coup du joueur à corriger, réponse de l'adversaire,

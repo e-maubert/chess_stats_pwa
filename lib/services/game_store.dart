@@ -47,7 +47,10 @@ class GameStore {
   ///     (`opponentRating`), pour les statistiques par niveau.
   /// 8 : variantes (Chess960…) écartées au téléchargement ; celles déjà
   ///     stockées doivent disparaître.
-  static const int schemaVersion = 8;
+  /// 9 : raison des parties nulles (`drawCause`) ; parties annulées écartées
+  ///     au téléchargement.
+  /// 10 : position à évaluer pour juger une nulle (`drawPosition`).
+  static const int schemaVersion = 10;
   static const String defaultName = 'chess_stats_games.db';
 
   final DatabaseFactory _factory;

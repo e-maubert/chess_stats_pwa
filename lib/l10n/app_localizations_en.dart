@@ -173,6 +173,96 @@ class AppLocalizationsEn extends AppLocalizations {
       'Significant gap: more than 10% of the initial time';
 
   @override
+  String get drawStats => 'Draws';
+
+  @override
+  String get noDrawData => 'No draws with these filters';
+
+  @override
+  String drawTotal(int draws, int games, String percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      draws,
+      locale: localeName,
+      other: '$draws draws',
+      one: '1 draw',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return '$_temp0 out of $_temp1 ($percent)';
+  }
+
+  @override
+  String get drawRepetition => 'Repetition';
+
+  @override
+  String get drawAgreement => 'Mutual agreement';
+
+  @override
+  String get drawStalemate => 'Stalemate';
+
+  @override
+  String get drawPlayerOutOfTime =>
+      'Out of time, but the opponent could no longer checkmate';
+
+  @override
+  String get drawOpponentOutOfTime =>
+      'Opponent out of time, but no material left to checkmate them';
+
+  @override
+  String get drawWinMissed => 'Wins missed';
+
+  @override
+  String get drawDefeatAvoided => 'Losses avoided';
+
+  @override
+  String get drawBalanced => 'Balanced draws';
+
+  @override
+  String get drawCausesTitle => 'Reasons';
+
+  @override
+  String get drawBalanceTitle => 'Good or bad news';
+
+  @override
+  String get drawBalanceNote =>
+      'Based on the position at the end of the game: winning from 75% winning chances, losing at 25% or less.';
+
+  @override
+  String drawBalancePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count draws left to assess…',
+      one: '1 draw left to assess…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drawBalanceUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count draws could not be assessed',
+      one: '1 draw could not be assessed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get drawInsufficientMaterial => 'Insufficient material on both sides';
+
+  @override
+  String get drawFiftyMoves => '50-move rule';
+
+  @override
+  String get drawOther => 'Other reason';
+
+  @override
   String get countryUnknown => 'Unknown country';
 
   @override
