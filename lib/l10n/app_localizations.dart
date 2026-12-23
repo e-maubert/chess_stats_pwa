@@ -2689,6 +2689,12 @@ abstract class AppLocalizations {
   /// **'New “Move quality” card: each of your moves rated, from Genius to Blunder\nThe analysis starts on its own and runs right in your browser\nAnalyse more of your games whenever you like'**
   String get changelogV1150;
 
+  /// No description provided for @changelogV1210.
+  ///
+  /// In en, this message translates to:
+  /// **'New \"How your play is evolving\" card: your accuracy and your opponents\', week after week\nNew \"Draws\" card: how they come about\nLosses avoided or wins missed? Your draws at a glance\nAborted games no longer count as draws'**
+  String get changelogV1210;
+
   /// No description provided for @changelogV1200.
   ///
   /// In en, this message translates to:
