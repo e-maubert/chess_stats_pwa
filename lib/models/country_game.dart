@@ -1,3 +1,4 @@
+import '../services/draw_stats_service.dart';
 import 'game_phase_summary.dart';
 
 /// Une partie jouée, vue sous l'angle du pays de l'adversaire.
@@ -42,6 +43,14 @@ class CountryGame {
   /// Cause de la défaite ('timeout', 'checkmated', 'resigned', 'other'),
   /// null si la partie n'est pas une défaite. Voir LossStatsService.
   final String? lossCause;
+
+  /// Raison de la nulle, null si la partie n'est pas nulle. Voir
+  /// DrawStatsService.
+  final DrawCause? drawCause;
+
+  /// Position (FEN) à évaluer pour juger une nulle, null si elle est inutile
+  /// ou inconnue. Voir DrawOutcomeService.
+  final String? drawPosition;
 
   /// Classement du joueur après la partie (champ `rating` de chess.com),
   /// null si absent.
@@ -99,6 +108,8 @@ class CountryGame {
     required this.playerColor,
     required this.opening,
     this.lossCause,
+    this.drawCause,
+    this.drawPosition,
     this.rating,
     this.endTime,
     this.startTime,
@@ -131,6 +142,8 @@ class CountryGame {
         playerColor: playerColor,
         opening: opening,
         lossCause: lossCause,
+        drawCause: drawCause,
+        drawPosition: drawPosition,
         rating: rating,
         endTime: endTime,
         startTime: startTime,
@@ -156,6 +169,8 @@ class CountryGame {
       'playerColor': playerColor,
       'opening': opening,
       'lossCause': lossCause,
+      'drawCause': drawCause?.name,
+      'drawPosition': drawPosition,
       'rating': rating,
       'endTime': endTime?.millisecondsSinceEpoch,
       'startTime': startTime?.millisecondsSinceEpoch,
@@ -182,6 +197,8 @@ class CountryGame {
       playerColor: json['playerColor'] as String,
       opening: json['opening'] as String,
       lossCause: json['lossCause'] as String?,
+      drawCause: DrawCause.values.asNameMap()[json['drawCause']],
+      drawPosition: json['drawPosition'] as String?,
       rating: json['rating'] as int?,
       endTime: json['endTime'] == null
           ? null

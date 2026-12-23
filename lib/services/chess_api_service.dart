@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/country_game.dart';
 import '../models/year_month.dart';
+import 'draw_outcome_service.dart';
+import 'draw_stats_service.dart';
 import 'eco_service.dart';
 import 'game_phase_service.dart';
 import 'loss_stats_service.dart';
@@ -27,7 +29,7 @@ class ChessApiService implements MonthlyGamesSource {
       for (final (index, month) in months.indexed)
         month: [
           for (final game in archives[index])
-            if (isStandard(game)) _toCountryGame(game, player),
+            if (isStandard(game) && !isAborted(game)) _toCountryGame(game, player),
         ],
     };
   }
@@ -38,6 +40,10 @@ class ChessApiService implements MonthlyGamesSource {
   /// coups ne partent pas de la position habituelle ; elles fausseraient
   /// classements, ouvertures et bilans.
   static bool isStandard(dynamic game) => (game['rules'] ?? 'chess') == 'chess';
+
+  /// Partie annulée par chess.com (résultat « * » du PGN), parfois après de
+  /// nombreux coups : ni gagnée, ni perdue, ni nulle, donc écartée.
+  static bool isAborted(dynamic game) => game['white']['result'] == 'aborted' || game['black']['result'] == 'aborted';
 
   Future<List<dynamic>> _fetchArchive(String player, YearMonth month) async {
     final response = await _client.get(
@@ -58,15 +64,17 @@ class ChessApiService implements MonthlyGamesSource {
     final isWhite = game['white']['username'].toString().toLowerCase() == username;
     final result = _getGameResult(game, isWhite);
     final opponentUsername = _opponent(game, username);
-    final lossCause = result == 'loss'
-        ? LossStatsService.lossCause(game[isWhite ? 'white' : 'black']['result']?.toString())
-        : null;
+    final playerResult = game[isWhite ? 'white' : 'black']['result']?.toString();
+    final lossCause = result == 'loss' ? LossStatsService.lossCause(playerResult) : null;
     final baseTime = TimeManagementService.baseTime(game['time_control']?.toString());
     final clocks = TimeManagementService.lastClocks(game['pgn'] as String? ?? '');
     // Pendule absente pour une couleur qui n'a pas joué : temps initial.
     final whiteClock = clocks.white ?? baseTime?.toDouble();
     final blackClock = clocks.black ?? baseTime?.toDouble();
     final moveText = GamePhaseService.moveText(game['pgn'] as String?);
+    final finalFen = game['fen'] as String?;
+    final drawCause =
+        result == 'draw' ? DrawStatsService.drawCause(playerResult, fen: finalFen, isWhite: isWhite) : null;
     final opponentId = game[isWhite ? 'black' : 'white']['uuid']?.toString().toLowerCase();
     final playerId = game[isWhite ? 'white' : 'black']['uuid']?.toString().toLowerCase();
     return CountryGame(
@@ -79,6 +87,10 @@ class ChessApiService implements MonthlyGamesSource {
       playerColor: isWhite ? 'white' : 'black',
       opening: _extractOpeningName(game),
       lossCause: lossCause,
+      drawCause: drawCause,
+      drawPosition: drawCause == null
+          ? null
+          : DrawOutcomeService.position(drawCause, finalFen: finalFen, moveText: moveText),
       rating: (game[isWhite ? 'white' : 'black']['rating'] as num?)?.toInt(),
       endTime: game['end_time'] is num
           ? DateTime.fromMillisecondsSinceEpoch((game['end_time'] as num).toInt() * 1000)

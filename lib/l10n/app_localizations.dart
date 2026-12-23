@@ -395,6 +395,120 @@ abstract class AppLocalizations {
   /// **'Significant gap: more than 10% of the initial time'**
   String get timeThresholdNote;
 
+  /// No description provided for @drawStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Draws'**
+  String get drawStats;
+
+  /// No description provided for @noDrawData.
+  ///
+  /// In en, this message translates to:
+  /// **'No draws with these filters'**
+  String get noDrawData;
+
+  /// No description provided for @drawTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{draws, plural, =1{1 draw} other{{draws} draws}} out of {games, plural, =1{1 game} other{{games} games}} ({percent})'**
+  String drawTotal(int draws, int games, String percent);
+
+  /// No description provided for @drawRepetition.
+  ///
+  /// In en, this message translates to:
+  /// **'Repetition'**
+  String get drawRepetition;
+
+  /// No description provided for @drawAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutual agreement'**
+  String get drawAgreement;
+
+  /// No description provided for @drawStalemate.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalemate'**
+  String get drawStalemate;
+
+  /// No description provided for @drawPlayerOutOfTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of time, but the opponent could no longer checkmate'**
+  String get drawPlayerOutOfTime;
+
+  /// No description provided for @drawOpponentOutOfTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent out of time, but no material left to checkmate them'**
+  String get drawOpponentOutOfTime;
+
+  /// No description provided for @drawWinMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wins missed'**
+  String get drawWinMissed;
+
+  /// No description provided for @drawDefeatAvoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses avoided'**
+  String get drawDefeatAvoided;
+
+  /// No description provided for @drawBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced draws'**
+  String get drawBalanced;
+
+  /// No description provided for @drawCausesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasons'**
+  String get drawCausesTitle;
+
+  /// No description provided for @drawBalanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Good or bad news'**
+  String get drawBalanceTitle;
+
+  /// No description provided for @drawBalanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on the position at the end of the game: winning from 75% winning chances, losing at 25% or less.'**
+  String get drawBalanceNote;
+
+  /// No description provided for @drawBalancePending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 draw left to assess…} other{{count} draws left to assess…}}'**
+  String drawBalancePending(int count);
+
+  /// No description provided for @drawBalanceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 draw could not be assessed} other{{count} draws could not be assessed}}'**
+  String drawBalanceUnknown(int count);
+
+  /// No description provided for @drawInsufficientMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient material on both sides'**
+  String get drawInsufficientMaterial;
+
+  /// No description provided for @drawFiftyMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'50-move rule'**
+  String get drawFiftyMoves;
+
+  /// No description provided for @drawOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get drawOther;
+
   /// No description provided for @countryUnknown.
   ///
   /// In en, this message translates to:

@@ -174,6 +174,90 @@ class AppLocalizationsFr extends AppLocalizations {
       'Écart important : plus de 10 % du temps initial';
 
   @override
+  String get drawStats => 'Parties nulles';
+
+  @override
+  String get noDrawData => 'Aucune partie nulle avec ces filtres';
+
+  @override
+  String drawTotal(int draws, int games, String percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      draws,
+      locale: localeName,
+      other: '$draws parties nulles',
+      one: '1 partie nulle',
+    );
+    return '$_temp0 sur $games ($percent)';
+  }
+
+  @override
+  String get drawRepetition => 'Répétition de coups';
+
+  @override
+  String get drawAgreement => 'Accord mutuel';
+
+  @override
+  String get drawStalemate => 'Pat';
+
+  @override
+  String get drawPlayerOutOfTime =>
+      'À court de temps, mais l\'adversaire ne pouvait plus mater';
+
+  @override
+  String get drawOpponentOutOfTime =>
+      'Adversaire à court de temps, mais sans matériel pour le mater';
+
+  @override
+  String get drawWinMissed => 'Victoires manquées';
+
+  @override
+  String get drawDefeatAvoided => 'Défaites évitées';
+
+  @override
+  String get drawBalanced => 'Nulles équilibrées';
+
+  @override
+  String get drawCausesTitle => 'Raisons';
+
+  @override
+  String get drawBalanceTitle => 'Bilan';
+
+  @override
+  String get drawBalanceNote =>
+      'Selon la position en fin de partie : gagnante à partir de 75 % de chances de gain, perdante à 25 % ou moins.';
+
+  @override
+  String drawBalancePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties nulles à juger…',
+      one: '1 partie nulle à juger…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drawBalanceUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties nulles n\'ont pas pu être jugées',
+      one: '1 partie nulle n\'a pas pu être jugée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get drawInsufficientMaterial => 'Matériel insuffisant des deux côtés';
+
+  @override
+  String get drawFiftyMoves => 'Règle des 50 coups';
+
+  @override
+  String get drawOther => 'Autre raison';
+
+  @override
   String get countryUnknown => 'Pays inconnu';
 
   @override
