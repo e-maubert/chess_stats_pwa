@@ -27,6 +27,11 @@ class EvalStore {
   /// Qualité des coups et gaffes par partie (clé : [moveQualityKey]).
   final _moveQualities = stringMapStoreFactory.store('move_quality');
 
+  /// Évaluation de la position qui juge une partie nulle (clé :
+  /// [drawEvalKey]), par le moteur local : à part de [_evals], qui sert de
+  /// base d'ouvertures et ne garde que les évaluations de Lichess.
+  final _drawEvals = stringMapStoreFactory.store('draw_evals');
+
   EvalStore(this._factory, {this.name = defaultName});
 
   Future<Database> get _db => _database ??= _factory.openDatabase(
@@ -36,6 +41,7 @@ class EvalStore {
           if (oldVersion != 0 && oldVersion != newVersion) {
             await _evals.drop(db);
             await _moveQualities.drop(db);
+            await _drawEvals.drop(db);
           }
         },
       );
@@ -114,6 +120,46 @@ class EvalStore {
           if (!record.key.startsWith(_moveQualityPrefix) || ((record.value['end'] as int?) ?? 0) < limit) record.key
       ];
       if (expired.isNotEmpty) await _moveQualities.records(expired).delete(db);
+    } catch (_) {
+      // Stockage indisponible : rien à nettoyer.
+    }
+  }
+
+  /// Clé de la position [fen] évaluée par le moteur [engine]
+  /// (ChessEngine.id) : d'autres réglages donnent une autre évaluation.
+  static String drawEvalKey(String engine, String fen) => '$engine|$fen';
+
+  /// Évaluation gardée pour [key] ([drawEvalKey]), en centipions du point de
+  /// vue des blancs ; null si aucune.
+  Future<int?> getDrawEval(String key) async {
+    try {
+      return (await _drawEvals.record(key).get(await _db))?['cp'] as int?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Garde l'évaluation [cp] pour [key] ; [end] : fin de la partie, pour la
+  /// purge.
+  Future<void> putDrawEval(String key, int cp, {DateTime? end}) async {
+    try {
+      await _drawEvals.record(key).put(await _db, {'cp': cp, 'end': end?.millisecondsSinceEpoch});
+    } catch (_) {
+      // Stockage indisponible : la position sera évaluée de nouveau.
+    }
+  }
+
+  /// Supprime les évaluations des nulles terminées avant [oldest], ou sans
+  /// date.
+  Future<void> purgeDrawEvals(DateTime oldest) async {
+    try {
+      final db = await _db;
+      final limit = oldest.millisecondsSinceEpoch;
+      final expired = [
+        for (final record in await _drawEvals.find(db))
+          if (((record.value['end'] as int?) ?? 0) < limit) record.key
+      ];
+      if (expired.isNotEmpty) await _drawEvals.records(expired).delete(db);
     } catch (_) {
       // Stockage indisponible : rien à nettoyer.
     }

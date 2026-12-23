@@ -5,6 +5,7 @@ import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/models/year_month.dart';
 import 'package:chess_stats_pwa/services/chess_api_service.dart';
 import 'package:chess_stats_pwa/services/draw_stats_service.dart';
+import 'package:chess_stats_pwa/services/eval_store.dart';
 import 'package:chess_stats_pwa/viewmodels/stats_filter_viewmodel.dart';
 import 'package:chess_stats_pwa/widgets/draw_stats_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,6 +119,7 @@ void main() {
   testWidgets('carte : raisons affichées, et message si les filtres ne laissent aucune nulle', (tester) async {
     Future<void> show(List<CountryGame> games) => tester.pumpWidget(MultiProvider(
           providers: [
+            Provider<EvalStore?>.value(value: null),
             ChangeNotifierProvider(create: (_) => TimeClassViewModel()),
             ChangeNotifierProvider(create: (_) => PlayerColorViewModel()),
             ChangeNotifierProvider(create: (_) => OpeningFilterViewModel()),

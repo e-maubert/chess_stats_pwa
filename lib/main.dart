@@ -59,10 +59,12 @@ class MyApp extends StatelessWidget {
         Provider<GameRepository>(create: (_) => repository ?? GameRepository.local()),
         // Évaluations de positions (« Améliorer son ouverture ») et qualité
         // des coups, gardées dans le stockage local. Purge au premier usage :
-        // qualité des coups des parties qui ne sont plus conservées.
+        // qualité des coups et bilan des nulles des parties qui ne sont plus
+        // conservées.
         Provider<EvalStore>(
           create: (_) => EvalStore(gameDatabaseFactory)
-            ..purgeMoveQualities(GameStoragePolicy.oldestRetainedMonth(DateTime.now()).start),
+            ..purgeMoveQualities(GameStoragePolicy.oldestRetainedMonth(DateTime.now()).start)
+            ..purgeDrawEvals(GameStoragePolicy.oldestRetainedMonth(DateTime.now()).start),
         ),
         Provider<PositionEvaluator>(create: (context) => CloudEvalService(store: context.read<EvalStore>())),
         // Analyses des parties partagées entre visiteurs (null sans supabase.json).
