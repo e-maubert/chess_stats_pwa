@@ -4,15 +4,20 @@ import 'package:chess_stats_pwa/models/country_game.dart';
 import 'package:chess_stats_pwa/services/chess_engine.dart';
 import 'package:chess_stats_pwa/services/draw_outcome_service.dart';
 import 'package:chess_stats_pwa/services/draw_stats_service.dart';
+import 'package:chess_stats_pwa/services/eval_store.dart';
 import 'package:chess_stats_pwa/viewmodels/draw_stats_viewmodel.dart';
 import 'package:chess_stats_pwa/viewmodels/stats_filter_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sembast/sembast_memory.dart';
 
 /// Moteur factice : les blancs ont une dame de plus dans toutes les
 /// positions (score donné du point de vue du camp au trait, comme en UCI).
 class _Channel implements UciChannel {
   static final List<String> positions = [];
   static int closed = 0;
+
+  /// Avantage des blancs, en centipions.
+  static int cp = 900;
   final _controller = StreamController<String>.broadcast();
   bool _whiteToMove = true;
 
@@ -29,7 +34,7 @@ class _Channel implements UciChannel {
       'uci' => ['uciok'],
       'isready' => ['readyok'],
       final go when go.startsWith('go') => [
-          'info depth 5 multipv 1 score cp ${_whiteToMove ? 900 : -900} pv a2a3',
+          'info depth 5 multipv 1 score cp ${_whiteToMove ? cp : -cp} pv a2a3',
           'bestmove a2a3',
         ],
       _ => const <String>[],
@@ -53,12 +58,14 @@ CountryGame _draw(DrawCause cause, {String color = 'white', String? position, St
       opening: 'Sicilian Defense',
       drawCause: cause,
       drawPosition: position,
+      endTime: DateTime.utc(2026, 12, 10),
     );
 
 void main() {
   setUp(() {
     _Channel.positions.clear();
     _Channel.closed = 0;
+    _Channel.cp = 900;
   });
 
   test('raisons qui suffisent à juger la nulle, sans moteur', () {
@@ -136,6 +143,37 @@ void main() {
     expect(balance.counts, {DrawOutcome.defeatAvoided: 1});
     expect(_Channel.positions, hasLength(3));
     viewModel.dispose();
+  });
+
+  test('évaluation gardée : même bilan à la visite suivante, sans nouveau calcul', () async {
+    final factory = newDatabaseFactoryMemory();
+    Future<DrawBalance> visit({Duration moveTime = DrawStatsViewModel.moveTime}) async {
+      final viewModel = DrawStatsViewModel(
+        [_draw(DrawCause.repetition, position: _whiteToMove)],
+        store: EvalStore(factory),
+        engineFactory: () => ChessEngine(open: _Channel.new, moveTime: moveTime),
+      );
+      await viewModel.start();
+      final balance = viewModel.balance;
+      viewModel.dispose();
+      return balance;
+    }
+
+    expect((await visit()).counts, {DrawOutcome.winMissed: 1});
+    // Le moteur changerait d'avis : l'évaluation gardée l'emporte.
+    _Channel.cp = 0;
+    expect((await visit()).counts, {DrawOutcome.winMissed: 1});
+    expect(_Channel.positions, hasLength(1));
+    // Autres réglages du moteur : position évaluée de nouveau.
+    expect((await visit(moveTime: const Duration(seconds: 1))).counts, {DrawOutcome.balanced: 1});
+
+    // Partie qui n'est plus conservée : évaluation supprimée.
+    final store = EvalStore(factory);
+    final key = EvalStore.drawEvalKey(ChessEngine(moveTime: DrawStatsViewModel.moveTime).id, _whiteToMove);
+    await store.purgeDrawEvals(DateTime.utc(2026, 12, 1));
+    expect(await store.getDrawEval(key), 900);
+    await store.purgeDrawEvals(DateTime.utc(2027, 1, 1));
+    expect(await store.getDrawEval(key), isNull);
   });
 
   test('moteur indisponible : nulles « impossibles à juger », sans erreur', () async {

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/country_game.dart';
 import '../services/draw_outcome_service.dart';
 import '../services/draw_stats_service.dart';
+import '../services/eval_store.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/draw_stats_viewmodel.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
@@ -29,6 +30,7 @@ class DrawStatsCard extends StatelessWidget {
       key: ObjectKey(games),
       create: (context) => DrawStatsViewModel(
         games,
+        store: context.read<EvalStore?>(),
         timeClassFilter: context.read<TimeClassViewModel>(),
         colorFilter: context.read<PlayerColorViewModel>(),
         openingFilter: context.read<OpeningFilterViewModel>(),
