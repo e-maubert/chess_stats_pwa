@@ -1685,6 +1685,305 @@
   },
   "profileHowTime": "The average of two scores: the share of games in which you never dropped below 10% of your starting time, and your accuracy once below it. Needs at least 5 games with a clock; not scored in daily games.",
   "profileHowOpponents": "Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.",
+  "prioritiesTitle": "Your priorities",
+  "prioritiesScope": "{timeClass} · last 3 months · rated games",
+  "@prioritiesScope": {
+    "placeholders": {
+      "timeClass": {
+        "type": "String"
+      }
+    }
+  },
+  "prioritiesIntro": "What you would gain most from working on according to your stats, starting with what seems to cost you the most games.",
+  "prioritiesLoading": "Analysing your games… {done} of {total}. Advice on your blunders, tactics and winning positions will be added at the end.",
+  "@prioritiesLoading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "prioritiesIncomplete": "The analysis of your games was interrupted: some advice may be missing.",
+  "prioritiesNone": "No clear weakness stands out in your games. Keep it up!",
+  "prioritiesTooFew": "At least {games} rated games are needed to give you advice.",
+  "@prioritiesTooFew": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "prioritiesSample": "Blunders, tactics and winning positions: based on your last {games} games analysed by Stockfish.",
+  "@prioritiesSample": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "prioritiesSeeOpening": "See the analysis of this opening",
+  "prioritiesSeeBlunders": "See your blunders",
+  "prioritiesSeeProfile": "See your profile",
+  "priorityOpeningTitle": "Opening to work on: {opening}",
+  "@priorityOpeningTitle": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      }
+    }
+  },
+  "priorityOpeningFinding": "It is your most played opening as {color, select, white{White} other{Black}} ({games} games), but you only win {rate}% of them, against {other}% in your other games with this colour.",
+  "@priorityOpeningFinding": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      },
+      "games": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "int"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityOpeningMistake": "Start by fixing a move you keep repeating: instead of {move}, play {best}.",
+  "@priorityOpeningMistake": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      }
+    }
+  },
+  "priorityOpeningSolid": "No repeated move is to blame early in the game: work on the middlegame plans that follow instead.",
+  "priorityOpeningGeneric": "The “Improve your opening” block below looks for the repeated move that costs you the most.",
+  "priorityAfterLossTitle": "Take a break after a loss",
+  "priorityAfterLossFinding": "You win {rate}% of the {games} games started within an hour of a loss, against {other}% overall.",
+  "@priorityAfterLossFinding": {
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      },
+      "games": {
+        "type": "int"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityAfterLossAdvice": "Before starting another game, look at what turned the last one around, or stop for a few minutes.",
+  "priorityTimeTitle": "Manage your time better",
+  "priorityTimeFinding": "{timeouts} of your {losses} losses are on time ({rate}%).",
+  "@priorityTimeFinding": {
+    "placeholders": {
+      "timeouts": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityTimeAdvice": "Play the openings you know faster and keep time for the end of the game. A time control with increment can also help.",
+  "priorityConversionTitle": "Convert your winning positions",
+  "priorityConversionFinding": "You win {rate}% of the {games} games in which you had a winning position, against {other}% for your opponents.",
+  "@priorityConversionFinding": {
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      },
+      "games": {
+        "type": "int"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityConversionAdvice": "When you are ahead, trade pieces, avoid complications and first look for what your opponent is threatening.",
+  "priorityTacticsTitle": "Punish your opponents' mistakes",
+  "priorityTacticsFinding": "You punish {rate}% of your opponents' {chances} mistakes, while they punish {other}% of yours.",
+  "@priorityTacticsFinding": {
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      },
+      "chances": {
+        "type": "int"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityTacticsAdvice": "Solve tactics puzzles regularly and, after each move by your opponent, ask yourself what it leaves undefended.",
+  "priorityBlundersTitle": "Cut down on blunders",
+  "priorityBlundersFinding": "You make {rate} blunders per 100 moves, against {other} for your opponents.",
+  "@priorityBlundersFinding": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "priorityBlundersHanging": "{count} of your {total} blunders leave a piece hanging.",
+  "@priorityBlundersHanging": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityBlundersFork": "{count} of your {total} blunders allow a fork.",
+  "@priorityBlundersFork": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityBlundersBackRank": "{count} of your {total} blunders allow a back-rank mate.",
+  "@priorityBlundersBackRank": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityBlundersAdvice": "Before each move, look for your opponent's checks, captures and threats.",
+  "priorityBlundersHangingAdvice": "Before each move, check that all your pieces stay defended, especially the one you are moving.",
+  "priorityBlundersForkAdvice": "Before each move, look for squares where an enemy knight or pawn would attack two of your pieces.",
+  "priorityBlundersBackRankAdvice": "Give your king an escape square (by pushing a pawn in front of it) before sending your rooks to attack.",
+  "goalNextTitle": "Your goal: {target} Elo in {timeClass}",
+  "@goalNextTitle": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      },
+      "timeClass": {
+        "type": "String"
+      }
+    }
+  },
+  "goalRegainTitle": "Your goal: get back to {target} Elo in {timeClass}",
+  "@goalRegainTitle": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      },
+      "timeClass": {
+        "type": "String"
+      }
+    }
+  },
+  "goalRising": "You are improving: +{points} points in 3 months.",
+  "@goalRising": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "goalGap": "You are at {current}: {points, plural, =1{1 point} other{{points} points}} to go, or about {wins, plural, =1{1 more win} other{{wins} more wins}} than losses.",
+  "@goalGap": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "points": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAccuracy": "Your average accuracy ({mine}) is already on par with players around {rating} Elo ({theirs}). Keep it up!",
+  "@goalAccuracy": {
+    "placeholders": {
+      "mine": {
+        "type": "String"
+      },
+      "rating": {
+        "type": "int"
+      },
+      "theirs": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAccuracyNote": "Your last {games} games, compared with {players} players. A reference point, not a prediction: accuracy also depends on your opponents.",
+  "@goalAccuracyNote": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "players": {
+        "type": "int"
+      }
+    }
+  },
+  "goalKeep": "Keep up your strength: {axis}",
+  "@goalKeep": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "goalBlunders": "Aim for {target} blunders per 100 moves instead of {current}: before you move, look for what your opponent is threatening.",
+  "@goalBlunders": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalClose": "You are on the verge of {target} Elo!",
+  "@goalClose": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHowTitle": "How to get there",
+  "goalPuzzles": "Solve a few tactics puzzles every day, without rushing: it is a good way to become more accurate.",
+  "goalPuzzlesTheme": "Focus on {motif, select, hangingPiece{hanging pieces} fork{forks} other{back-rank mates}}, based on your recent blunders.",
+  "@goalPuzzlesTheme": {
+    "placeholders": {
+      "motif": {
+        "type": "String"
+      }
+    }
+  },
   "blundersTitle": "Your blunders",
   "blundersScope": "{timeClass} · last {count} rated games",
   "@blundersScope": {

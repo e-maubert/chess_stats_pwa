@@ -194,6 +194,44 @@ void main() {
       viewModel.dispose();
     });
 
+    test('joueurs plus forts : demandés 200 points au-dessus du classement actuel', () async {
+      final asked = <int>[];
+      final shared = SharedEvalStore(
+        url: 'https://example.supabase.co',
+        key: 'key',
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/level_profile')) {
+            asked.add((jsonDecode(request.body) as Map<String, dynamic>)['rating'] as int);
+          }
+          return http.Response('[]', 200);
+        }),
+      );
+      final store = EvalStore(newDatabaseFactoryMemory());
+      final games = [for (var day = 1; day <= 12; day++) _game(day, rating: 900 + day * 10, playerId: _alice)];
+      for (final game in games) {
+        await store.putMoveAnalysis(
+          GameAnalysisRunner.key(game),
+          GameMoveAnalysis(const MoveQualityCounts({MoveQuality.blunder: 1}), [_blunder(BlunderCost.queen)], _accuracy),
+          end: game.endTime,
+        );
+      }
+      final viewModel = BlunderStatsViewModel(
+        games,
+        now: _now,
+        username: 'alice',
+        repository: GameRepository(store: GameStore(newDatabaseFactoryMemory()), source: _NoSource()),
+        store: store,
+        shared: shared,
+        engineFactory: () => throw StateError('moteur inattendu') as ChessEngine,
+      );
+      expect(viewModel.goal?.current, 1020);
+      await viewModel.start();
+      await pumpEventQueue();
+      expect(asked, unorderedEquals([965, 1200]));
+      expect(viewModel.higher, isNull);
+      viewModel.dispose();
+    });
+
     test('analyses gardées sans la précision des coups ni les évaluations (profil) : refaites', () async {
       final store = EvalStore(newDatabaseFactoryMemory());
       final game = _game(1);

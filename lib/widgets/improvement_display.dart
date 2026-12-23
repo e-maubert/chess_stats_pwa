@@ -17,10 +17,11 @@ import 'blunder_card.dart';
 import 'chess_board_view.dart';
 import 'opening_replay_board.dart';
 import 'player_profile_card.dart';
+import 'priorities_card.dart';
 import 'stats_display.dart';
 import 'stats_filter_selectors.dart';
 
-/// Onglet « Axes d'amélioration » : cartes « Ton profil », « Améliorer son
+/// Onglet « Axes d'amélioration » : cartes « Tes priorités », « Ton profil », « Améliorer son
 /// ouverture » et « Tes gaffes ». Lance l'analyse des parties [games] (toutes celles
 /// chargées) pour les filtres cadence, couleur et ouverture de la page.
 class ImprovementDisplay extends StatefulWidget {
@@ -33,6 +34,17 @@ class ImprovementDisplay extends StatefulWidget {
 }
 
 class _ImprovementDisplayState extends State<ImprovementDisplay> {
+  /// Cartes vers lesquelles renvoient les conseils de « Tes priorités ».
+  final GlobalKey _profileKey = GlobalKey();
+  final GlobalKey _openingKey = GlobalKey();
+  final GlobalKey _blundersKey = GlobalKey();
+
+  void _scrollTo(GlobalKey key) {
+    final target = key.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+  }
+
   /// Après la construction (l'analyse prévient ses auditeurs) : remet le
   /// filtre d'ouverture à « toutes » si l'ouverture choisie a trop peu de
   /// parties ici, puis lance l'analyse (sans effet si elle est déjà faite).
@@ -82,11 +94,21 @@ class _ImprovementDisplayState extends State<ImprovementDisplay> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    StatsFrame(padding: wide ? 20 : 14, child: const PlayerProfileCard()),
+                    StatsFrame(
+                      padding: wide ? 20 : 14,
+                      child: PrioritiesCard(
+                        scope: scope,
+                        onSeeOpening: () => _scrollTo(_openingKey),
+                        onSeeBlunders: () => _scrollTo(_blundersKey),
+                        onSeeProfile: () => _scrollTo(_profileKey),
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    StatsFrame(padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
+                    StatsFrame(key: _profileKey, padding: wide ? 20 : 14, child: const PlayerProfileCard()),
                     const SizedBox(height: 16),
-                    StatsFrame(padding: wide ? 20 : 14, child: const BlunderCard()),
+                    StatsFrame(key: _openingKey, padding: wide ? 20 : 14, child: const OpeningImprovementCard()),
+                    const SizedBox(height: 16),
+                    StatsFrame(key: _blundersKey, padding: wide ? 20 : 14, child: const BlunderCard()),
                     const SizedBox(height: 16),
                     const AppFooter(),
                   ],
