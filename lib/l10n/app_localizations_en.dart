@@ -2418,6 +2418,244 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.';
 
   @override
+  String get prioritiesTitle => 'Your priorities';
+
+  @override
+  String prioritiesScope(String timeClass) {
+    return '$timeClass · last 3 months · rated games';
+  }
+
+  @override
+  String get prioritiesIntro =>
+      'What you would gain most from working on according to your stats, starting with what seems to cost you the most games.';
+
+  @override
+  String prioritiesLoading(int done, int total) {
+    return 'Analysing your games… $done of $total. Advice on your blunders, tactics and winning positions will be added at the end.';
+  }
+
+  @override
+  String get prioritiesIncomplete =>
+      'The analysis of your games was interrupted: some advice may be missing.';
+
+  @override
+  String get prioritiesNone =>
+      'No clear weakness stands out in your games. Keep it up!';
+
+  @override
+  String prioritiesTooFew(int games) {
+    return 'At least $games rated games are needed to give you advice.';
+  }
+
+  @override
+  String prioritiesSample(int games) {
+    return 'Blunders, tactics and winning positions: based on your last $games games analysed by Stockfish.';
+  }
+
+  @override
+  String get prioritiesSeeOpening => 'See the analysis of this opening';
+
+  @override
+  String get prioritiesSeeBlunders => 'See your blunders';
+
+  @override
+  String get prioritiesSeeProfile => 'See your profile';
+
+  @override
+  String priorityOpeningTitle(String opening) {
+    return 'Opening to work on: $opening';
+  }
+
+  @override
+  String priorityOpeningFinding(String color, int games, int rate, int other) {
+    String _temp0 = intl.Intl.selectLogic(
+      color,
+      {
+        'white': 'White',
+        'other': 'Black',
+      },
+    );
+    return 'It is your most played opening as $_temp0 ($games games), but you only win $rate% of them, against $other% in your other games with this colour.';
+  }
+
+  @override
+  String priorityOpeningMistake(String move, String best) {
+    return 'Start by fixing a move you keep repeating: instead of $move, play $best.';
+  }
+
+  @override
+  String get priorityOpeningSolid =>
+      'No repeated move is to blame early in the game: work on the middlegame plans that follow instead.';
+
+  @override
+  String get priorityOpeningGeneric =>
+      'The “Improve your opening” block below looks for the repeated move that costs you the most.';
+
+  @override
+  String get priorityAfterLossTitle => 'Take a break after a loss';
+
+  @override
+  String priorityAfterLossFinding(int rate, int games, int other) {
+    return 'You win $rate% of the $games games started within an hour of a loss, against $other% overall.';
+  }
+
+  @override
+  String get priorityAfterLossAdvice =>
+      'Before starting another game, look at what turned the last one around, or stop for a few minutes.';
+
+  @override
+  String get priorityTimeTitle => 'Manage your time better';
+
+  @override
+  String priorityTimeFinding(int timeouts, int losses, int rate) {
+    return '$timeouts of your $losses losses are on time ($rate%).';
+  }
+
+  @override
+  String get priorityTimeAdvice =>
+      'Play the openings you know faster and keep time for the end of the game. A time control with increment can also help.';
+
+  @override
+  String get priorityConversionTitle => 'Convert your winning positions';
+
+  @override
+  String priorityConversionFinding(int rate, int games, int other) {
+    return 'You win $rate% of the $games games in which you had a winning position, against $other% for your opponents.';
+  }
+
+  @override
+  String get priorityConversionAdvice =>
+      'When you are ahead, trade pieces, avoid complications and first look for what your opponent is threatening.';
+
+  @override
+  String get priorityTacticsTitle => 'Punish your opponents\' mistakes';
+
+  @override
+  String priorityTacticsFinding(int rate, int chances, int other) {
+    return 'You punish $rate% of your opponents\' $chances mistakes, while they punish $other% of yours.';
+  }
+
+  @override
+  String get priorityTacticsAdvice =>
+      'Solve tactics puzzles regularly and, after each move by your opponent, ask yourself what it leaves undefended.';
+
+  @override
+  String get priorityBlundersTitle => 'Cut down on blunders';
+
+  @override
+  String priorityBlundersFinding(String rate, String other) {
+    return 'You make $rate blunders per 100 moves, against $other for your opponents.';
+  }
+
+  @override
+  String priorityBlundersHanging(int count, int total) {
+    return '$count of your $total blunders leave a piece hanging.';
+  }
+
+  @override
+  String priorityBlundersFork(int count, int total) {
+    return '$count of your $total blunders allow a fork.';
+  }
+
+  @override
+  String priorityBlundersBackRank(int count, int total) {
+    return '$count of your $total blunders allow a back-rank mate.';
+  }
+
+  @override
+  String get priorityBlundersAdvice =>
+      'Before each move, look for your opponent\'s checks, captures and threats.';
+
+  @override
+  String get priorityBlundersHangingAdvice =>
+      'Before each move, check that all your pieces stay defended, especially the one you are moving.';
+
+  @override
+  String get priorityBlundersForkAdvice =>
+      'Before each move, look for squares where an enemy knight or pawn would attack two of your pieces.';
+
+  @override
+  String get priorityBlundersBackRankAdvice =>
+      'Give your king an escape square (by pushing a pawn in front of it) before sending your rooks to attack.';
+
+  @override
+  String goalNextTitle(int target, String timeClass) {
+    return 'Your goal: $target Elo in $timeClass';
+  }
+
+  @override
+  String goalRegainTitle(int target, String timeClass) {
+    return 'Your goal: get back to $target Elo in $timeClass';
+  }
+
+  @override
+  String goalRising(int points) {
+    return 'You are improving: +$points points in 3 months.';
+  }
+
+  @override
+  String goalGap(int current, int points, int wins) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      wins,
+      locale: localeName,
+      other: '$wins more wins',
+      one: '1 more win',
+    );
+    return 'You are at $current: $_temp0 to go, or about $_temp1 than losses.';
+  }
+
+  @override
+  String goalAccuracy(String mine, int rating, String theirs) {
+    return 'Your average accuracy ($mine) is already on par with players around $rating Elo ($theirs). Keep it up!';
+  }
+
+  @override
+  String goalAccuracyNote(int games, int players) {
+    return 'Your last $games games, compared with $players players. A reference point, not a prediction: accuracy also depends on your opponents.';
+  }
+
+  @override
+  String goalKeep(String axis) {
+    return 'Keep up your strength: $axis';
+  }
+
+  @override
+  String goalBlunders(String current, String target) {
+    return 'Aim for $target blunders per 100 moves instead of $current: before you move, look for what your opponent is threatening.';
+  }
+
+  @override
+  String goalClose(int target) {
+    return 'You are on the verge of $target Elo!';
+  }
+
+  @override
+  String get goalHowTitle => 'How to get there';
+
+  @override
+  String get goalPuzzles =>
+      'Solve a few tactics puzzles every day, without rushing: it is a good way to become more accurate.';
+
+  @override
+  String goalPuzzlesTheme(String motif) {
+    String _temp0 = intl.Intl.selectLogic(
+      motif,
+      {
+        'hangingPiece': 'hanging pieces',
+        'fork': 'forks',
+        'other': 'back-rank mates',
+      },
+    );
+    return 'Focus on $_temp0, based on your recent blunders.';
+  }
+
+  @override
   String get blundersTitle => 'Your blunders';
 
   @override

@@ -3027,6 +3027,300 @@ abstract class AppLocalizations {
   /// **'Your opponents: the same calculation on their moves in the same games, all opponents together. Comparing with them takes your level into account: the gap matters more than the score itself.'**
   String get profileHowOpponents;
 
+  /// No description provided for @prioritiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your priorities'**
+  String get prioritiesTitle;
+
+  /// No description provided for @prioritiesScope.
+  ///
+  /// In en, this message translates to:
+  /// **'{timeClass} · last 3 months · rated games'**
+  String prioritiesScope(String timeClass);
+
+  /// No description provided for @prioritiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What you would gain most from working on according to your stats, starting with what seems to cost you the most games.'**
+  String get prioritiesIntro;
+
+  /// No description provided for @prioritiesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing your games… {done} of {total}. Advice on your blunders, tactics and winning positions will be added at the end.'**
+  String prioritiesLoading(int done, int total);
+
+  /// No description provided for @prioritiesIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The analysis of your games was interrupted: some advice may be missing.'**
+  String get prioritiesIncomplete;
+
+  /// No description provided for @prioritiesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear weakness stands out in your games. Keep it up!'**
+  String get prioritiesNone;
+
+  /// No description provided for @prioritiesTooFew.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {games} rated games are needed to give you advice.'**
+  String prioritiesTooFew(int games);
+
+  /// No description provided for @prioritiesSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Blunders, tactics and winning positions: based on your last {games} games analysed by Stockfish.'**
+  String prioritiesSample(int games);
+
+  /// No description provided for @prioritiesSeeOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'See the analysis of this opening'**
+  String get prioritiesSeeOpening;
+
+  /// No description provided for @prioritiesSeeBlunders.
+  ///
+  /// In en, this message translates to:
+  /// **'See your blunders'**
+  String get prioritiesSeeBlunders;
+
+  /// No description provided for @prioritiesSeeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'See your profile'**
+  String get prioritiesSeeProfile;
+
+  /// No description provided for @priorityOpeningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening to work on: {opening}'**
+  String priorityOpeningTitle(String opening);
+
+  /// No description provided for @priorityOpeningFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'It is your most played opening as {color, select, white{White} other{Black}} ({games} games), but you only win {rate}% of them, against {other}% in your other games with this colour.'**
+  String priorityOpeningFinding(String color, int games, int rate, int other);
+
+  /// No description provided for @priorityOpeningMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Start by fixing a move you keep repeating: instead of {move}, play {best}.'**
+  String priorityOpeningMistake(String move, String best);
+
+  /// No description provided for @priorityOpeningSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeated move is to blame early in the game: work on the middlegame plans that follow instead.'**
+  String get priorityOpeningSolid;
+
+  /// No description provided for @priorityOpeningGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The “Improve your opening” block below looks for the repeated move that costs you the most.'**
+  String get priorityOpeningGeneric;
+
+  /// No description provided for @priorityAfterLossTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a break after a loss'**
+  String get priorityAfterLossTitle;
+
+  /// No description provided for @priorityAfterLossFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'You win {rate}% of the {games} games started within an hour of a loss, against {other}% overall.'**
+  String priorityAfterLossFinding(int rate, int games, int other);
+
+  /// No description provided for @priorityAfterLossAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Before starting another game, look at what turned the last one around, or stop for a few minutes.'**
+  String get priorityAfterLossAdvice;
+
+  /// No description provided for @priorityTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your time better'**
+  String get priorityTimeTitle;
+
+  /// No description provided for @priorityTimeFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'{timeouts} of your {losses} losses are on time ({rate}%).'**
+  String priorityTimeFinding(int timeouts, int losses, int rate);
+
+  /// No description provided for @priorityTimeAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the openings you know faster and keep time for the end of the game. A time control with increment can also help.'**
+  String get priorityTimeAdvice;
+
+  /// No description provided for @priorityConversionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert your winning positions'**
+  String get priorityConversionTitle;
+
+  /// No description provided for @priorityConversionFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'You win {rate}% of the {games} games in which you had a winning position, against {other}% for your opponents.'**
+  String priorityConversionFinding(int rate, int games, int other);
+
+  /// No description provided for @priorityConversionAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'When you are ahead, trade pieces, avoid complications and first look for what your opponent is threatening.'**
+  String get priorityConversionAdvice;
+
+  /// No description provided for @priorityTacticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Punish your opponents\' mistakes'**
+  String get priorityTacticsTitle;
+
+  /// No description provided for @priorityTacticsFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'You punish {rate}% of your opponents\' {chances} mistakes, while they punish {other}% of yours.'**
+  String priorityTacticsFinding(int rate, int chances, int other);
+
+  /// No description provided for @priorityTacticsAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve tactics puzzles regularly and, after each move by your opponent, ask yourself what it leaves undefended.'**
+  String get priorityTacticsAdvice;
+
+  /// No description provided for @priorityBlundersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut down on blunders'**
+  String get priorityBlundersTitle;
+
+  /// No description provided for @priorityBlundersFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'You make {rate} blunders per 100 moves, against {other} for your opponents.'**
+  String priorityBlundersFinding(String rate, String other);
+
+  /// No description provided for @priorityBlundersHanging.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of your {total} blunders leave a piece hanging.'**
+  String priorityBlundersHanging(int count, int total);
+
+  /// No description provided for @priorityBlundersFork.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of your {total} blunders allow a fork.'**
+  String priorityBlundersFork(int count, int total);
+
+  /// No description provided for @priorityBlundersBackRank.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of your {total} blunders allow a back-rank mate.'**
+  String priorityBlundersBackRank(int count, int total);
+
+  /// No description provided for @priorityBlundersAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Before each move, look for your opponent\'s checks, captures and threats.'**
+  String get priorityBlundersAdvice;
+
+  /// No description provided for @priorityBlundersHangingAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Before each move, check that all your pieces stay defended, especially the one you are moving.'**
+  String get priorityBlundersHangingAdvice;
+
+  /// No description provided for @priorityBlundersForkAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Before each move, look for squares where an enemy knight or pawn would attack two of your pieces.'**
+  String get priorityBlundersForkAdvice;
+
+  /// No description provided for @priorityBlundersBackRankAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your king an escape square (by pushing a pawn in front of it) before sending your rooks to attack.'**
+  String get priorityBlundersBackRankAdvice;
+
+  /// No description provided for @goalNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goal: {target} Elo in {timeClass}'**
+  String goalNextTitle(int target, String timeClass);
+
+  /// No description provided for @goalRegainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goal: get back to {target} Elo in {timeClass}'**
+  String goalRegainTitle(int target, String timeClass);
+
+  /// No description provided for @goalRising.
+  ///
+  /// In en, this message translates to:
+  /// **'You are improving: +{points} points in 3 months.'**
+  String goalRising(int points);
+
+  /// No description provided for @goalGap.
+  ///
+  /// In en, this message translates to:
+  /// **'You are at {current}: {points, plural, =1{1 point} other{{points} points}} to go, or about {wins, plural, =1{1 more win} other{{wins} more wins}} than losses.'**
+  String goalGap(int current, int points, int wins);
+
+  /// No description provided for @goalAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your average accuracy ({mine}) is already on par with players around {rating} Elo ({theirs}). Keep it up!'**
+  String goalAccuracy(String mine, int rating, String theirs);
+
+  /// No description provided for @goalAccuracyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last {games} games, compared with {players} players. A reference point, not a prediction: accuracy also depends on your opponents.'**
+  String goalAccuracyNote(int games, int players);
+
+  /// No description provided for @goalKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep up your strength: {axis}'**
+  String goalKeep(String axis);
+
+  /// No description provided for @goalBlunders.
+  ///
+  /// In en, this message translates to:
+  /// **'Aim for {target} blunders per 100 moves instead of {current}: before you move, look for what your opponent is threatening.'**
+  String goalBlunders(String current, String target);
+
+  /// No description provided for @goalClose.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the verge of {target} Elo!'**
+  String goalClose(int target);
+
+  /// No description provided for @goalHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to get there'**
+  String get goalHowTitle;
+
+  /// No description provided for @goalPuzzles.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve a few tactics puzzles every day, without rushing: it is a good way to become more accurate.'**
+  String get goalPuzzles;
+
+  /// No description provided for @goalPuzzlesTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus on {motif, select, hangingPiece{hanging pieces} fork{forks} other{back-rank mates}}, based on your recent blunders.'**
+  String goalPuzzlesTheme(String motif);
+
   /// No description provided for @blundersTitle.
   ///
   /// In en, this message translates to:

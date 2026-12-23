@@ -9,6 +9,7 @@ import '../services/chess_engine.dart';
 import '../services/eval_store.dart';
 import '../services/game_analysis_runner.dart';
 import '../services/game_repository.dart';
+import '../services/goal_service.dart';
 import '../services/improvement_scope_service.dart';
 import '../services/player_profile_service.dart';
 import '../services/position_evaluator.dart';
@@ -47,7 +48,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Avancement de l'analyse en cours (0 à 1).
   final ValueNotifier<double> progress = ValueNotifier(0);
 
-  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared, this.levelRating);
+  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared, this.levelRating, this.goal);
 
   /// Écart maximal (points) entre la médiane des classements du joueur et
   /// celle des joueurs de la base comparés : la forme fait varier le
@@ -98,6 +99,39 @@ class BlunderStatsViewModel extends ChangeNotifier {
     _notify();
   }
 
+  /// Objectif de classement dans la cadence [timeClass] (toutes couleurs et
+  /// ouvertures) ; null avec trop peu de parties.
+  final RatingGoal? goal;
+
+  LevelProfile? _higher;
+  bool _higherRequested = false;
+
+  /// Joueurs de la base plus forts que le joueur
+  /// ([GoalService.higherRating]), s'ils sont au moins [minLevelPlayers] ;
+  /// null sinon, ou tant qu'inconnus.
+  LevelProfile? get higher => (_higher?.players ?? 0) < minLevelPlayers ? null : _higher;
+
+  Future<void> _loadHigher() async {
+    final shared = _shared, goal = this.goal, timeClass = this.timeClass;
+    if (shared == null || goal == null || timeClass == null || _higherRequested) return;
+    _higherRequested = true;
+    final higher = await shared.levelProfile(
+      timeClass: timeClass,
+      rating: GoalService.higherRating(goal.current),
+      width: GoalService.higherWidth,
+      days: ImprovementScopeService.period.days,
+      perPlayer: gameCount,
+      exclude: targets.firstOrNull?.playerId,
+    );
+    if (_disposed) return;
+    if (higher == null) {
+      _higherRequested = false;
+      return;
+    }
+    _higher = higher;
+    _notify();
+  }
+
   factory BlunderStatsViewModel(
     List<CountryGame> games, {
     required DateTime now,
@@ -113,6 +147,10 @@ class BlunderStatsViewModel extends ChangeNotifier {
   }) {
     final (timeClass, targets) =
         select(games, now, timeClass: timeClassFilter, color: colorFilter, opening: openingFilter);
+    final timeClassGames = [
+      for (final game in ImprovementScopeService.periodGames(games, now))
+        if (game.timeClass == timeClass) game
+    ];
     return BlunderStatsViewModel._(
       GameAnalysisRunner(
         username: username,
@@ -125,10 +163,8 @@ class BlunderStatsViewModel extends ChangeNotifier {
       timeClass,
       targets,
       shared,
-      PlayerProfileService.medianRating([
-        for (final game in ImprovementScopeService.periodGames(games, now))
-          if (game.timeClass == timeClass) game.rating
-      ]),
+      PlayerProfileService.medianRating([for (final game in timeClassGames) game.rating]),
+      GoalService.goal(timeClassGames),
     );
   }
 
@@ -184,6 +220,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
     // Sans attendre l'analyse : le joueur est exclu des joueurs comparés,
     // ses parties n'y changent rien.
     unawaited(_loadLevel());
+    unawaited(_loadHigher());
     _failed = false;
     _running = true;
     progress.value = 0;

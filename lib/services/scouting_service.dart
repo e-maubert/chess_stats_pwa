@@ -561,7 +561,7 @@ class ScoutingService {
       cadence: cadence,
       white: white,
       black: black,
-      tilt: _tilt(focusGames),
+      tilt: tilt(focusGames),
       hours: _hours(focusGames, hourOf ?? PlayingHoursService.localHour),
     );
   }
@@ -654,7 +654,7 @@ class ScoutingService {
 
   /// Parties commencées dans l'heure qui suit une défaite ([chronological] :
   /// de la plus ancienne à la plus récente).
-  static TiltInsight _tilt(List<CountryGame> chronological) {
+  static TiltInsight tilt(List<CountryGame> chronological) {
     final after = <CountryGame>[];
     for (var i = 1; i < chronological.length; i++) {
       final previous = chronological[i - 1];
