@@ -84,4 +84,17 @@ class EcoService {
     }
     return unknown;
   }
+
+  /// Famille [family] corrigée d'après les premiers coups [moves] (SAN) :
+  /// chess.com donne le code de la position atteinte, si bien qu'un 1.d4 d5
+  /// 2.Bf4 Nf6 reçoit celui d'une partie indienne (1.d4 Nf6). Quand les noirs
+  /// ont joué ...d5 avant ...Nf6, c'est une partie du pion dame.
+  static String correctTransposition(String family, List<String>? moves) {
+    if (family != 'Indian-Game' || moves == null) return family;
+    for (var ply = 1; ply < moves.length; ply += 2) {
+      if (moves[ply] == 'Nf6') return family;
+      if (moves[ply] == 'd5') return 'Queens-Pawn';
+    }
+    return family;
+  }
 }
