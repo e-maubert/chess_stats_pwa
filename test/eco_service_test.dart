@@ -22,6 +22,18 @@ void main() {
     expect(EcoService.familyOf('E99'), 'Kings-Indian');
   });
 
+  test('1.d4 d5 devenu partie indienne par transposition : pion dame', () {
+    String family(String moves, [String from = 'Indian-Game']) => EcoService.correctTransposition(from, moves.split(' '));
+    expect(family('d4 d5 Bf4 Nf6 Nf3 e6 e3'), 'Queens-Pawn');
+    expect(family('d4 e6 Nf3 d5 g3 Nf6'), 'Queens-Pawn');
+    // ...Nf6 d'abord : vraie partie indienne, même si ...d5 suit.
+    expect(family('d4 Nf6 Bf4 d5'), 'Indian-Game');
+    expect(family('e3 c5 d4 cxd4 exd4 Nf6'), 'Indian-Game');
+    // Les autres familles ne changent pas, ni une partie sans coups connus.
+    expect(family('d4 d5 c4 c6', 'Slav-Defense'), 'Slav-Defense');
+    expect(EcoService.correctTransposition('Indian-Game', null), 'Indian-Game');
+  });
+
   test('code invalide : ouverture inconnue', () {
     expect(EcoService.familyOf('F00'), EcoService.unknown);
     expect(EcoService.familyOf(''), EcoService.unknown);

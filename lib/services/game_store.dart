@@ -50,7 +50,9 @@ class GameStore {
   /// 9 : raison des parties nulles (`drawCause`) ; parties annulées écartées
   ///     au téléchargement.
   /// 10 : position à évaluer pour juger une nulle (`drawPosition`).
-  static const int schemaVersion = 10;
+  /// 11 : ouverture (`opening`) corrigée des transpositions (1.d4 d5 n'est
+  ///     plus une partie indienne).
+  static const int schemaVersion = 11;
   static const String defaultName = 'chess_stats_games.db';
 
   final DatabaseFactory _factory;

@@ -77,6 +77,7 @@ class ChessApiService implements MonthlyGamesSource {
         result == 'draw' ? DrawStatsService.drawCause(playerResult, fen: finalFen, isWhite: isWhite) : null;
     final opponentId = game[isWhite ? 'black' : 'white']['uuid']?.toString().toLowerCase();
     final playerId = game[isWhite ? 'white' : 'black']['uuid']?.toString().toLowerCase();
+    final openingMoves = GamePhaseService.firstMoves(moveText, plies: CountryGame.openingPlies);
     return CountryGame(
       opponent: opponentUsername,
       opponentId: opponentId == null || opponentId.isEmpty ? null : opponentId,
@@ -85,7 +86,7 @@ class ChessApiService implements MonthlyGamesSource {
       timeClass: game['time_class']?.toString() ?? '',
       result: result,
       playerColor: isWhite ? 'white' : 'black',
-      opening: _extractOpeningName(game),
+      opening: EcoService.correctTransposition(_extractOpeningName(game), openingMoves),
       lossCause: lossCause,
       drawCause: drawCause,
       drawPosition: drawCause == null
@@ -107,7 +108,7 @@ class ChessApiService implements MonthlyGamesSource {
       url: game['url'] as String?,
       // Coups gardés pour calculer les phases après l'affichage.
       moves: moveText,
-      openingMoves: GamePhaseService.firstMoves(moveText, plies: CountryGame.openingPlies),
+      openingMoves: openingMoves,
     );
   }
 
