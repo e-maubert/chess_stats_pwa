@@ -3315,4 +3315,111 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get moveQualityResume => 'Reprendre l\'analyse';
+
+  @override
+  String get comparisonPlayer => 'Un autre joueur';
+
+  @override
+  String get comparisonPlayerField => 'Pseudo chess.com';
+
+  @override
+  String get comparisonPlayerSearch => 'Chercher ce joueur';
+
+  @override
+  String get comparisonPlayerChange => 'Changer de joueur';
+
+  @override
+  String comparisonPlayerFound(int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games parties récentes',
+      one: '1 partie récente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String comparisonPlayerNotFound(String name) {
+    return 'Aucun joueur « $name » sur chess.com.';
+  }
+
+  @override
+  String comparisonPlayerNoGames(String name) {
+    return '$name n\'a joué aucune partie ces derniers mois.';
+  }
+
+  @override
+  String get comparisonPlayerSame =>
+      'C\'est le joueur déjà affiché : choisis-en un autre.';
+
+  @override
+  String get comparisonPlayerUnavailable =>
+      'chess.com ne répond pas pour l\'instant. Réessaie dans un moment.';
+
+  @override
+  String comparisonSummaryPlayer(String name) {
+    return 'vs $name';
+  }
+
+  @override
+  String get comparedPlayerMissing =>
+      'Cherche un joueur dans « Comparer à » : en attendant, comparaison avec tes adversaires.';
+
+  @override
+  String comparedPlayerNoTimeClass(String name) {
+    return 'Choisis une cadence pour te comparer à $name : en attendant, comparaison avec tes adversaires.';
+  }
+
+  @override
+  String comparedPlayerNoGames(String name, String timeClass) {
+    return '$name n\'a pas de partie en $timeClass pour ces filtres : comparaison avec tes adversaires.';
+  }
+
+  @override
+  String comparedPlayerBase(
+      String name, String rating, String mine, String timeClass, int games) {
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games parties analysées',
+      one: '1 partie analysée',
+    );
+    return '$name : classement $rating en $timeClass (toi : $mine), médianes sur 3 mois. $_temp0, toutes ouvertures.';
+  }
+
+  @override
+  String comparedPlayerLoading(String name, int done, int total) {
+    return 'Analyse des parties de $name… $done sur $total';
+  }
+
+  @override
+  String comparedPlayerWaiting(String name) {
+    return 'Les parties de $name seront analysées après les tiennes.';
+  }
+
+  @override
+  String comparedPlayerUnreadable(String name) {
+    return 'Les parties de $name n\'ont pas pu être analysées : comparaison avec tes adversaires.';
+  }
+
+  @override
+  String comparedPlayerRing(String name) {
+    return 'Anneau extérieur : $name';
+  }
+
+  @override
+  String comparedPlayerValues(String mine, String name, String theirs) {
+    return 'Toi : $mine · $name : $theirs';
+  }
+
+  @override
+  String comparedPlayerCases(int mine, int theirs, String name) {
+    return 'Calculé sur $mine situations pour toi et $theirs pour $name';
+  }
+
+  @override
+  String comparedPlayerHow(String name, int games) {
+    return '$name : même calcul sur ses $games dernières parties classées au plus dans la même cadence, sur 3 mois, toutes ouvertures. Vous n\'affrontez pas les mêmes adversaires : tiens compte de vos classements.';
+  }
 }

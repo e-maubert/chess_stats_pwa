@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../services/game_repository.dart';
+import '../services/player_avatar_service.dart';
+import 'compared_player_viewmodel.dart';
+
 /// Filtre de l'en-tête de la page des stats, commun à toutes les cartes :
 /// une valeur parmi [options] (null = pas de filtre).
 ///
@@ -89,6 +93,9 @@ enum ComparisonTarget {
 
   /// Les joueurs de la base partagée du même niveau que lui.
   level,
+
+  /// Un joueur choisi par son pseudo ([ComparisonViewModel.player]).
+  player,
 }
 
 /// Section « Comparer à » du panneau des filtres : ce n'est pas un filtre
@@ -96,9 +103,82 @@ enum ComparisonTarget {
 /// joueur dans les cartes qui comparent (profil, qualité des coups). Comme
 /// les filtres, remise à sa valeur par défaut pour chaque joueur consulté.
 class ComparisonViewModel extends ChangeNotifier {
+  final GameRepository? _repository;
+  final PlayerAvatarService? _profiles;
+
+  /// Joueur affiché, qui ne se compare pas à lui-même.
+  final String _current;
+
   ComparisonTarget _target = ComparisonTarget.opponents;
+  ComparedPlayer? _player;
+  PublicProfile? _profile;
+  ComparedPlayerError? _error;
+  String _query = '';
+  bool _searching = false;
+  bool _disposed = false;
+  int _search = 0;
+
+  /// Sans [repository] (tests) : pas de recherche de joueur ; sans
+  /// [profiles] : ni photo ni nom.
+  ComparisonViewModel({GameRepository? repository, PlayerAvatarService? profiles, String username = ''})
+      : _repository = repository,
+        _profiles = profiles,
+        _current = username;
 
   ComparisonTarget get target => _target;
+
+  /// Joueur choisi, si c'est lui la référence ; null tant qu'aucun n'est
+  /// trouvé (les cartes comparent alors aux adversaires).
+  ComparedPlayer? get player => _target == ComparisonTarget.player ? _player : null;
+
+  /// Photo et nom de [player] sur chess.com ; null tant qu'inconnus.
+  PublicProfile? get playerProfile => player == null ? null : _profile;
+
+  /// Dernier pseudo cherché, sa recherche en cours et son échec éventuel.
+  String get query => _query;
+  bool get searching => _searching;
+  ComparedPlayerError? get error => _error;
+
+  /// Cherche le joueur [username] et en fait la référence.
+  Future<void> searchPlayer(String username) async {
+    final repository = _repository, wanted = username.trim();
+    if (repository == null || wanted.isEmpty) return;
+    final search = ++_search;
+    _query = wanted;
+    _player = null;
+    _profile = null;
+    _error = null;
+    _searching = true;
+    notifyListeners();
+    final (player, error) = await ComparedPlayerSearch.find(repository, wanted, current: _current);
+    // Remplacée par une autre recherche, ou remise à zéro entre-temps.
+    if (_disposed || search != _search) return;
+    _player = player;
+    _error = error;
+    _searching = false;
+    notifyListeners();
+    if (player == null) return;
+    // Sans attendre : le joueur est déjà utilisable.
+    final profile = await _profiles?.profile(player.username);
+    if (_disposed || search != _search || profile == null) return;
+    _profile = profile;
+    notifyListeners();
+  }
+
+  /// Retire le joueur choisi, pour en chercher un autre.
+  void clearPlayer() {
+    _forgetPlayer();
+    notifyListeners();
+  }
+
+  void _forgetPlayer() {
+    _search++;
+    _player = null;
+    _profile = null;
+    _error = null;
+    _query = '';
+    _searching = false;
+  }
 
   void select(ComparisonTarget target) {
     if (target == _target) return;
@@ -111,8 +191,18 @@ class ComparisonViewModel extends ChangeNotifier {
   void toggle(ComparisonTarget target) => select(target == _target ? ComparisonTarget.none : target);
 
   /// Retour à la valeur par défaut (les adversaires).
-  void reset() => select(ComparisonTarget.opponents);
+  void reset() {
+    _forgetPlayer();
+    _target = ComparisonTarget.opponents;
+    notifyListeners();
+  }
 
   /// Modifié par rapport à la valeur par défaut.
   bool get isActive => _target != ComparisonTarget.opponents;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }

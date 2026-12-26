@@ -48,7 +48,11 @@ class BlunderStatsViewModel extends ChangeNotifier {
   /// Avancement de l'analyse en cours (0 à 1).
   final ValueNotifier<double> progress = ValueNotifier(0);
 
-  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared, this.levelRating, this.goal);
+  BlunderStatsViewModel._(this._runner, this.timeClass, this.targets, this._shared, this.levelRating, this.goal, this._references);
+
+  /// Charge les joueurs de la base comparés au joueur (même niveau, plus
+  /// forts).
+  final bool _references;
 
   /// Écart maximal (points) entre la médiane des classements du joueur et
   /// celle des joueurs de la base comparés : la forme fait varier le
@@ -144,6 +148,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
     SharedEvalStore? shared,
     PositionEvaluator? book,
     ChessEngine Function()? engineFactory,
+    bool references = true,
   }) {
     final (timeClass, targets) =
         select(games, now, timeClass: timeClassFilter, color: colorFilter, opening: openingFilter);
@@ -165,6 +170,7 @@ class BlunderStatsViewModel extends ChangeNotifier {
       shared,
       PlayerProfileService.medianRating([for (final game in timeClassGames) game.rating]),
       GoalService.goal(timeClassGames),
+      references,
     );
   }
 
@@ -219,8 +225,10 @@ class BlunderStatsViewModel extends ChangeNotifier {
     bool cancelled() => run != _run || _disposed;
     // Sans attendre l'analyse : le joueur est exclu des joueurs comparés,
     // ses parties n'y changent rien.
-    unawaited(_loadLevel());
-    unawaited(_loadHigher());
+    if (_references) {
+      unawaited(_loadLevel());
+      unawaited(_loadHigher());
+    }
     _failed = false;
     _running = true;
     progress.value = 0;

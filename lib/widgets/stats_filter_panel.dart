@@ -237,7 +237,8 @@ class StatsFilterSummary extends StatelessWidget {
     final chosenTimeClass = context.watch<TimeClassViewModel>().timeClass;
     final color = context.watch<PlayerColorViewModel>().color;
     final opening = context.watch<OpeningFilterViewModel>().opening;
-    final comparison = context.watch<ComparisonViewModel?>()?.target;
+    final compared = context.watch<ComparisonViewModel?>();
+    final comparison = compared?.target;
 
     final improvement = _improvementTab(context);
     // Onglet « Axes d'amélioration » : la cadence analysée, même non choisie.
@@ -252,6 +253,7 @@ class StatsFilterSummary extends StatelessWidget {
             ? l10n.openingFilterOthers
             : l10n.openingFamilyName(OpeningNameService.key(opening), OpeningNameService.fallback(opening)),
       if (comparison == ComparisonTarget.level) l10n.comparisonSummaryLevel,
+      if (compared?.player case final player?) l10n.comparisonSummaryPlayer(player.username),
       if (comparison == ComparisonTarget.none) l10n.comparisonSummaryNone,
     ];
 

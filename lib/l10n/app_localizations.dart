@@ -4222,6 +4222,133 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resume the analysis'**
   String get moveQualityResume;
+
+  /// No description provided for @comparisonPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Another player'**
+  String get comparisonPlayer;
+
+  /// No description provided for @comparisonPlayerField.
+  ///
+  /// In en, this message translates to:
+  /// **'Chess.com username'**
+  String get comparisonPlayerField;
+
+  /// No description provided for @comparisonPlayerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find this player'**
+  String get comparisonPlayerSearch;
+
+  /// No description provided for @comparisonPlayerChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change player'**
+  String get comparisonPlayerChange;
+
+  /// No description provided for @comparisonPlayerFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{games, plural, =1{1 recent game} other{{games} recent games}}'**
+  String comparisonPlayerFound(int games);
+
+  /// No description provided for @comparisonPlayerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No player called \"{name}\" on chess.com.'**
+  String comparisonPlayerNotFound(String name);
+
+  /// No description provided for @comparisonPlayerNoGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn\'t played any games in recent months.'**
+  String comparisonPlayerNoGames(String name);
+
+  /// No description provided for @comparisonPlayerSame.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the player already shown: pick another one.'**
+  String get comparisonPlayerSame;
+
+  /// No description provided for @comparisonPlayerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Chess.com isn\'t responding right now. Try again in a moment.'**
+  String get comparisonPlayerUnavailable;
+
+  /// No description provided for @comparisonSummaryPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {name}'**
+  String comparisonSummaryPlayer(String name);
+
+  /// No description provided for @comparedPlayerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a player under \"Compare with\": comparing with your opponents meanwhile.'**
+  String get comparedPlayerMissing;
+
+  /// No description provided for @comparedPlayerNoTimeClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time control to compare with {name}: comparing with your opponents meanwhile.'**
+  String comparedPlayerNoTimeClass(String name);
+
+  /// No description provided for @comparedPlayerNoGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no {timeClass} games for these filters: comparing with your opponents.'**
+  String comparedPlayerNoGames(String name, String timeClass);
+
+  /// No description provided for @comparedPlayerBase.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: rated {rating} in {timeClass} (you: {mine}), medians over 3 months. {games, plural, =1{1 game analysed} other{{games} games analysed}}, all openings.'**
+  String comparedPlayerBase(
+      String name, String rating, String mine, String timeClass, int games);
+
+  /// No description provided for @comparedPlayerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing {name}\'s games… {done} of {total}'**
+  String comparedPlayerLoading(String name, int done, int total);
+
+  /// No description provided for @comparedPlayerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s games will be analysed after yours.'**
+  String comparedPlayerWaiting(String name);
+
+  /// No description provided for @comparedPlayerUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s games couldn\'t be analysed: comparing with your opponents.'**
+  String comparedPlayerUnreadable(String name);
+
+  /// No description provided for @comparedPlayerRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer ring: {name}'**
+  String comparedPlayerRing(String name);
+
+  /// No description provided for @comparedPlayerValues.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {mine} · {name}: {theirs}'**
+  String comparedPlayerValues(String mine, String name, String theirs);
+
+  /// No description provided for @comparedPlayerCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {mine} situations for you and {theirs} for {name}'**
+  String comparedPlayerCases(int mine, int theirs, String name);
+
+  /// No description provided for @comparedPlayerHow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: the same calculation on at most their {games} most recent rated games in the same time control, over 3 months, all openings. You don\'t face the same opponents: keep both ratings in mind.'**
+  String comparedPlayerHow(String name, int games);
 }
 
 class _AppLocalizationsDelegate

@@ -6,17 +6,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../services/eval_store.dart';
+import '../services/game_repository.dart';
 import '../services/player_profile_service.dart';
+import '../services/position_evaluator.dart';
+import '../services/shared_eval_store.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/blunder_stats_viewmodel.dart';
+import '../viewmodels/compared_player_viewmodel.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
+import 'compared_player_note.dart';
 import 'stats_filter_selectors.dart';
 
 /// Carte « Ton profil » (onglet « Axes d'amélioration ») : diagramme en
 /// araignée des notes du joueur par phase de jeu et pour la gestion du
 /// temps, superposé à une seule référence, celle choisie dans « Comparer
 /// à » (ComparisonViewModel) : la moyenne de ses adversaires dans les mêmes
-/// parties, ou celle des joueurs de son niveau ; avec le détail du calcul.
+/// parties, celle des joueurs de son niveau, ou un joueur choisi ; avec le détail du calcul.
 /// Sous un ImprovementAnalysisScope.
 class PlayerProfileCard extends StatelessWidget {
   const PlayerProfileCard({super.key});
@@ -71,7 +77,8 @@ class PlayerProfileCard extends StatelessWidget {
         Text(
           switch (context.watch<ComparisonViewModel?>()?.target) {
             ComparisonTarget.level => l10n.profileIntroLevel,
-            ComparisonTarget.none => l10n.profileIntroAlone,
+            // Le joueur choisi est nommé dans la légende.
+            ComparisonTarget.none || ComparisonTarget.player => l10n.profileIntroAlone,
             _ => l10n.profileIntro,
           },
           style: muted,
@@ -102,17 +109,76 @@ class PlayerProfileCard extends StatelessWidget {
             Text(l10n.moveQualityError, style: muted),
             TextButton(onPressed: viewModel.start, child: Text(l10n.retry)),
           ],
-          if (profile.games > 0) _ProfileBody(profile: profile),
+          if (profile.games > 0) _withComparedPlayer(context, viewModel, profile),
         ],
       ],
     );
   }
 }
 
+/// Notes [profile], avec l'analyse du joueur choisi dans « Comparer à » s'il
+/// y en a un : même cadence et même couleur, toutes ouvertures.
+Widget _withComparedPlayer(BuildContext context, BlunderStatsViewModel viewModel, PlayerProfile profile) {
+  final player = context.watch<ComparisonViewModel?>()?.player;
+  if (player == null) return _ProfileBody(profile: profile);
+  final color = context.watch<PlayerColorViewModel?>()?.color;
+  return ChangeNotifierProvider(
+    key: ValueKey((player, viewModel.timeClass, color)),
+    create: (context) => ComparedProfileViewModel(
+      viewModel,
+      BlunderStatsViewModel(
+        player.games,
+        now: context.read<GameRepository>().now,
+        username: player.username,
+        repository: context.read<GameRepository>(),
+        timeClassFilter: viewModel.timeClass,
+        colorFilter: color,
+        store: context.read<EvalStore>(),
+        shared: context.read<SharedEvalStore?>(),
+        book: context.read<PositionEvaluator>(),
+        references: false,
+      ),
+    ),
+    child: Consumer<ComparedProfileViewModel>(
+      builder: (context, compared, child) => _ProfileBody(profile: profile, compared: compared.analysis),
+    ),
+  );
+}
+
 class _ProfileBody extends StatelessWidget {
   final PlayerProfile profile;
 
-  const _ProfileBody({required this.profile});
+  /// Analyse du joueur choisi dans « Comparer à » ; null si aucun.
+  final BlunderStatsViewModel? compared;
+
+  const _ProfileBody({required this.profile, this.compared});
+
+  /// Lignes sous le diagramme quand un joueur est choisi : qui est-il, où en
+  /// est son analyse, ou pourquoi la comparaison se fait encore avec les
+  /// adversaires.
+  Widget _comparedNote(BuildContext context, AppLocalizations l10n, TextStyle? style) {
+    final player = context.watch<ComparisonViewModel>().player;
+    final viewModel = context.watch<BlunderStatsViewModel>();
+    final compared = this.compared, timeClass = viewModel.timeClass;
+    if (player == null || compared == null || timeClass == null) return Text(l10n.comparedPlayerMissing, style: style);
+    final cadence = FilterLabels.inSentence(timeClass, l10n);
+    if (compared.targets.isEmpty) return Text(l10n.comparedPlayerNoGames(player.username, cadence), style: style);
+    final games = compared.profile.games;
+    return ComparedPlayerNote(
+      base: games == 0
+          ? null
+          : l10n.comparedPlayerBase(player.username, '${compared.levelRating ?? '—'}',
+              '${viewModel.levelRating ?? '—'}', cadence, games),
+      name: player.username,
+      done: compared.analysedGames,
+      total: compared.targets.length,
+      complete: compared.complete,
+      running: compared.running,
+      failed: compared.failed,
+      progress: compared.progress,
+      onRetry: compared.start,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,11 +193,22 @@ class _ProfileBody extends StatelessWidget {
     // Aucune comparaison : le joueur seul.
     final alone = target == ComparisonTarget.none;
     final level = viewModel.levelScores;
-    // Une seule référence : les joueurs du même niveau s'ils sont choisis et
+    // Une seule référence : le joueur choisi dès sa première partie
+    // analysée, les joueurs du même niveau s'ils sont choisis et
     // assez nombreux, sinon les adversaires.
     final byLevel = wantsLevel && level != null;
-    final shown = byLevel ? PlayerProfile(profile.games, profile.player, level) : profile;
-    final reference = alone ? null : (byLevel ? ComparisonTarget.level : ComparisonTarget.opponents);
+    final comparedProfile = compared?.profile;
+    final comparedName = comparedProfile != null && comparedProfile.games > 0
+        ? context.watch<ComparisonViewModel?>()?.player?.username
+        : null;
+    final shown = comparedName != null
+        ? PlayerProfile(profile.games, profile.player, comparedProfile!.player)
+        : (byLevel ? PlayerProfile(profile.games, profile.player, level) : profile);
+    final reference = alone
+        ? null
+        : comparedName != null
+            ? _Reference(ComparisonTarget.player, comparedName)
+            : _Reference(byLevel ? ComparisonTarget.level : ComparisonTarget.opponents);
     final chart = AspectRatio(aspectRatio: 1.25, child: _Radar(profile: shown, reference: reference));
     // Point fort et à travailler : écarts avec la référence, sans objet seul.
     final strongest = alone ? null : shown.strongest;
@@ -146,8 +223,8 @@ class _ProfileBody extends StatelessWidget {
             _Legend(color: playerColor, label: l10n.profileYou),
             if (reference != null)
               _Legend(
-                color: _Radar.referenceColor(context, byLevel: byLevel),
-                label: byLevel ? l10n.profileLevel : l10n.profileOpponents,
+                color: _Radar.referenceColor(context, reference),
+                label: reference.pick(l10n.profileOpponents, l10n.profileLevel, (name) => name),
               ),
           ],
         ),
@@ -197,6 +274,12 @@ class _ProfileBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text('${l10n.profileGames(profile.games)} · ${l10n.profileTapHint}',
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        if (target == ComparisonTarget.player)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _comparedNote(
+                context, l10n, theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
         // Joueurs du même niveau choisis : qui sont-ils, ou pourquoi la
         // comparaison se fait encore avec les adversaires.
         if (wantsLevel)
@@ -207,10 +290,7 @@ class _ProfileBody extends StatelessWidget {
                 const width = BlunderStatsViewModel.levelWidth;
                 final base = viewModel.level, rating = viewModel.levelRating;
                 if (base == null || rating == null || timeClass == null) return l10n.profileLevelUnavailable;
-                // En milieu de phrase : « en blitz ».
-                final cadence =
-                    (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n))
-                        .toLowerCase();
+                final cadence = FilterLabels.inSentence(timeClass, l10n);
                 return level != null
                     ? l10n.profileLevelBase(base.players, base.games, rating - width, rating + width, rating, cadence)
                     : l10n.profileLevelTooFew(
@@ -224,17 +304,34 @@ class _ProfileBody extends StatelessWidget {
   }
 }
 
+/// Référence tracée à côté du joueur ; [name] : pseudo du joueur choisi
+/// ([ComparisonTarget.player]).
+class _Reference {
+  final ComparisonTarget target;
+  final String? name;
+
+  const _Reference(this.target, [this.name]);
+
+  /// Texte selon la référence : adversaires, même niveau, joueur choisi.
+  String pick(String opponents, String level, String Function(String name) player) => switch (target) {
+        ComparisonTarget.player => player(name ?? ''),
+        ComparisonTarget.level => level,
+        _ => opponents,
+      };
+}
+
 class _Radar extends StatelessWidget {
   /// Profil du joueur et de la référence choisie (dans [PlayerProfile.opponents]).
   final PlayerProfile profile;
 
-  /// Référence tracée : adversaires, joueurs du même niveau, ou aucune
-  /// (null, le joueur seul).
-  final ComparisonTarget? reference;
+  /// Référence tracée : adversaires, joueurs du même niveau, joueur choisi,
+  /// ou aucune (null, le joueur seul).
+  final _Reference? reference;
 
   const _Radar({required this.profile, required this.reference});
 
-  bool get byLevel => reference == ComparisonTarget.level;
+  /// Trait plus marqué que celui des adversaires.
+  bool get _strong => reference != null && reference!.target != ComparisonTarget.opponents;
 
   /// Marges autour du diagramme, pour les titres des branches.
   static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 44, vertical: 14);
@@ -242,9 +339,12 @@ class _Radar extends StatelessWidget {
   /// Trait des adversaires, un peu estompé pour laisser ressortir le joueur.
   static Color opponentColor(ColorScheme scheme) => AppTheme.opponentLine(scheme);
 
-  /// Trait de la référence : adversaires, ou joueurs du même niveau.
-  static Color referenceColor(BuildContext context, {required bool byLevel}) =>
-      byLevel ? AppTheme.levelLine(context) : opponentColor(Theme.of(context).colorScheme);
+  /// Trait de la référence.
+  static Color referenceColor(BuildContext context, _Reference? reference) => switch (reference?.target) {
+        ComparisonTarget.player => AppTheme.comparedPlayerLine(context),
+        ComparisonTarget.level => AppTheme.levelLine(context),
+        _ => opponentColor(Theme.of(context).colorScheme),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -282,8 +382,8 @@ class _Radar extends StatelessWidget {
             RadarDataSet(
               dataEntries: entries(profile.opponents),
               fillColor: Colors.transparent,
-              borderColor: referenceColor(context, byLevel: byLevel),
-              borderWidth: byLevel ? 2 : 1.5,
+              borderColor: referenceColor(context, reference),
+              borderWidth: _strong ? 2 : 1.5,
               entryRadius: 0,
             ),
           RadarDataSet(
@@ -344,7 +444,7 @@ class _Radar extends StatelessWidget {
             children: [
               Positioned.fill(child: Padding(padding: _padding, child: radar)),
               if (reference != null)
-                ...dots(profile.opponents, referenceColor(context, byLevel: byLevel), byLevel ? 5 : 4),
+                ...dots(profile.opponents, referenceColor(context, reference), _strong ? 5 : 4),
               ...dots(profile.player, scheme.primary, 6),
               for (final tick in ticks)
                 place(
@@ -360,7 +460,7 @@ class _Radar extends StatelessWidget {
                     style: profile.player[axis] == null
                         ? titleStyle?.copyWith(color: scheme.onSurfaceVariant)
                         : titleStyle,
-                    onTap: () => showAxisExplanation(context, profile, axis, reference: reference),
+                    onTap: () => _showAxisExplanation(context, profile, axis, reference: reference),
                   ),
                 ),
             ],
@@ -440,16 +540,16 @@ class _Legend extends StatelessWidget {
       );
 }
 
-/// Notes du joueur et de la référence choisie (adversaires ou joueurs du
-/// même niveau), branche par branche ; toucher une ligne explique son
-/// calcul ([showAxisExplanation]).
+/// Notes du joueur et de la référence choisie (adversaires, joueurs du même
+/// niveau ou joueur choisi), branche par branche ; toucher une ligne explique son
+/// calcul ([_showAxisExplanation]).
 class _ScoreTable extends StatelessWidget {
   /// Profil du joueur et de la référence (dans [PlayerProfile.opponents]).
   final PlayerProfile profile;
 
   /// Référence de la deuxième colonne : adversaires, joueurs du même
-  /// niveau, ou aucune (null, pas de deuxième colonne).
-  final ComparisonTarget? reference;
+  /// niveau, joueur choisi, ou aucune (null, pas de deuxième colonne).
+  final _Reference? reference;
 
   const _ScoreTable({required this.profile, required this.reference});
 
@@ -466,6 +566,14 @@ class _ScoreTable extends StatelessWidget {
     const scoreWidth = 88.0;
     Widget score(String text, TextStyle? style) =>
         SizedBox(width: scoreWidth, child: Text(text, style: style, textAlign: TextAlign.end));
+    // Pseudo sur une seule ligne, abrégé s'il est long (entier dans la légende).
+    Widget playerName(String name) => SizedBox(
+          width: scoreWidth,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(name, style: header, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -474,8 +582,10 @@ class _ScoreTable extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             const Spacer(),
             score(l10n.profileYou, header),
-            if (reference != null)
-              score(reference == ComparisonTarget.level ? l10n.profileLevelShort : l10n.profileOpponentsShort, header),
+            if (reference case final reference?)
+              reference.name != null
+                  ? playerName(reference.name!)
+                  : score(reference.pick(l10n.profileOpponentsShort, l10n.profileLevelShort, (name) => name), header),
           ]),
         ),
         for (final axis in ProfileAxis.values) ...[
@@ -489,7 +599,7 @@ class _ScoreTable extends StatelessWidget {
             ),
           InkWell(
             borderRadius: BorderRadius.circular(6),
-            onTap: () => showAxisExplanation(context, profile, axis, reference: reference),
+            onTap: () => _showAxisExplanation(context, profile, axis, reference: reference),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Row(children: [
@@ -513,12 +623,10 @@ class _ScoreTable extends StatelessWidget {
 
 /// Fenêtre « comment c'est calculé » de la branche [axis], avec les notes
 /// du joueur et de la référence ([PlayerProfile.opponents] : ses
-/// adversaires, ou les joueurs du même niveau, selon [reference] ; null =
-/// le joueur seul).
-Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, ProfileAxis axis,
-    {ComparisonTarget? reference = ComparisonTarget.opponents}) {
-  final byLevel = reference == ComparisonTarget.level;
-  final alone = reference == null;
+/// adversaires, les joueurs du même niveau ou le joueur choisi, selon
+/// [reference] ; null = le joueur seul).
+Future<void> _showAxisExplanation(BuildContext context, PlayerProfile profile, ProfileAxis axis,
+    {required _Reference? reference}) {
   final l10n = AppLocalizations.of(context)!;
   final number = NumberFormat('0', Localizations.localeOf(context).toString());
   String format(double? value) => value == null ? '—' : number.format(value);
@@ -562,28 +670,37 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  alone
-                      ? l10n.profileAxisScoreAlone(format(profile.player[axis]))
-                      : (byLevel ? l10n.profileAxisScoresLevel : l10n.profileAxisScores)(
-                          format(profile.player[axis]), format(profile.opponents[axis])),
+                  () {
+                    final mine = format(profile.player[axis]), theirs = format(profile.opponents[axis]);
+                    return reference?.pick(l10n.profileAxisScores(mine, theirs),
+                            l10n.profileAxisScoresLevel(mine, theirs),
+                            (name) => l10n.comparedPlayerValues(mine, name, theirs)) ??
+                        l10n.profileAxisScoreAlone(mine);
+                  }(),
                   style: theme.textTheme.titleMedium,
                 ),
                 if (axis == ProfileAxis.blunderFree) ...[
                   const SizedBox(height: 4),
                   Text(
-                    alone
-                        ? l10n.profileBlunderRateAlone(blunderRate(profile.player))
-                        : (byLevel ? l10n.profileBlunderRatesLevel : l10n.profileBlunderRates)(
-                            blunderRate(profile.player), blunderRate(profile.opponents)),
+                    () {
+                      final mine = blunderRate(profile.player), theirs = blunderRate(profile.opponents);
+                      return reference?.pick(l10n.profileBlunderRates(mine, theirs),
+                              l10n.profileBlunderRatesLevel(mine, theirs),
+                              (name) => l10n.comparedPlayerValues(mine, name, theirs)) ??
+                          l10n.profileBlunderRateAlone(mine);
+                    }(),
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ] else if (!PlayerProfileCard.isPhase(axis) && axis != ProfileAxis.time) ...[
                   const SizedBox(height: 4),
                   Text(
-                    alone
-                        ? l10n.profileAxisCasesAlone(profile.player.moves[axis] ?? 0)
-                        : (byLevel ? l10n.profileAxisCasesLevel : l10n.profileAxisCases)(
-                            profile.player.moves[axis] ?? 0, profile.opponents.moves[axis] ?? 0),
+                    () {
+                      final mine = profile.player.moves[axis] ?? 0, theirs = profile.opponents.moves[axis] ?? 0;
+                      return reference?.pick(l10n.profileAxisCases(mine, theirs),
+                              l10n.profileAxisCasesLevel(mine, theirs),
+                              (name) => l10n.comparedPlayerCases(mine, theirs, name)) ??
+                          l10n.profileAxisCasesAlone(mine);
+                    }(),
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
@@ -594,10 +711,12 @@ Future<void> showAxisExplanation(BuildContext context, PlayerProfile profile, Pr
                 for (final paragraph in [
                   source,
                   l10n.profileScale,
-                  if (byLevel)
-                    l10n.profileHowLevel(BlunderStatsViewModel.levelWidth, BlunderStatsViewModel.gameCount)
-                  else if (!alone)
-                    l10n.profileHowOpponents,
+                  if (reference != null)
+                    reference.pick(
+                      l10n.profileHowOpponents,
+                      l10n.profileHowLevel(BlunderStatsViewModel.levelWidth, BlunderStatsViewModel.gameCount),
+                      (name) => l10n.comparedPlayerHow(name, BlunderStatsViewModel.gameCount),
+                    ),
                 ])
                   Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(paragraph, style: common)),
               ],

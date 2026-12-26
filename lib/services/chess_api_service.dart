@@ -49,6 +49,7 @@ class ChessApiService implements MonthlyGamesSource {
     final response = await _client.get(
       Uri.parse('$baseUrl/$player/games/${month.year}/${month.month.toString().padLeft(2, '0')}'),
     );
+    if (response.statusCode == 404) throw PlayerNotFoundException(player);
     if (response.statusCode != 200) {
       throw Exception('Failed to load games of $player for ${month.key}');
     }

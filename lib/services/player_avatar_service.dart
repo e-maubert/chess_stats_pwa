@@ -2,16 +2,17 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Ce que le bilan montre d'un profil chess.com : photo et code pays (ex.
-/// 'FR'), chacun null s'il est absent.
+/// Ce que l'app montre d'un profil chess.com : photo, code pays (ex. 'FR')
+/// et nom affiché sur chess.com, chacun null s'il est absent.
 class PublicProfile {
   final String? avatarUrl;
   final String? country;
+  final String? name;
 
-  const PublicProfile({this.avatarUrl, this.country});
+  const PublicProfile({this.avatarUrl, this.country, this.name});
 }
 
-/// Profil public d'un joueur (photo, pays) lu sur chess.com, gardé en
+/// Profil public d'un joueur (photo, pays, nom) lu sur chess.com, gardé en
 /// mémoire le temps de la session. null si le profil n'a pas pu être lu :
 /// l'affichage se rabat alors sur l'initiale du pseudo, sans drapeau.
 class PlayerAvatarService {
@@ -40,7 +41,7 @@ class PlayerAvatarService {
   /// Photo d'un profil chess.com (JSON) ; null si absente ou illisible.
   static String? parseAvatar(String body) => parseProfile(body)?.avatarUrl;
 
-  /// Photo et pays d'un profil chess.com (JSON) ; null s'il est illisible.
+  /// Photo, pays et nom d'un profil chess.com (JSON) ; null s'il est illisible.
   /// Le pays est donné par une adresse (…/pub/country/FR) : on en garde le
   /// code.
   static PublicProfile? parseProfile(String body) {
@@ -48,10 +49,12 @@ class PlayerAvatarService {
       final json = jsonDecode(body) as Map<String, dynamic>;
       final avatar = json['avatar'];
       final country = json['country'];
+      final name = json['name'];
       final code = country is String ? Uri.tryParse(country)?.pathSegments.lastOrNull : null;
       return PublicProfile(
         avatarUrl: avatar is String && avatar.startsWith('https://') ? avatar : null,
         country: code != null && RegExp(r'^[A-Za-z]{2}$').hasMatch(code) ? code.toUpperCase() : null,
+        name: name is String && name.trim().isNotEmpty ? name.trim() : null,
       );
     } catch (_) {
       return null;
