@@ -78,6 +78,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorStats => 'Win statistics';
 
   @override
+  String colorStatsComparedRatings(
+      String name, String theirs, String mine, String timeClass) {
+    return 'Rating in $timeClass: $theirs for $name, $mine for you (3-month medians).';
+  }
+
+  @override
+  String colorStatsNamed(String name, String rates) {
+    return '$name: $rates';
+  }
+
+  @override
+  String colorStatsComparedHow(String name) {
+    return 'Same filters for $name, opening included. You do not face the same opponents: the win rate does not tell who is stronger.';
+  }
+
+  @override
   String get withWhite => 'With White';
 
   @override

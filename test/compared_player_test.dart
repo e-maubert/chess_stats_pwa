@@ -11,9 +11,16 @@ import 'package:chess_stats_pwa/services/game_store.dart';
 import 'package:chess_stats_pwa/services/monthly_games_source.dart';
 import 'package:chess_stats_pwa/services/player_avatar_service.dart';
 import 'package:chess_stats_pwa/viewmodels/blunder_stats_viewmodel.dart';
+import 'package:chess_stats_pwa/viewmodels/color_stats_viewmodel.dart';
 import 'package:chess_stats_pwa/viewmodels/compared_player_viewmodel.dart';
 import 'package:chess_stats_pwa/viewmodels/move_quality_viewmodel.dart';
+import 'package:chess_stats_pwa/viewmodels/player_games_viewmodel.dart';
+import 'package:chess_stats_pwa/models/opening_family.dart';
 import 'package:chess_stats_pwa/viewmodels/stats_filter_viewmodel.dart';
+import 'package:chess_stats_pwa/viewmodels/stats_period_viewmodel.dart';
+import 'package:chess_stats_pwa/widgets/color_stats_card.dart';
+import 'package:chess_stats_pwa/widgets/result_bar.dart';
+import 'package:chess_stats_pwa/widgets/result_summary.dart';
 import 'package:chess_stats_pwa/widgets/stats_filter_selectors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -238,6 +245,96 @@ void main() {
       compared.dispose();
       main.dispose();
     });
+  });
+
+  group('statistiques de victoire', () {
+    CountryGame game(String color, String result, {String timeClass = 'blitz', String opening = 'Kings-Pawn'}) =>
+        CountryGame(
+          opponent: 'x',
+          timeClass: timeClass,
+          result: result,
+          playerColor: color,
+          opening: opening,
+          endTime: _now,
+        );
+    List<(String?, int, int, int)> values(List<WinStatsRow> rows) =>
+        [for (final row in rows) (row.color, row.stats.wins, row.stats.draws, row.stats.losses)];
+
+    test('joueur choisi : mêmes jauges et mêmes filtres', () {
+      final timeClass = TimeClassViewModel(), color = PlayerColorViewModel(), opening = OpeningFilterViewModel();
+      final viewModel = ColorStatsViewModel(
+        [game('white', 'win')],
+        timeClassFilter: timeClass,
+        colorFilter: color,
+        openingFilter: opening,
+      );
+      final others = [
+        game('white', 'win'),
+        game('white', 'loss', timeClass: 'rapid'),
+        game('black', 'draw'),
+        game('black', 'win', opening: 'Queens-Gambit'),
+      ];
+      expect(values(viewModel.rowsOf(others)), [(null, 2, 1, 1), ('white', 1, 0, 1), ('black', 1, 1, 0)]);
+      timeClass.select('blitz');
+      expect(values(viewModel.rowsOf(others)), [(null, 2, 1, 0), ('white', 1, 0, 0), ('black', 1, 1, 0)]);
+      color.select(PlayerColorViewModel.black);
+      expect(values(viewModel.rowsOf(others)), [('black', 1, 1, 0)]);
+      expect(viewModel.rowsOf(others).length, viewModel.rows.length);
+      opening.select(OpeningFamily.getFamilyName('Queens-Gambit'));
+      expect(values(viewModel.rowsOf(others)), [('black', 1, 0, 0)]);
+      expect(viewModel.rowsOf(const []).single.stats.totalGames, 0);
+    });
+  });
+
+  testWidgets('statistiques de victoire : jauges du joueur choisi, puis sans lui', (tester) async {
+    final viewModel = comparison()..select(ComparisonTarget.player);
+    final timeClass = TimeClassViewModel();
+    final shown = (await tester.runAsync(() async {
+      await viewModel.searchPlayer('bob');
+      return PlayerGamesViewModel(repository, 'alice', initialGames: _players['alice'], upToDate: true);
+    }))!;
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('fr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MultiProvider(
+        providers: [
+          Provider.value(value: repository),
+          ChangeNotifierProvider.value(value: viewModel),
+          ChangeNotifierProvider.value(value: shown),
+          ChangeNotifierProvider.value(value: timeClass),
+          ChangeNotifierProvider(create: (_) => PlayerColorViewModel()),
+          ChangeNotifierProvider(create: (_) => OpeningFilterViewModel()),
+          ChangeNotifierProvider(create: (_) => StatsPeriodViewModel()),
+          ChangeNotifierProvider(create: (_) => RatedFilterViewModel()),
+        ],
+        child: Scaffold(
+          body: SingleChildScrollView(child: SizedBox(width: 340, child: ColorStatsCard(games: _players['alice']!))),
+        ),
+      ),
+    ));
+    // Une seule jauge par ligne, avec les deux barres (aucun des deux n'a
+    // joué avec les noirs) : le joueur affiché d'abord, l'autre estompé.
+    expect(find.byType(ResultSummary), findsNWidgets(3));
+    expect(find.byType(ResultBar), findsNWidgets(4));
+    final bars = tester.widgetList<ResultBar>(find.byType(ResultBar)).toList();
+    expect([bars[0].wins, bars[1].wins], [4, 4]);
+    expect(bars[0].opacity, 1);
+    expect(bars[1].opacity, lessThan(1));
+    expect(find.text('Toi : V 100% (4) · N 0% (0) · D 0% (0)'), findsNWidgets(2));
+    expect(find.text('bob : V 100% (4) · N 0% (0) · D 0% (0)'), findsNWidgets(2));
+    expect(find.text('bob : Parties jouées: 0'), findsOneWidget);
+    // Toutes cadences : classements mêlés, pas affichés.
+    expect(find.textContaining('Classement en'), findsNothing);
+    timeClass.select('blitz');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Classement en blitz : 1602 pour bob, 1500 pour toi'), findsOneWidget);
+    viewModel.select(ComparisonTarget.opponents);
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultBar), findsNWidgets(2));
+    expect(find.textContaining('bob'), findsNothing);
+    expect(find.textContaining('Toi'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('menu : le champ apparaît, cherche le joueur et montre les erreurs', (tester) async {
