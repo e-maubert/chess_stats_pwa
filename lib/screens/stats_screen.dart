@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/country_game.dart';
 import '../services/game_repository.dart';
+import '../services/player_avatar_service.dart';
 import '../services/improvement_scope_service.dart';
 import '../services/layout_service.dart';
 import '../services/player_country_service.dart';
@@ -70,7 +71,11 @@ class StatsScreen extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PlayerColorViewModel()),
         ChangeNotifierProvider(create: (_) => OpeningFilterViewModel()),
         // « Comparer à » : adversaires par défaut, pour chaque joueur.
-        ChangeNotifierProvider(create: (_) => ComparisonViewModel()),
+        ChangeNotifierProvider(create: (context) => ComparisonViewModel(
+            repository: context.read<GameRepository>(),
+            profiles: PlayerAvatarService(),
+            username: username,
+          )),
         // Onglet affiché, et analyse des axes d'amélioration (lancée à la
         // première ouverture de l'onglet).
         ChangeNotifierProvider(create: (_) => StatsTabViewModel(initialTab)),

@@ -10,7 +10,22 @@ class PlayerAvatar extends StatelessWidget {
 
   final double size;
 
-  const PlayerAvatar({super.key, required this.username, this.url, this.size = 96});
+  /// Ombre portée (diapositives) ; sans elle, dans une petite carte.
+  final bool shadow;
+
+  /// Photo affichée par le navigateur (balise <img>) plutôt que dessinée par
+  /// Flutter : sous Firefox, dans le panneau des filtres, la photo dessinée
+  /// disparaissait au premier mouvement de souris.
+  final bool htmlPhoto;
+
+  const PlayerAvatar({
+    super.key,
+    required this.username,
+    this.url,
+    this.size = 96,
+    this.shadow = true,
+    this.htmlPhoto = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +47,10 @@ class PlayerAvatar extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           // Ombre portée plutôt qu'un contour : la photo se détache du fond.
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 6))],
+            boxShadow:
+                shadow ? const [BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 6))] : null,
           ),
           child: ClipOval(
             child: url == null
@@ -46,7 +62,8 @@ class PlayerAvatar extends StatelessWidget {
                     fit: BoxFit.cover,
                     // Image d'un autre site : balise <img> si le navigateur
                     // refuse de la lire directement.
-                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                    webHtmlElementStrategy:
+                        htmlPhoto ? WebHtmlElementStrategy.prefer : WebHtmlElementStrategy.fallback,
                     errorBuilder: (_, __, ___) => initial,
                     frameBuilder: (_, child, frame, synchronous) => synchronous || frame != null ? child : initial,
                   ),

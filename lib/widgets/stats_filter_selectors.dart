@@ -5,8 +5,12 @@ import '../models/country_game.dart';
 import '../services/improvement_scope_service.dart';
 import '../services/opening_filter_service.dart';
 import '../services/opening_name_service.dart';
+import '../services/player_avatar_service.dart';
+import '../theme/app_theme.dart';
+import '../viewmodels/compared_player_viewmodel.dart';
 import '../viewmodels/stats_filter_viewmodel.dart';
 import 'option_toggle.dart';
+import 'player_avatar.dart';
 
 /// Libellés des choix des filtres de la page des stats.
 class FilterLabels {
@@ -18,6 +22,10 @@ class FilterLabels {
         _ => l10n.timeClassAll,
       };
 
+  /// Cadence en milieu de phrase : « en blitz ».
+  static String inSentence(String timeClass, AppLocalizations l10n) =>
+      (timeClass == 'daily' ? l10n.recapTimeClassDaily : FilterLabels.timeClass(timeClass, l10n)).toLowerCase();
+
   /// Libellé d'une couleur (null = les deux).
   static String color(String? color, AppLocalizations l10n) => switch (color) {
         PlayerColorViewModel.white => l10n.colorFilterWhite,
@@ -27,10 +35,10 @@ class FilterLabels {
 }
 
 /// Section « Comparer à » du panneau des filtres : adversaires (par
-/// défaut) ou joueurs du même niveau ; toucher le choix sélectionné le
+/// défaut), joueurs du même niveau, ou un joueur cherché par son pseudo ;
+/// toucher le choix sélectionné le
 /// désélectionne (le joueur seul). Choix empilés, en pleine largeur :
-/// des libellés de longueurs très différentes (et bientôt un troisième
-/// choix) y restent lisibles, sans être réduits.
+/// des libellés de longueurs très différentes y restent lisibles, sans être réduits.
 class ComparisonSelector extends StatelessWidget {
   const ComparisonSelector({super.key});
 
@@ -39,10 +47,15 @@ class ComparisonSelector extends StatelessWidget {
         ComparisonTarget.none => l10n.comparisonNone,
         ComparisonTarget.opponents => l10n.comparisonOpponents,
         ComparisonTarget.level => l10n.comparisonLevel,
+        ComparisonTarget.player => l10n.comparisonPlayer,
       };
 
   /// Choix proposés (« aucune » s'obtient en désélectionnant).
-  static const List<ComparisonTarget> choices = [ComparisonTarget.opponents, ComparisonTarget.level];
+  static const List<ComparisonTarget> choices = [
+    ComparisonTarget.opponents,
+    ComparisonTarget.level,
+    ComparisonTarget.player,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -89,12 +102,145 @@ class ComparisonSelector extends StatelessWidget {
               ),
             ),
           ],
+          if (viewModel.target == ComparisonTarget.player) ...[
+            const SizedBox(height: 14),
+            const _ComparedPlayerField(),
+          ],
           const SizedBox(height: 6),
           Text(
             l10n.comparisonHint,
             style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Joueur à comparer : champ de recherche par pseudo chess.com, remplacé par
+/// la carte du joueur ([_ComparedPlayerCard]) une fois trouvé.
+class _ComparedPlayerField extends StatefulWidget {
+  const _ComparedPlayerField();
+
+  @override
+  State<_ComparedPlayerField> createState() => _ComparedPlayerFieldState();
+}
+
+class _ComparedPlayerFieldState extends State<_ComparedPlayerField> {
+  late final _controller = TextEditingController(text: context.read<ComparisonViewModel>().query);
+  final _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _search() => context.read<ComparisonViewModel>().searchPlayer(_controller.text);
+
+  /// Retour au champ, vide et prêt à la saisie.
+  void _change() {
+    _controller.clear();
+    context.read<ComparisonViewModel>().clearPlayer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final viewModel = context.watch<ComparisonViewModel>();
+    final player = viewModel.player;
+    if (player != null) {
+      return _ComparedPlayerCard(player: player, profile: viewModel.playerProfile, onChange: _change);
+    }
+    return TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _search(),
+      decoration: InputDecoration(
+        labelText: l10n.comparisonPlayerField,
+        isDense: true,
+        border: const OutlineInputBorder(),
+        errorMaxLines: 3,
+        errorText: switch (viewModel.error) {
+          null => null,
+          ComparedPlayerError.notFound => l10n.comparisonPlayerNotFound(viewModel.query),
+          ComparedPlayerError.noGames => l10n.comparisonPlayerNoGames(viewModel.query),
+          ComparedPlayerError.samePlayer => l10n.comparisonPlayerSame,
+          ComparedPlayerError.unavailable => l10n.comparisonPlayerUnavailable,
+        },
+        suffixIcon: viewModel.searching
+            ? const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            : IconButton(icon: const Icon(Icons.search), tooltip: l10n.comparisonPlayerSearch, onPressed: _search),
+      ),
+    );
+  }
+}
+
+/// Joueur trouvé : photo, pseudo, nom chess.com s'il en a un et nombre de
+/// parties, avec un bouton pour en chercher un autre.
+class _ComparedPlayerCard extends StatelessWidget {
+  final ComparedPlayer player;
+  final PublicProfile? profile;
+  final VoidCallback onChange;
+
+  const _ComparedPlayerCard({required this.player, required this.profile, required this.onChange});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final name = profile?.name;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 2, 8),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          // Même violet que sa courbe et sa légende dans les cartes.
+          border: Border.all(color: AppTheme.comparedPlayerLine(context), width: 1.5),
+        ),
+        child: Row(
+          children: [
+            PlayerAvatar(
+              username: player.username,
+              url: profile?.avatarUrl,
+              size: 44,
+              shadow: false,
+              htmlPhoto: true,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    player.username,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (name != null) Text(name, style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(l10n.comparisonPlayerFound(player.games.length), style: muted),
+                ],
+              ),
+            ),
+            IconButton(icon: const Icon(Icons.close), tooltip: l10n.comparisonPlayerChange, onPressed: onChange),
+          ],
+        ),
       ),
     );
   }

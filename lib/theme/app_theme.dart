@@ -63,6 +63,11 @@ class AppTheme {
   static Color levelLine(BuildContext context) =>
       _isDark(context) ? Colors.orange.shade300 : Colors.orange.shade800;
 
+  /// Joueur choisi dans « Comparer à » : violet, distinct du joueur affiché
+  /// (bleu), de ses adversaires (gris) et des joueurs de son niveau (orangé).
+  static Color comparedPlayerLine(BuildContext context) =>
+      _isDark(context) ? Colors.purple.shade200 : Colors.purple.shade600;
+
   /// Couleur de la courbe de classement d'une cadence, lisible sur les deux
   /// thèmes.
   static Color timeClassColor(BuildContext context, String timeClass) {

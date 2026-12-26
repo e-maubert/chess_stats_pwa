@@ -9,3 +9,13 @@ abstract class MonthlyGamesSource {
   /// un mois n'a pas pu être téléchargé (joueur inconnu, réseau…).
   Future<Map<YearMonth, List<CountryGame>>> fetchMonths(String username, List<YearMonth> months);
 }
+
+/// Aucun compte chess.com au nom de [username].
+class PlayerNotFoundException implements Exception {
+  final String username;
+
+  const PlayerNotFoundException(this.username);
+
+  @override
+  String toString() => 'Player not found: $username';
+}
