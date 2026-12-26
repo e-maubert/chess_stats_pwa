@@ -7,6 +7,13 @@ class ResultBar extends StatelessWidget {
   final int draws;
   final int losses;
   final double width;
+  final double height;
+
+  /// Coins ; arrondis par défaut.
+  final BorderRadius? borderRadius;
+
+  /// Atténuation des couleurs (joueur comparé).
+  final double opacity;
 
   const ResultBar({
     super.key,
@@ -14,18 +21,21 @@ class ResultBar extends StatelessWidget {
     required this.draws,
     required this.losses,
     this.width = 160,
+    this.height = 12,
+    this.borderRadius,
+    this.opacity = 1,
   });
 
   @override
   Widget build(BuildContext context) {
     Widget segment(int flex, Color color) =>
-        flex > 0 ? Expanded(flex: flex, child: Container(color: color)) : const SizedBox.shrink();
+        flex > 0 ? Expanded(flex: flex, child: Container(color: color.withValues(alpha: opacity))) : const SizedBox.shrink();
 
     return SizedBox(
       width: width,
-      height: 12,
+      height: height,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: borderRadius ?? BorderRadius.circular(height / 2),
         child: Row(
           children: [
             segment(wins, Colors.green),

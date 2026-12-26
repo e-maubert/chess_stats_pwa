@@ -79,6 +79,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get colorStats => 'Statistiques de victoire';
 
   @override
+  String colorStatsComparedRatings(
+      String name, String theirs, String mine, String timeClass) {
+    return 'Classement en $timeClass : $theirs pour $name, $mine pour toi (médianes sur 3 mois).';
+  }
+
+  @override
+  String colorStatsNamed(String name, String rates) {
+    return '$name : $rates';
+  }
+
+  @override
+  String colorStatsComparedHow(String name) {
+    return 'Mêmes filtres pour $name, ouverture comprise. Vous n\'affrontez pas les mêmes adversaires : le taux de victoire ne dit pas qui est le plus fort.';
+  }
+
+  @override
   String get withWhite => 'Avec les blancs';
 
   @override

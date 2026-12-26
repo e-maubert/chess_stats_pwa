@@ -221,6 +221,25 @@ abstract class AppLocalizations {
   /// **'Win statistics'**
   String get colorStats;
 
+  /// No description provided for @colorStatsComparedRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating in {timeClass}: {theirs} for {name}, {mine} for you (3-month medians).'**
+  String colorStatsComparedRatings(
+      String name, String theirs, String mine, String timeClass);
+
+  /// No description provided for @colorStatsNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {rates}'**
+  String colorStatsNamed(String name, String rates);
+
+  /// No description provided for @colorStatsComparedHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Same filters for {name}, opening included. You do not face the same opponents: the win rate does not tell who is stronger.'**
+  String colorStatsComparedHow(String name);
+
   /// No description provided for @withWhite.
   ///
   /// In en, this message translates to:

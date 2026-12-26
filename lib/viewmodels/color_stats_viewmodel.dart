@@ -1,4 +1,5 @@
 import '../models/color_stats.dart';
+import '../models/country_game.dart';
 import '../services/color_stats_service.dart';
 import 'filtered_stats_viewmodel.dart';
 import 'stats_filter_viewmodel.dart';
@@ -16,8 +17,15 @@ class ColorStatsViewModel extends FilteredStatsViewModel {
   /// Sans filtre de couleur : ensemble, blancs, noirs (les deux couleurs se
   /// jouent différemment, on les garde côte à côte). Avec : la seule couleur
   /// choisie.
-  List<WinStatsRow> get rows {
-    final stats = this.stats;
+  List<WinStatsRow> get rows => _rows(stats);
+
+  /// Mêmes jauges, dans le même ordre que [rows], pour les parties [others]
+  /// du joueur choisi dans « Comparer à » : mêmes cadence, couleur et
+  /// ouverture (« Autres ouvertures » = celles du joueur affiché).
+  List<WinStatsRow> rowsOf(List<CountryGame> others) =>
+      _rows(ColorStatsService.aggregate(others.where(matchesFilters).toList(), timeClass: timeClass));
+
+  List<WinStatsRow> _rows(({ColorStats white, ColorStats black}) stats) {
     return switch (color) {
       PlayerColorViewModel.white => [(color: PlayerColorViewModel.white, stats: stats.white)],
       PlayerColorViewModel.black => [(color: PlayerColorViewModel.black, stats: stats.black)],
